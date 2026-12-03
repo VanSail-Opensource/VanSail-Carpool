@@ -7,6 +7,11 @@ import (
 )
 
 func (s *Service) nativeAvailability(ctx context.Context) (map[string]bool, error) {
+	if r, ok := s.repo.(interface {
+		XNodeAvailability(context.Context) (map[string]bool, error)
+	}); ok {
+		return r.XNodeAvailability(ctx)
+	}
 	nodes, err := s.repo.XNodeNodes(ctx)
 	if err != nil {
 		return nil, err

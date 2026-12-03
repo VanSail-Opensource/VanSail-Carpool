@@ -49,6 +49,34 @@ func TestHourlyViewKeepsUnavailableOwnedSquadWithoutCooldown(t *testing.T) {
 	}
 }
 
+func TestDeletedHourlyOfferOnlyAppearsForOutstandingAccess(t *testing.T) {
+	f := newMemberHourlyFixture(t)
+	ctx := context.Background()
+	input := database.HourlyActivationInput{OwnerID: f.user.ID, AccountGeneration: f.user.AccountGeneration,
+		GroupID: "member-hourly", ActivationKey: "retired-catalog", ExpectedPolicyVersion: f.policy.Version, ExpectedOfferRevision: 1}
+	enrollment, err := f.server.deps.Store.PrepareHourlyActivation(ctx, input, f.policy, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.server.deps.Store.DB().ExecContext(ctx, `DELETE FROM hourly_offers WHERE group_id=$1`, input.GroupID); err != nil {
+		t.Fatal(err)
+	}
+	assertSquads := func(count int) {
+		t.Helper()
+		response := f.request(t, "GET", "/api/v1/hourly", "", "", true)
+		var view model.HourlyAccountView
+		if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &view) != nil || len(view.Squads) != count {
+			t.Fatalf("expected %d hourly rows, got %d: %s", count, response.Code, response.Body.String())
+		}
+	}
+	assertSquads(1)
+	if _, err = f.server.deps.Store.DisableHourlyEnrollment(ctx, database.HourlyDisableInput{OwnerID: f.user.ID,
+		AccountGeneration: f.user.AccountGeneration, EnrollmentID: enrollment.ID, Voluntary: true}, f.policy, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	assertSquads(0)
+}
+
 func TestHourlyViewUsesPerOfferRequiredHours(t *testing.T) {
 	f := newMemberHourlyFixture(t)
 	ctx := context.Background()

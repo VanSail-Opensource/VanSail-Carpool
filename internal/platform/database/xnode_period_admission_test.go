@@ -90,3 +90,29 @@ func TestClosingPeriodScanRotatesPastBlockedOldestBatch(t *testing.T) {
 		t.Fatal("blocked oldest periods starved later settlements", seen)
 	}
 }
+
+func TestPublicationBatchRegistersAllOpenPeriodsOrNone(t *testing.T) {
+	store, _, first := xnodeTrafficFixture(t)
+	ctx := context.Background()
+	second := first
+	second.ID += "-next"
+	if err := store.SaveXNodePeriod(ctx, second); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.TrackXNodePeriodNodes(ctx, []string{first.ID, "missing", second.ID}, "node"); !errors.Is(err, xnode.ErrNotFound) {
+		t.Fatalf("missing member in batch: %v", err)
+	}
+	for _, id := range []string{first.ID, second.ID} {
+		if peers, err := store.XNodePeriodNodes(ctx, id); err != nil || len(peers) != 0 {
+			t.Fatalf("partial publication retained participants: %v, %v", peers, err)
+		}
+	}
+	if err := store.TrackXNodePeriodNodes(ctx, []string{second.ID, first.ID, second.ID}, "node"); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{first.ID, second.ID} {
+		if peers, err := store.XNodePeriodNodes(ctx, id); err != nil || len(peers) != 1 || peers[0].NodeID != "node" {
+			t.Fatalf("missing or duplicate participant: %v, %v", peers, err)
+		}
+	}
+}

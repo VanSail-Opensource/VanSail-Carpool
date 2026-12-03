@@ -30,7 +30,7 @@ func (s *Service) routingEntitlementEndpoints(ctx context.Context, user string) 
 	if err != nil {
 		return in, err
 	}
-	var accounts []PAYGAccount
+	var accounts []PAYGMembership
 	hourly, err := s.hourlyPrincipals(ctx, user, "")
 	if err != nil {
 		return in, err
@@ -48,7 +48,7 @@ func (s *Service) routingEntitlementEndpoints(ctx context.Context, user string) 
 		for _, product := range products {
 			payg[product.GroupID] = product.BillingMode == "payg" && prefs.Allows(product.GroupID)
 		}
-		accounts, err = repo.XNodePAYGAccounts(ctx, user, "")
+		accounts, err = paygMemberships(ctx, repo, user, "")
 		if err != nil {
 			return in, err
 		}

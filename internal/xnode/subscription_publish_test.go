@@ -40,9 +40,9 @@ func (s *subscriptionPublicationSettings) Optional(ctx context.Context, key stri
 	raw, err := s.fixtureSettings.Optional(ctx, key)
 	if err == nil && key == xnode.SubscriptionTemplatesKey {
 		s.reads++
-		// The first read projects metadata; the second selects the live response.
-		if s.reads == 2 && s.onSelect != nil {
-			s.onSelect()
+		if hook := s.onSelect; hook != nil {
+			s.onSelect = nil
+			hook()
 		}
 	}
 	return raw, err
@@ -123,5 +123,37 @@ func TestBearerPublicationChecksAfterDocumentAndResponseSelection(t *testing.T) 
 				t.Fatal("selected response escaped after token rotation", called, len(body), result, err)
 			}
 		})
+	}
+}
+
+func TestClientDownloadRendersOnlyPublishedTemplateWithOnePolicyRead(t *testing.T) {
+	f := controlFixture(t, true)
+	ctx := context.Background()
+	if _, err := f.service.SaveEndpoint(ctx, xnode.Endpoint{NodeID: f.node.ID, InboundTag: "paid", Name: "Host", Address: "proxy.example", Port: 443, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	config := xnode.DefaultSubscriptionTemplates()
+	item := subscription.DefaultTemplate("clash")
+	item.ID, item.Name, item.MemberSelectable = "mobile", "Mobile", true
+	item.Document = json.RawMessage(strings.ReplaceAll(string(item.Document), "MATCH,proxy", "MATCH,DIRECT"))
+	config.Templates = append(config.Templates, item)
+	configJSON, err := json.Marshal(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := &subscriptionPublicationSettings{fixtureSettings: fixtureSettings{templates: string(configJSON)}}
+	service := publicationService(t, f.store, settings)
+	metadata, err := service.OwnedSubscription(ctx, f.user.ID)
+	if err != nil || len(metadata.TemplateOptions["clash"]) != 1 {
+		t.Fatalf("missing subscription options: %+v, %v", metadata.TemplateOptions, err)
+	}
+	token := metadata.DownloadURL[strings.LastIndex(metadata.DownloadURL, "/")+1:]
+	settings.reads = 0
+	raw, selected, err := service.BearerSubscriptionForClient(ctx, token, "clash", "Clash", "mobile")
+	if err != nil || settings.reads != 1 || selected.SelectedTemplateID != "mobile" || !strings.Contains(string(raw), "MATCH,DIRECT") {
+		t.Fatalf("custom template selection or read count incorrect: id=%q reads=%d err=%v", selected.SelectedTemplateID, settings.reads, err)
+	}
+	if _, _, err = service.BearerSubscriptionForClient(ctx, token, "clash", "", "default-clash"); !errors.Is(err, xnode.ErrInvalid) {
+		t.Fatalf("unpublished template was accessible: %v", err)
 	}
 }

@@ -87,6 +87,9 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 		return cleanup(fmt.Errorf("retire saved client options: %w", err))
 	}
 	xnodeMaster := xnode.NewMaster(xnodeService, logger)
+	if err := xnodeMaster.ConfigureLogArchive(filepath.Join(cfg.DataDir, "xnode-logs")); err != nil {
+		return cleanup(fmt.Errorf("open X-Node log archive: %w", err))
+	}
 	provider := proxyProvider{native: xnodeService, master: xnodeMaster, store: store}
 	queuedTelegramClient := &queuedTelegram{client: telegramClient, queue: upstreams.telegram}
 	settings.SetPMForumValidator(validatePMForum(queuedTelegramClient))

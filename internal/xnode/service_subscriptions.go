@@ -18,7 +18,10 @@ func (s *Service) ServiceSubscription(ctx context.Context, id string) (Subscript
 	if err != nil {
 		return SubscriptionMetadata{}, err
 	}
-	return s.serviceSubscriptionMetadata(ctx, identity)
+	if identity.UserID != "" {
+		return SubscriptionMetadata{}, ErrInvalid
+	}
+	return s.subscriptionMetadata(ctx, identity)
 }
 
 // ServiceProxies uses the same quota, host ACL and mixed-provider inventory as
@@ -90,7 +93,7 @@ func (s *Service) identityInventory(ctx context.Context, identity Identity) ([]s
 	return out, false, nil
 }
 
-func (s *Service) readServiceSubscriptionMetadata(ctx context.Context, identity Identity) (SubscriptionMetadata, error) {
+func (s *Service) serviceSubscriptionHeader(ctx context.Context, identity Identity) (SubscriptionMetadata, error) {
 	result := SubscriptionMetadata{SubscriptionReadiness: SubscriptionReadiness{Ready: true}, Username: identity.ServiceName, UsedBytes: "0", LimitBytes: "0", Formats: map[string]bool{}}
 	access, err := s.ServiceAccess(ctx, identity)
 	if err != nil {
@@ -117,14 +120,6 @@ func (s *Service) readServiceSubscriptionMetadata(ctx context.Context, identity 
 			return result, err
 		}
 		result.UsedBytes, result.LimitBytes = strconv.FormatInt(period.UsedBytes, 10), strconv.FormatInt(period.LimitBytes, 10)
-	}
-	proxies, incomplete, err := s.identityInventory(ctx, identity)
-	if err != nil {
-		return result, err
-	}
-	result.Active, result.Incomplete = len(proxies) > 0, incomplete
-	if err := s.projectSubscriptionFormats(ctx, identityScope(identity), proxies, &result); err != nil {
-		return result, err
 	}
 	return result, nil
 }

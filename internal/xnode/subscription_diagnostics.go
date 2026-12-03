@@ -37,5 +37,39 @@ func (s *Service) projectSubscriptionFormats(ctx context.Context, owner string, 
 			result.FormatDiagnostics[format] = SubscriptionFormatDiagnostic{Code: code, ExcludedEndpoints: excluded}
 		}
 	}
+	result.TemplateOptions = config.memberTemplateOptions(result.Formats)
 	return nil
+}
+
+// SubscriptionTemplateOption identifies a published client document without
+// exposing its contents, User-Agent rules or other owners' assignments.
+type SubscriptionTemplateOption struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func (config SubscriptionTemplateConfig) memberTemplateOptions(formats map[string]bool) map[string][]SubscriptionTemplateOption {
+	options := map[string][]SubscriptionTemplateOption{}
+	for _, item := range config.Templates {
+		if item.MemberSelectable && templateFormat(item.Format) && formats[item.Format] {
+			options[item.Format] = append(options[item.Format], SubscriptionTemplateOption{ID: item.ID, Name: item.Name})
+		}
+	}
+	return options
+}
+
+func selectMemberSubscription(config SubscriptionTemplateConfig, format, agent, templateID string) (SubscriptionSelection, error) {
+	selection, err := SelectSubscription(config, format, agent)
+	if err != nil || templateID == "" {
+		return selection, err
+	}
+	if templateFormat(format) {
+		for _, item := range config.Templates {
+			if item.ID == templateID && item.Format == format && item.MemberSelectable {
+				selection.TemplateID = item.ID
+				return selection, nil
+			}
+		}
+	}
+	return SubscriptionSelection{}, ErrInvalid
 }

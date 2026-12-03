@@ -16,7 +16,7 @@ func subscriptionContentFormat(r *http.Request) string {
 }
 
 func subscriptionWantsHTML(r *http.Request) bool {
-	if r.URL.Query().Get("format") != "" || subscriptionContentFormat(r) != "base64" {
+	if r.URL.Query().Get("template") != "" || r.URL.Query().Get("format") != "" || subscriptionContentFormat(r) != "base64" {
 		return false
 	}
 	html, other := 0.0, 0.0

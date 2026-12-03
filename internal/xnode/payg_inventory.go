@@ -50,7 +50,7 @@ func (s *Service) paygInventory(ctx context.Context, user string, projection *in
 	if !ok {
 		return out, nil
 	}
-	accounts, err := r.XNodePAYGAccounts(ctx, user, "")
+	accounts, err := paygMemberships(ctx, r, user, "")
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +133,7 @@ func (s *Service) MemberPrincipals(ctx context.Context, user, node string) ([]in
 	}
 	out := []int64{i.ProxyUserID}
 	if r, ok := s.paygRepository(); ok {
-		accounts, e := r.XNodePAYGAccounts(ctx, user, node)
+		accounts, e := paygMemberships(ctx, r, user, node)
 		if e != nil {
 			return nil, e
 		}

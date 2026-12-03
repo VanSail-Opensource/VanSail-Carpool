@@ -4,7 +4,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
-	"strings"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/ids"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
@@ -62,14 +61,23 @@ func inboundCredential(inbound map[string]any, credentials Credentials) (json.Ra
 		if _, exists := inbound["reverseTag"]; !exists {
 			return value, nil
 		}
+	}
+	account, err := inboundAccount(inbound, credentials)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(account)
+}
+
+// inboundAccount returns an independent object for client-side overrides.
+func inboundAccount(inbound map[string]any, credentials Credentials) (map[string]any, error) {
+	tag, _ := inbound["tag"].(string)
+	if value := credentials.Inbound[tag]; len(value) > 0 {
 		var account map[string]any
 		if json.Unmarshal(value, &account) != nil || account == nil {
 			return nil, ErrInvalid
 		}
-		if err := applyReverseTag(inbound, account); err != nil {
-			return nil, err
-		}
-		return json.Marshal(account)
+		return account, applyReverseTag(inbound, account)
 	}
 	settings, _ := inbound["settings"].(map[string]any)
 	protocol, _ := inbound["protocol"].(string)
@@ -105,13 +113,7 @@ func inboundCredential(inbound map[string]any, credentials Credentials) (json.Ra
 	default:
 		return nil, ErrInvalid
 	}
-	if err := applyReverseTag(inbound, account); err != nil {
-		return nil, err
-	}
-	if strings.HasPrefix(protocol, "_") {
-		return nil, ErrInvalid
-	}
-	return json.Marshal(account)
+	return account, applyReverseTag(inbound, account)
 }
 
 // applyReverseTag authorizes a VLESS reverse portal bridge account. The tag is

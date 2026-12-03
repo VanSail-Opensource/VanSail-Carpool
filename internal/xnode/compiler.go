@@ -88,12 +88,23 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 		}
 	}
 	active := map[string]bool{}
+	ownerSelectors := map[string][]string{}
+	for _, custom := range customizations {
+		if custom.UserID != "" {
+			ownerSelectors[custom.UserID] = nil
+		}
+	}
 	for _, user := range users {
 		identity, err := s.repo.XNodeIdentity(ctx, int64(user.ID))
 		if err != nil {
 			return wire.Config{}, err
 		}
 		active[identityCustomizationOwner(identity)] = true
+		if owner := identity.MemberOwnerID(); owner != "" {
+			if selectors, wanted := ownerSelectors[owner]; wanted {
+				ownerSelectors[owner] = append(selectors, userMatcher(int64(user.ID)))
+			}
+		}
 	}
 	memberOutbounds, memberRules, managedOwners, err := s.managedRouting(ctx, nodeID, users)
 	if err != nil {
@@ -118,8 +129,12 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 		if err = s.open("xnode.routing."+customizationOwner(custom)+"."+nodeID, custom.RoutingCipher, &rules); err != nil {
 			return wire.Config{}, err
 		}
-		if err = s.extendOwnerRules(ctx, users, custom, rules); err != nil {
-			return wire.Config{}, err
+		if selectors := ownerSelectors[custom.UserID]; len(selectors) > 0 {
+			for _, raw := range rules {
+				if rule, ok := raw.(map[string]any); ok {
+					rule["user"] = selectors
+				}
+			}
 		}
 		for _, raw := range outs {
 			out, ok := raw.(map[string]any)
@@ -178,7 +193,7 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err = config.Validate(); err != nil {
 		return config, rejectedCompilation("native contract", err.Error())
 	}
-	if result := s.validateCompiledCached(nodeID, config); !result.Valid {
+	if result := s.validateNativeCached(nodeID, config); !result.Valid {
 		return config, rejectedCompilation("native configuration", result.Detail)
 	}
 	return config, nil

@@ -27,6 +27,7 @@ type SubscriptionMetadata struct {
 	Active             bool                                    `json:"active"`
 	Incomplete         bool                                    `json:"incomplete"`
 	Formats            map[string]bool                         `json:"formats"`
+	TemplateOptions    map[string][]SubscriptionTemplateOption `json:"templateOptions,omitempty"`
 	FormatDiagnostics  map[string]SubscriptionFormatDiagnostic `json:"formatDiagnostics,omitempty"`
 }
 
@@ -61,10 +62,7 @@ func (s *Service) OwnedSubscription(ctx context.Context, user string) (Subscript
 	}
 	return s.subscriptionMetadata(ctx, identity)
 }
-func (s *Service) readSubscriptionMetadata(ctx context.Context, identity Identity) (SubscriptionMetadata, error) {
-	if identity.UserID == "" {
-		return s.readServiceSubscriptionMetadata(ctx, identity)
-	}
+func (s *Service) memberSubscriptionHeader(ctx context.Context, identity Identity) (SubscriptionMetadata, error) {
 	result := SubscriptionMetadata{Username: identity.Username, UsedBytes: "0", LimitBytes: "0", Formats: map[string]bool{}}
 	owner, err := s.repo.UserByID(ctx, identity.UserID)
 	if err != nil {
@@ -90,32 +88,51 @@ func (s *Service) readSubscriptionMetadata(ctx context.Context, identity Identit
 	download.Path = "/api/v1/subscriptions/" + strings.TrimPrefix(download.Path, "/subscription/")
 	download.RawPath = ""
 	result.DownloadURL = download.String()
-	if err := s.subscriptionUsage(ctx, identity, &result); err != nil {
+	err = s.subscriptionUsage(ctx, identity, &result)
+	return result, err
+}
+
+func (s *Service) readSubscriptionInventory(ctx context.Context, identity Identity) (SubscriptionMetadata, []subscription.Proxy, error) {
+	var result SubscriptionMetadata
+	var err error
+	if identity.UserID == "" {
+		result, err = s.serviceSubscriptionHeader(ctx, identity)
+	} else {
+		result, err = s.memberSubscriptionHeader(ctx, identity)
+	}
+	if err != nil || !result.Ready {
+		return result, nil, err
+	}
+	proxies, incomplete, err := s.identityInventory(ctx, identity)
+	result.Active, result.Incomplete = len(proxies) > 0, incomplete
+	return result, proxies, err
+}
+
+func (s *Service) readSubscriptionMetadata(ctx context.Context, identity Identity) (SubscriptionMetadata, error) {
+	result, proxies, err := s.readSubscriptionInventory(ctx, identity)
+	if err != nil || !result.Ready {
 		return result, err
 	}
-	proxies, incomplete, err := s.memberInventory(ctx, identity.UserID)
-	if err != nil {
-		return result, err
+	owner := identity.UserID
+	if owner == "" {
+		owner = identityScope(identity)
+	} else {
+		proxies, err = s.ExportProxiesForUser(ctx, owner, proxies)
+		if err != nil {
+			return result, err
+		}
+		if len(proxies) > 0 && proxies[0].Tuning != nil {
+			result.ConnectionOptions = subscription.TuningCompatibility(*proxies[0].Tuning, proxies)
+		}
 	}
-	result.Active = len(proxies) > 0
-	result.Incomplete = incomplete
-	proxies, err = s.ExportProxiesForUser(ctx, identity.UserID, proxies)
-	if err != nil {
-		return result, err
-	}
-	if len(proxies) > 0 && proxies[0].Tuning != nil {
-		result.ConnectionOptions = subscription.TuningCompatibility(*proxies[0].Tuning, proxies)
-	}
-	if err := s.projectSubscriptionFormats(ctx, identity.UserID, proxies, &result); err != nil {
-		return result, err
-	}
-	return result, nil
+	err = s.projectSubscriptionFormats(ctx, owner, proxies, &result)
+	return result, err
 }
 func (s *Service) BearerSubscription(ctx context.Context, token, format string) ([]byte, SubscriptionMetadata, error) {
 	return s.BearerSubscriptionForAgent(ctx, token, format, "")
 }
-func (s *Service) readBearerSubscriptionForAgent(ctx context.Context, identity Identity, explicit, agent string) ([]byte, SubscriptionMetadata, error) {
-	metadata, err := s.readSubscriptionMetadata(ctx, identity)
+func (s *Service) readBearerSubscriptionForAgent(ctx context.Context, identity Identity, explicit, agent, templateID string) ([]byte, SubscriptionMetadata, error) {
+	metadata, proxies, err := s.readSubscriptionInventory(ctx, identity)
 	if err != nil {
 		return nil, metadata, err
 	}
@@ -129,7 +146,7 @@ func (s *Service) readBearerSubscriptionForAgent(ctx context.Context, identity I
 	if err != nil {
 		return nil, metadata, err
 	}
-	selection, err := SelectSubscription(config, explicit, agent)
+	selection, err := selectMemberSubscription(config, explicit, agent, templateID)
 	if err != nil {
 		return nil, metadata, err
 	}
@@ -137,10 +154,6 @@ func (s *Service) readBearerSubscriptionForAgent(ctx context.Context, identity I
 	metadata.ResponseKind, metadata.StatusCode = selection.ResponseKind, selection.StatusCode
 	if selection.ResponseKind == "browser" || selection.ResponseKind == "empty-http" {
 		return []byte{}, metadata, nil
-	}
-	proxies, _, err := s.identityInventory(ctx, identity)
-	if err != nil {
-		return nil, metadata, err
 	}
 	proxies, err = s.ExportProxiesForUser(ctx, identity.UserID, proxies)
 	if err != nil {

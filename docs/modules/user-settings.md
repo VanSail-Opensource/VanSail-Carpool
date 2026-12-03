@@ -56,3 +56,7 @@ The preferences API rejects explicit PAYG activation when the locked wallet bala
 Chrome DevTools MCP validation used production Settings/catalog components with constructed account/API fixtures at 320px, 390px and 1440px. PAYG master-off preserved squad opt-outs, disabled subordinate controls and restored saved choices. Failed saves retained confirmed state; empty/error/loading paths were exercised. Member-only DIY and admin-only console entrances retained their routes and 60px touch rows. PAYG controls remain exclusively in Settings; the PAYG page has no settings link.
 
 Combo stayed hidden/inert at 50ms, 500ms and 760ms, and became visible after its introduction. Slow loading, rapid switching, scroll/resize, reduced motion and single semantic haptic delivery were inspected. No production operations or local automated suites were used.
+
+Members can choose a published template for each supported subscription client.
+The template picker offers formats that the current subscription can render.
+The default selection continues to use the existing client detection rules.

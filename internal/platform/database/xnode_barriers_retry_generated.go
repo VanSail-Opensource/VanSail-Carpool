@@ -5,9 +5,9 @@ import (
 	context "context"
 )
 
-func (s *Store) TrackXNodePeriodNode(ctx context.Context, period, node string) error {
+func (s *Store) TrackXNodePeriodNodes(ctx context.Context, periods []string, node string) error {
 	for retryIndex := 0; ; retryIndex++ {
-		r0 := s.retryAttempt_TrackXNodePeriodNode(ctx, period, node)
+		r0 := s.retryAttempt_TrackXNodePeriodNodes(ctx, periods, node)
 		if !s.retryTransaction(ctx, r0, retryIndex) {
 			return r0
 		}

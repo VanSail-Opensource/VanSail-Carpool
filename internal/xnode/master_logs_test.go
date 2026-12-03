@@ -1,6 +1,8 @@
 package xnode
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -58,6 +60,45 @@ func TestSummaryOmitsLogsAndSelectedNodeRetainsRealtimeBuffer(t *testing.T) {
 		t.Fatal("offline state lost buffered logs", err)
 	}
 	if _, err := m.Logs(context.Background(), "unknown"); !errors.Is(err, ErrNotFound) {
+		t.Fatal(err)
+	}
+}
+
+func TestArchiveReadsOnlyAcceptedPeerReports(t *testing.T) {
+	service := NewService(logRepository{}, cacheTestSettings{}, nil, nil, nil)
+	master := NewMaster(service, nil)
+	if err := master.ConfigureLogArchive(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	current := &agentPeer{nodeID: "node"}
+	master.peers["node"] = current
+	report := func(peer *agentPeer, value string) error {
+		return master.receive(context.Background(), peer, wire.New("logs.report", "", 0, map[string]any{"entries": []any{map[string]string{"text": value}}}))
+	}
+	if err := report(current, "accepted"); err != nil {
+		t.Fatal(err)
+	}
+	if err := report(&agentPeer{nodeID: "node"}, "obsolete"); !errors.Is(err, ErrConflict) {
+		t.Fatal(err)
+	}
+	delete(master.peers, "node")
+	stream, err := master.LogArchive(context.Background(), "node")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var data bytes.Buffer
+	if err := stream(&data); err != nil {
+		t.Fatal(err)
+	}
+	reader, err := gzip.NewReader(&data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload, err := io.ReadAll(reader)
+	if err != nil || !bytes.Contains(payload, []byte("accepted")) || bytes.Contains(payload, []byte("obsolete")) {
+		t.Fatalf("offline download included unexpected entries: %s (%v)", payload, err)
+	}
+	if _, err := master.LogArchive(context.Background(), "unknown"); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
 	}
 }

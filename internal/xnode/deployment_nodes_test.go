@@ -78,3 +78,27 @@ func TestDeploymentCancellationIdentifiesPendingNode(t *testing.T) {
 		t.Fatalf("pending barrier lost cancellation or node context: %v", err)
 	}
 }
+
+type partialDeployment struct {
+	published []string
+}
+
+func (d *partialDeployment) Sync(_ context.Context, id string) error {
+	d.published = append(d.published, id)
+	if id == "offline" {
+		return ErrUnavailable
+	}
+	return nil
+}
+
+func (*partialDeployment) WaitApplied(context.Context, string) error {
+	panic("cannot advance a partially published phase")
+}
+
+func TestOfflineParticipantDoesNotDelayHealthyRenewalPublication(t *testing.T) {
+	var deployment partialDeployment
+	err := syncDeploymentNodes(context.Background(), &deployment, []string{"offline", "healthy"})
+	if !errors.Is(err, ErrUnavailable) || len(deployment.published) != 2 || deployment.published[1] != "healthy" {
+		t.Fatalf("partial phase published %v, error %v", deployment.published, err)
+	}
+}

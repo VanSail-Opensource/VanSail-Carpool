@@ -67,33 +67,11 @@ func (m *Master) overlayPAYG(ctx context.Context, peer *agentPeer, config wire.C
 	usable := current && paygCapabilities(caps) && live.report.Ready && live.report.Synchronized && live.firewallPending == ""
 	healthy := usable && freshSnapshot(live, now, config.Telemetry.ReportSeconds)
 	hold := usable && !healthy && !live.receivedAt.IsZero()
-	type fundingIndex struct {
-		index   int
-		blocked bool
-	}
-	byID := make(map[int]fundingIndex, len(accounts))
-	admissions := map[string]bool{}
+	byID := make(map[int]*PAYGFunding, len(accounts))
 	for i := range accounts {
-		a := &accounts[i]
-		entry := fundingIndex{index: i, blocked: a.Disabled}
-		if healthy && ready && !a.HasCredit(now) {
-			if admission, ok := r.(interface {
-				PricingPAYGAdmission(context.Context, string, string, time.Time) (bool, error)
-			}); ok {
-				safe, seen := admissions[a.GroupID]
-				if !seen {
-					var e error
-					safe, e = admission.PricingPAYGAdmission(ctx, a.GroupID, a.NodeID, now)
-					if e != nil {
-						return config, e
-					}
-					admissions[a.GroupID] = safe
-				}
-				entry.blocked = entry.blocked || !safe
-			}
-		}
-		byID[int(a.ProxyUserID)] = entry
+		byID[int(accounts[i].ProxyUserID)] = &accounts[i]
 	}
+	admissions := map[string]bool{}
 	if healthy && !ready && !queued {
 		raw, _ := json.Marshal(map[string]string{"nodeId": peer.nodeID, "bootId": peer.bootID})
 		if err = r.EnqueueOutbox(ctx, PAYGRecoveryJob, string(raw), now); err != nil {
@@ -110,17 +88,30 @@ func (m *Master) overlayPAYG(ctx context.Context, peer *agentPeer, config wire.C
 	hash := sha256.New()
 	var keyMaterial [20]byte
 	for _, u := range config.Users {
-		entry, payg := byID[u.ID]
+		a, payg := byID[u.ID]
 		if !payg && !isPAYGPeriod(u.AccountingPeriod) {
 			users = append(users, u)
 			continue
 		}
-		if !payg || !ready || entry.blocked {
+		if !payg || !ready || a.Disabled || !a.Funded(now) {
 			continue
 		}
-		a := &accounts[entry.index]
-		if !a.Funded(now) {
-			continue
+		if healthy && !a.HasCredit(now) {
+			if admission, ok := r.(interface {
+				PricingPAYGAdmission(context.Context, string, string, time.Time) (bool, error)
+			}); ok {
+				safe, seen := admissions[a.GroupID]
+				if !seen {
+					safe, err = admission.PricingPAYGAdmission(ctx, a.GroupID, a.NodeID, now)
+					if err != nil {
+						return config, err
+					}
+					admissions[a.GroupID] = safe
+				}
+				if !safe {
+					continue
+				}
+			}
 		}
 		validUntil := &until
 		if !healthy {
