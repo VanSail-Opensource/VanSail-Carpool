@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AnimatePresence, motion } from 'motion-v'
 
 import { useIPLookupAvailability } from '@/composables/useIPLookupAvailability'
 import { useCommunityAccess } from '@/composables/useCommunityAccess'
 import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
 import { useI18n } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
-import { motionDurations } from '@/composables/motionPresets'
-import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { focusWithoutScrolling } from '@/utils/dom'
 import { isTelegramWebAppDetected, telegramFullscreenState } from '@/utils/telegram'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -42,26 +39,12 @@ const { enabled: ipLookupEnabled, refresh: refreshIPLookupAvailability } = useIP
 const showActivity = computed(() => hasValidCombo.value && preferences.showActivity)
 const desktopItems = computed(() => desktopNavigationItems(t, sessionStore.isAdmin, hasValidCombo.value && preferences.showAroundTX, showActivity.value, ipLookupEnabled.value, hasAccess.value, isNewUser.value))
 const expandedNavigation = useNavigationExpansion(() => desktopItems.value)
-const transition = usePageTransition(router, () => desktopItems.value)
-const { reducedMotion, offset } = useMotionPreferences()
+const direction = usePageTransition(router, () => desktopItems.value)
+const animatePage = shallowRef(false)
 const showBackButton = computed(() => authorized() && !['/', '/home'].includes(route.path))
 const appContent = useTemplateRef<globalThis.HTMLDivElement>('appContent')
 const mainContent = useTemplateRef<globalThis.HTMLElement>('mainContent')
 const isFullscreen = telegramFullscreenState()
-const pageMotion = computed(() => {
-  const distance = offset(14)
-  const axis = transition.wide.value ? 'y' : 'x'
-  const direction = transition.direction.value === 'backward' ? -1 : 1
-  const enter = { opacity: reducedMotion.value ? 0 : 0.75, [axis]: direction * distance }
-  const exit = { opacity: 0, [axis]: direction * -distance }
-  return {
-    initial: reducedMotion.value ? { opacity: 1, x: 0, y: 0 } : enter,
-    animate: { opacity: 1, [axis]: 0 },
-    exit: reducedMotion.value ? { opacity: 1 } : exit,
-    transition: { duration: reducedMotion.value ? 0 : motionDurations.normal, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] },
-  }
-})
-
 function resolveDashboardPersistence(): boolean {
   if (isTelegramWebAppDetected()) return false
 
@@ -90,6 +73,7 @@ useTelegramBackButton(showBackButton, goBack)
 
 watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath, previousAllowed]) => {
   if (!allowed || !previousAllowed || path === previousPath) return
+  animatePage.value = true
   void refreshCommunityAccess()
   void refreshIPLookupAvailability()
   void preferences.refresh()
@@ -127,21 +111,18 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
         <main v-if="!authorized()" class="app-main">
           <slot name="pending" />
         </main>
-        <AnimatePresence v-else :initial="false" mode="sync">
-          <motion.div
+        <div v-else ref="appContent" class="app-frame__content">
+          <main
+            id="main-content"
             :key="route.path"
-            ref="appContent"
-            class="app-frame__content"
-            :initial="pageMotion.initial"
-            :animate="pageMotion.animate"
-            :exit="pageMotion.exit"
-            :transition="pageMotion.transition"
+            ref="mainContent"
+            class="app-main"
+            :class="{ 'app-main--enter': animatePage, 'app-main--backward': direction === 'backward' }"
+            tabindex="-1"
           >
-            <main id="main-content" ref="mainContent" class="app-main" tabindex="-1">
-              <slot />
-            </main>
-          </motion.div>
-        </AnimatePresence>
+            <slot />
+          </main>
+        </div>
       </div>
     </UDashboardGroup>
 

@@ -16,7 +16,7 @@ const error = shallowRef<string | null>(null)
 const { copied, copy: copyLink, reset: resetCopy } = useClipboard()
 let generation = 0
 let disposed = false
-const returnTo = computed(() => typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/admin/') ? route.query.returnTo : '/admin/settings')
+const returnTo = computed(() => typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/admin/') ? route.query.returnTo : '/admin/overview')
 const current = (ticket: number) => !disposed && ticket === generation && session.isAdmin
 const usable = (value: AdminAccessLink | null): value is AdminAccessLink => !!value && Number.isFinite(Date.parse(value.expiresAt)) && Date.parse(value.expiresAt) > Date.now()
 async function generate(): Promise<AdminAccessLink | null> {

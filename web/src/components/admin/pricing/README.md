@@ -79,3 +79,5 @@ historical financial traces remain available through scoped analytical exports.
 Confirmed interventions remain successful if only the next version read fails;
 the consumed version is retired before re-entry. A departed editor does not
 perform another read or emit a refresh into its replacement workspace.
+
+The overview separates thirty-day recorded amounts from next-day forecasts. Its review filter includes pending, expired and unavailable decisions on the displayed product page.

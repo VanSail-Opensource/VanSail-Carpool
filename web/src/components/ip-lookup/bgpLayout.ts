@@ -20,7 +20,7 @@ export function placeNodes<T extends { asn: number }>(nodes: T[], distance: Map<
     node.x = 32 + layer * 220
     node.y = (height - (column.length * rowGap - 20)) / 2 + i * rowGap
   })
-  return { nodes: placed, width: Math.max(264, (layers.at(-1) ?? 0) * 220 + 264), height }
+  return { nodes: placed, width: Math.max(264, (layers[layers.length - 1] ?? 0) * 220 + 264), height }
 }
 
 export function routeEdges(nodes: { asn: number; layer: number; x: number; y: number }[], edges: Edge[]) {

@@ -2,6 +2,23 @@
   "xnode": {
     "title": "X-Node",
     "description": "管理节点、共享配置及实时服务指标。",
+    "workspace": {
+      "sections": "X-Node 工作区",
+      "fleet": "节点运维",
+      "configuration": "配置与模板",
+      "access": "访问与策略",
+      "metricsLogs": "指标与日志",
+      "search": "搜索节点",
+      "searchHint": "名称、地区、供应商或配置",
+      "allStatuses": "全部状态",
+      "matchCount": "显示 {shown} / {total} 个节点",
+      "noMatches": "没有符合筛选条件的节点。",
+      "trafficPolicy": "流量控制",
+      "geodata": "地理数据来源",
+      "agentBehavior": "节点上报与更新",
+      "speedTests": "测速服务器",
+      "lastReport": "采集于 {time}"
+    },
     "tabs": {
       "nodes": "节点",
       "global": "全局设置",

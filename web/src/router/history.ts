@@ -18,7 +18,11 @@ export function createAppHistory(telegram = isTelegramWebAppDetected()): RouterH
   if (!telegram) return createWebHistory()
 
   const history = createMemoryHistory()
-  const initialRoute = pendingRouteRecoveryPath() ?? browserRoute()
-  if (initialRoute !== '/') history.replace(initialRoute)
+  const initialRoute = pendingRouteRecoveryPath('member') ?? browserRoute()
+  if (initialRoute !== '/') {
+    // A fresh WebView has no previous document to return to from a detail link.
+    history.replace('/home')
+    history.push(initialRoute)
+  }
   return history
 }

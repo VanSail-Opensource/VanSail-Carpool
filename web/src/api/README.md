@@ -117,3 +117,5 @@ Malformed required shapes become a retryable read failure without entering Vue
 state; validation stores neither bearer tokens nor response payloads.
 
 `httpIdentity.test.ts` verifies that late JSON, blob, stream and response errors from a previous session cannot expire or redirect the current account.
+
+A rejected protected member GET can notify the active Mini App session store when the server reports a missing or invalid session signature or an expired login. The transport rejects the original request and drops a successful member read that finishes after an identity change. Authentication, admin and bearer endpoints, and mutations retain their own error handling.

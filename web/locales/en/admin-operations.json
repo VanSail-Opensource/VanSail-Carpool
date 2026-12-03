@@ -1,10 +1,29 @@
 {
+  "memberDirectory": {
+    "directory": "Member directory",
+    "loaded": "Accounts shown: {count}",
+    "reset": "Reset search and filters",
+    "applied": "Filters ({count})",
+    "synchronization": "Credential sync",
+    "accountId": "Account ID",
+    "adjustBalance": "Adjust balance",
+    "reviewBalance": "Balance adjustment for {name}",
+    "support": "Messages and referrals",
+    "account": "Account controls",
+    "billing": "Payments and records",
+    "access": "Plans and access",
+    "stale": "Showing the last loaded profile. Refresh to verify the current account details.",
+    "emptyDirectory": "No member accounts yet",
+    "fixedPlan": "Fixed-term plan"
+  },
   "adminReason": {
     "reason": "Reason",
     "placeholder": "Required for the audit trail",
     "working": "Working"
   },
   "adminSettings": {
+    "findField": "Find a setting by name or key",
+    "noFields": "No settings match your search.",
     "missingSections": "Load these sections to save settings: {sections}.",
     "listSeparator": ", ",
     "partialSave": "Some settings could not be saved. Review the errors in each section and retry. Successfully saved changes are already in effect.",

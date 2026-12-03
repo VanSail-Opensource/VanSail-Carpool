@@ -1,7 +1,7 @@
 import type { ApiErrorBody } from './types'
 import { applyRequestSignature, requestBodyBytes } from './request-signing'
 import { cachedTransport } from './cache/transport'
-import { cacheIdentityGeneration } from './cache/session'
+import { cacheIdentityGeneration, hasCacheSession } from './cache/session'
 import { withRequestDeadline } from './requestDeadline'
 
 export type QueryValue = string | number | boolean | readonly string[] | undefined
@@ -27,6 +27,26 @@ export class ApiError extends Error {
     this.details = body.details
     this.requestId = body.requestId
   }
+}
+
+type MemberExpiryHandler = (error: ApiError) => void
+let memberExpiryHandler: MemberExpiryHandler | undefined
+
+export function registerMemberExpiryHandler(handler: MemberExpiryHandler): () => void {
+  memberExpiryHandler = handler
+  return () => { if (memberExpiryHandler === handler) memberExpiryHandler = undefined }
+}
+
+function protectedMemberRead(path: string, options: RequestOptions): boolean {
+  if (!hasCacheSession() || typeof document === 'undefined' || document.documentElement.dataset.experience !== 'miniapp') return false
+  if ((options.method ?? 'GET').toUpperCase() !== 'GET') return false
+  if (options.headers) {
+    const headers = new Headers(options.headers)
+    if (headers.has('Authorization') || headers.get('X-TXC-Session-Scope') === 'browser') return false
+  }
+  const pathname = path.split('?')[0]!
+  return pathname.startsWith('/api/v1/') && pathname !== '/api/v1/me'
+    && !/^\/api\/v1\/(?:auth|admin|browser|subscriptions|webhooks|payments\/return)(?:\/|$)/.test(pathname)
 }
 
 export function createUrl(path: string, query?: Record<string, QueryValue>): string {
@@ -86,8 +106,24 @@ async function responseError(response: Response, identityGeneration: number): Pr
   return error
 }
 
-async function responsePayload<T>(response: Response, identityGeneration: number): Promise<T> {
-  if (!response.ok) throw await responseError(response, identityGeneration)
+async function readResult<T>(path: string, options: RequestOptions, parse: (response: Response) => T | Promise<T>): Promise<T> {
+  const identity = cacheIdentityGeneration()
+  const memberRead = protectedMemberRead(path, options)
+  const response = await send(path, options)
+  if (!response.ok) {
+    const error = await responseError(response, identity)
+    if (memberRead && !options.signal?.aborted && identity === cacheIdentityGeneration() && error.status === 401
+      && ['UNAUTHENTICATED', 'REQUEST_SIGNATURE_REQUIRED', 'REQUEST_SIGNATURE_INVALID'].includes(error.code)) {
+      memberExpiryHandler?.(error)
+    }
+    throw error
+  }
+  const result = await parse(response)
+  if (memberRead && identity !== cacheIdentityGeneration()) throw new DOMException('SESSION_CHANGED', 'AbortError')
+  return result
+}
+
+async function responsePayload<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T
 
   const contentType = response.headers.get('content-type') ?? ''
@@ -108,39 +144,29 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return withRequestDeadline(timeoutMilliseconds, options.signal, signal => request<T>(path, { ...init, signal }))
   }
   const url = createUrl(path, options.query)
-  const identityGeneration = cacheIdentityGeneration()
 
   // Live 2xx data is authoritative. Runtime OpenAPI-shape validation belongs
   // to optional rendering snapshots, where it can safely discard stale cache.
   // Rejecting a fresh response here breaks rolling frontend/backend deploys:
   // a temporarily skewed generated contract turns an otherwise usable API
   // response into a synthetic 502 before feature code can apply fallbacks.
-  return cachedTransport(url, options, async () => responsePayload<T>(await send(path, options), identityGeneration))
+  return cachedTransport(url, options, () => readResult(path, options, responsePayload<T>))
 }
 
 
 export async function requestBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
-  const identityGeneration = cacheIdentityGeneration()
-  const response = await send(path, {
+  return readResult(path, {
     ...options,
     headers: { Accept: 'application/octet-stream', ...Object.fromEntries(new Headers(options.headers)) },
-  })
-  if (!response.ok) throw await responseError(response, identityGeneration)
-  return response.blob()
+  }, response => response.blob())
 }
 
 // Streaming consumers own cancellation and can pipe directly to a browser file.
 export async function requestStream(path: string, options: RequestOptions = {}): Promise<Response> {
-  const identityGeneration = cacheIdentityGeneration()
-  const response = await send(path, options)
-  if (!response.ok) throw await responseError(response, identityGeneration)
-  return response
+  return readResult(path, options, response => response)
 }
 
 // Streaming reads share the ordinary session, signatures and safe error handling.
 export async function requestResponse(path: string, options: RequestOptions = {}): Promise<Response> {
-  const identityGeneration = cacheIdentityGeneration()
-  const response = await send(path, { ...options, cache: 'no-store' })
-  if (!response.ok) throw await responseError(response, identityGeneration)
-  return response
+  return readResult(path, { ...options, cache: 'no-store' }, response => response)
 }

@@ -24,6 +24,9 @@ the Telegram SDK or load member shell/theme assets.
 - `console.css` styles the navigation rail, route workspace, section headers, scrollable tabs and shared tables in both appearances.
 - `BrowserApp.test.ts` covers draft continuity through expiry and console
   replacement when a different administrator takes over the browser session.
+- `OperationsOverview.vue` is the protected default at `/admin/overview`. It links to specific operator tasks and reads up to five failed synchronization jobs independently of fleet status. The queue link opens the existing job inventory with its failed-status filter applied.
+- `OverviewFleet.vue` reads the existing authenticated node snapshot on entry or request, showing its reporting time, offline names, and stale/error states. Pending reads abort when the view unmounts.
+- `overview.css` contains the responsive overview layout and fleet summary.
 - `navigation.ts` groups every admin section, including IP Lookup and USDT.
 - `BrowserPreferences.vue` provides independent locale and appearance controls.
 - `BrowserLanding.vue` explains services, directs administrators to Mini App access links, and forwards members.

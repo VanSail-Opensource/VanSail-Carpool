@@ -44,3 +44,5 @@
 Display-currency amount inputs parse decimal strings directly before BigInt
 conversion; they reject fractional minor units and use the same TXB fallback
 for entry and labels when a persisted conversion rate is unavailable.
+
+`objectHasOwn.ts` installs the non-enumerable ES2022 own-property method on legacy hosts before the signing dependency initializes. `objectHasOwn.test.ts` checks property semantics and preservation of the native method.

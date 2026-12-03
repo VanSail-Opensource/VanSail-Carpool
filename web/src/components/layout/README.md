@@ -6,8 +6,8 @@ unlabelled strip on Home (`HomePreferences.vue`) instead of a Settings page.
 Add squads is available in Settings; the desktop Home submenu omits its former
 direct action. Existing Home query links redirect to the Settings action.
 
-- `AppShell.vue` is the single route-motion entrance. It uses keyed `AnimatePresence` with 14px local offsets, no initial hydration animation, and a reduced-motion opacity-only path.
-- `usePageTransition.ts` computes forward/backward direction from navigation order and tracks the wide viewport axis without blocking router resolution on animation callbacks.
+- `AppShell.vue` is the single route-motion entrance. It immediately unmounts the previous main landmark, keeps a native scrolling element and applies a short CSS entrance when motion is enabled.
+- `usePageTransition.ts` computes forward/backward direction from navigation order. CSS handles motion preferences and the wide viewport axis.
 
 - `AppShell.vue` owns the fullscreen safe-area shell, route-change scroll reset, content focus, Telegram back navigation, and the resizable Nuxt UI `UDashboardSidebar` desktop shell. It derives the shared new-user state from `useCommunityAccess` (no active fixed-term combo, no positive balance) and treats administrators as having access so their Settings console entrance stays reachable. The native Telegram Settings button follows the same `!isNewUser` visibility getter, so it is hidden for new users and restored after access arrives. Phones keep their centered fixed bottom navigation, while desktop exposes the complete member and administrator route hierarchy without a fold control or product wordmark; its Home parent is a real route link while its quick actions remain expanded children.
 - Route focus restoration and Telegram BackButton callbacks are guarded against WebView teardown and rejected promises. The native BackButton uses a shared owner stack so an open payment sheet closes before route history changes.

@@ -1,3 +1,4 @@
+import { cloneForEditing } from '@/utils/browserCompatibility'
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { xnodeMemberApi, type DIYView, type DIYSplitProfile, type DIYOverrides, type DIYWrite, type DIYPreview, type RoutingChoice } from '@/api/xnodeMember'
 import { ApiError } from '@/api/http'
@@ -53,13 +54,13 @@ export function useDIY() {
       const value = await xnodeMemberApi.diy(controller.signal)
       if (!latest.isCurrent(ticket)) return
       view.value = value
-      if (!hydrated || !preserve) { overrides.value = globalThis.structuredClone(value.overrides); splitProfiles.value = globalThis.structuredClone(value.splitProfiles ?? []); choices.value = globalThis.structuredClone(value.routing.plan.choices); hydrated = true }
+      if (!hydrated || !preserve) { overrides.value = cloneForEditing(value.overrides); splitProfiles.value = cloneForEditing(value.splitProfiles ?? []); choices.value = cloneForEditing(value.routing.plan.choices); hydrated = true }
       else if (restoredDrafts) {
         // An instant snapshot may already be editable while this live read runs.
         // Refresh untouched sections without replacing edits made in that gap.
-        if (JSON.stringify(overrides.value) === restoredDrafts.overrides) overrides.value = globalThis.structuredClone(value.overrides)
-        if (JSON.stringify(splitProfiles.value) === restoredDrafts.splits) splitProfiles.value = globalThis.structuredClone(value.splitProfiles ?? [])
-        if (JSON.stringify(choices.value) === restoredDrafts.choices) choices.value = globalThis.structuredClone(value.routing.plan.choices)
+        if (JSON.stringify(overrides.value) === restoredDrafts.overrides) overrides.value = cloneForEditing(value.overrides)
+        if (JSON.stringify(splitProfiles.value) === restoredDrafts.splits) splitProfiles.value = cloneForEditing(value.splitProfiles ?? [])
+        if (JSON.stringify(choices.value) === restoredDrafts.choices) choices.value = cloneForEditing(value.routing.plan.choices)
       }
       restoredDrafts = undefined; confirmed.value = true
       if (value.inventoryPending) scheduleInventoryRefresh()
@@ -104,9 +105,9 @@ export function useDIY() {
   }
   restoreCached<DIYView>('/api/v1/xnode/diy', value => {
     view.value = value
-    overrides.value = globalThis.structuredClone(value.overrides)
-    splitProfiles.value = globalThis.structuredClone(value.splitProfiles ?? [])
-    choices.value = globalThis.structuredClone(value.routing.plan.choices)
+    overrides.value = cloneForEditing(value.overrides)
+    splitProfiles.value = cloneForEditing(value.splitProfiles ?? [])
+    choices.value = cloneForEditing(value.routing.plan.choices)
     restoredDrafts = { overrides: JSON.stringify(overrides.value), splits: JSON.stringify(splitProfiles.value), choices: JSON.stringify(choices.value) }
     hydrated = true
   }, {}, 60_000)

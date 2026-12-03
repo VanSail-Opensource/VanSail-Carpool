@@ -2,8 +2,6 @@ import { onScopeDispose, shallowRef } from 'vue'
 import type { NavigationMenuItem } from '@nuxt/ui'
 import type { Router } from 'vue-router'
 
-import { mediaQueryList } from '@/utils/browserCompatibility'
-
 function navigationPaths(items: NavigationMenuItem[]): string[] {
   return items.flatMap((item) => [
     ...(typeof item.to === 'string' ? [item.to] : []),
@@ -15,26 +13,15 @@ function navigationPath(path: string): string {
   return path.startsWith('/admin/users/') ? '/admin/users' : path
 }
 
-/**
- * Select the local Motion direction before Vue commits the next route.
- *
- * Do not serialize router navigation on a Transition lifecycle callback.
- * Embedded WebViews can skip/cancel transition callbacks when the document is
- * backgrounded, resized, or motion preferences change, which would otherwise
- * leave the router waiting forever.
- */
+/** Determine direction without delaying navigation on animation callbacks. */
 export function usePageTransition(router: Router, items: () => NavigationMenuItem[]) {
   const direction = shallowRef<'forward' | 'backward'>('forward')
-  const reducedMotion = mediaQueryList('(prefers-reduced-motion: reduce)')
-  const wideViewport = mediaQueryList('(min-width: 900px)')
-  const wide = shallowRef(wideViewport?.matches ?? false)
 
   const removeGuard = router.beforeResolve((to, from) => {
     if (
       to.path === from.path
       || to.meta.immersive
       || from.meta.immersive
-      || reducedMotion?.matches
     ) {
       return
     }
@@ -51,18 +38,5 @@ export function usePageTransition(router: Router, items: () => NavigationMenuIte
   })
 
   onScopeDispose(removeGuard)
-  const stopWideWatch = wideViewport
-    ? (() => {
-      const listener = () => { wide.value = wideViewport.matches }
-      if (typeof wideViewport.addEventListener === 'function') wideViewport.addEventListener('change', listener)
-      else wideViewport.addListener?.(listener)
-      return () => {
-        if (typeof wideViewport.removeEventListener === 'function') wideViewport.removeEventListener('change', listener)
-        else wideViewport.removeListener?.(listener)
-      }
-    })()
-    : () => undefined
-  onScopeDispose(stopWideWatch)
-
-  return { direction, wide }
+  return direction
 }

@@ -6,6 +6,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { api } from '@/api/client'
 import { usageBreakdownApi } from '@/api/usageBreakdown'
 import { usageBreakdownFixture } from './usage-breakdown-data'
+import { paygApi } from '@/api/payg'
 import { pricingApi } from '@/api/pricing'
 import { ApiError } from '@/api/http'
 import { subscriptionApi, type MemberSubscription } from '@/api/subscription'
@@ -14,6 +15,7 @@ import { ipLookupApi } from '@/api/ipLookup'
 import { memberOperationsApi } from '@/api/memberOperations'
 import { preferencesApi } from '@/api/preferences'
 import { displayCurrencyApi } from '@/api/displayCurrency'
+import { pendingRouteRecoveryPath } from '@/router/recovery'
 import { useSessionStore } from '@/stores/session'
 import { usePreferencesStore } from '@/stores/preferences'
 import { setLocale, t } from '@/i18n'
@@ -104,7 +106,7 @@ useSessionStore(pinia).status = 'ready'
 if (params.has('around')) installAroundTxFixture(params, () => useSessionStore(pinia).user!)
 preferencesApi.get = async () => {
   if (params.has('preferences-delay')) await new Promise(resolve => setTimeout(resolve, Number(params.get('preferences-delay')) || 1800))
-  return { paygEnabled: true, paygSquads: {}, activeCombo: true, showAroundTx: params.has('around') || mode === 'navigation', showActivity: mode === 'navigation', includeNodePrices: true, showReferralUsername: true, notifications: { combos: true, traffic: true, money: true, activity: true, account: true } }
+  return { paygEnabled: true, paygSquads: {}, activeCombo: true, showAroundTx: params.has('around') || mode === 'navigation', showActivity: mode === 'navigation' || params.has('activity'), includeNodePrices: true, showReferralUsername: true, notifications: { combos: true, traffic: true, money: true, activity: true, account: true } }
 }
 displayCurrencyApi.get = async () => ({ currency: 'TXB', rates: null }) as never
 ;(window as Window & { __subscriptionAuditSetup?: () => void }).__subscriptionAuditSetup?.()
@@ -116,6 +118,18 @@ const router = shell ? (await import('@/router')).createMemberRouter() : createR
   { path: '/catalog', component: SubscriptionAudit },
   { path: '/:pathMatch(.*)*', component: SubscriptionAudit },
 ] })
-if (shell) await router.replace(mode === 'home' ? '/home' : mode === 'knowledge' ? '/knowledgebase' : '/subscription')
+if (params.has('stale-chunk')) {
+  const zero = { currency: 'TXB', minor: '0', display: '0 TXB' } as const
+  paygApi.get = async () => ({ balance: zero, windowStart: at(0), asOf: at(0), trafficBytes: '0', spent: zero, squads: [] })
+}
+// Inject a stale route module into the real router. The next document has the
+// fresh loader, unless a scenario explicitly keeps the failed release in place.
+if (shell && params.has('stale-chunk') && (!pendingRouteRecoveryPath('member') || params.has('persistent-chunk'))) {
+  router.addRoute({ path: '/catalog', name: 'catalog', component: async () => { throw new TypeError('Failed to fetch dynamically imported module') } })
+}
+if (shell && !pendingRouteRecoveryPath('member')) {
+  await router.replace(mode === 'home' ? '/home' : mode === 'knowledge' ? '/knowledgebase' : '/subscription')
+}
 app.use(router); app.use(ui)
-void router.isReady().then(() => app.mount('#app'))
+if (shell) app.mount('#app')
+else void router.isReady().then(() => app.mount('#app'))

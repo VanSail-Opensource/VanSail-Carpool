@@ -49,6 +49,16 @@ describe('application history', () => {
     expect(window.location.href).toBe(launchURL)
   })
 
+  it('returns to Home when Telegram opens a detail route as the first screen', () => {
+    window.history.replaceState({}, '', '/subscription?revoke=1#tgWebAppVersion=9.0')
+    const launch = window.location.href
+    const history = createAppHistory(true)
+    expect(history.location).toBe('/subscription?revoke=1')
+    history.go(-1)
+    expect(history.location).toBe('/home')
+    expect(window.location.href).toBe(launch)
+  })
+
   it('keeps browser history shareable outside Telegram', () => {
     const history = createAppHistory()
     history.push('/catalog')

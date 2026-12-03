@@ -41,7 +41,7 @@ function touch(event: globalThis.PointerEvent): void {
   const rect = (event.currentTarget as globalThis.HTMLElement).getBoundingClientRect()
   const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left - 36) / Math.max(1, rect.width - 48)))
   const start = rows.value[0]?.x ?? 0
-  const at = start + ratio * ((rows.value.at(-1)?.x ?? start) - start)
+  const at = start + ratio * ((rows.value[rows.value.length - 1]?.x ?? start) - start)
   inspect(rows.value.reduce((best, row, index) => Math.abs(row.x - at) < Math.abs(rows.value[best]!.x - at) ? index : best, 0))
 }
 function moved(_x?: number | Date, _datum?: ChartDatum, index?: number): void { if (index !== undefined) selected.value = index }

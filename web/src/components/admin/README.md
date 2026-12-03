@@ -6,7 +6,7 @@ cutting existing connections; unavailable suspends
 PAYG authorization without changing Combo entitlements or accounting history.
 
 Administrative views render exclusively inside the independent browser console.
-The console owns navigation, identity, appearance, and the desktop workspace. Runtime settings use a category index on desktop and a select on smaller screens. The aggregate Save action waits for each participating section to have a loaded snapshot. A failed initial read lists the affected sections and offers a targeted retry before any write.
+The console owns navigation, identity, appearance, and the desktop workspace. `RuntimeSettingsEditor.vue` filters runtime settings by translated label, category or technical key; values stay in the parent draft when a filter hides a field. Runtime settings use a category index on desktop and a select on smaller screens. The aggregate Save action waits for each participating section to have a loaded snapshot. A failed initial read lists the affected sections and offers a targeted retry before any write.
 Feature panels use Nuxt UI tables, focused side editors, tabs, and compact
 toolbars; contained table scrolling supports smaller browsers.
 
@@ -112,3 +112,10 @@ responses and erases URL/token drafts on teardown; its dedicated test covers
 completion after disposal.
 
 `AdminEmbyConnection.test.ts` covers private connection draft disposal and prevents a late save from reporting success after its editor is removed.
+
+
+The member directory keeps counts scoped to displayed rows, hides previous-query
+results while the next search is pending, and retries failed pagination from
+its current cursor. Filters can be reset from the results toolbar.
+
+Catalog searches and status filters are independent for plans and squads. They filter the currently loaded records, and any further API page is reachable through Load more.

@@ -95,7 +95,7 @@ export const useBrowserSession = defineStore('browser-session', () => {
     assertCurrent()
     supersedePendingIdentity()
     apply(next)
-    return next.kind === 'admin' ? next.returnTo ?? '/admin/settings' : '/'
+    return next.kind === 'admin' ? next.returnTo ?? '/admin/overview' : '/'
   }
 
   return { state, config, loading, error, expired, isAdmin, bootstrap, renew, logout, exchange }

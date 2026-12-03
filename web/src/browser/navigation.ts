@@ -1,6 +1,9 @@
 import type { Router } from 'vue-router'
 
 export const adminGroups = [
+  { labelKey: 'browser.console', sections: [
+    { value: 'overview', labelKey: 'browser.overview.title', icon: 'i-ph-squares-four-bold' },
+  ] },
   { labelKey: 'adminNav.accounts', sections: [
     { value: 'users', labelKey: 'adminNav.users', icon: 'i-ph-users-bold' },
     { value: 'affiliates', labelKey: 'adminNav.affiliates', icon: 'i-ph-handshake-bold' },
@@ -30,5 +33,5 @@ export const adminGroups = [
 
 export function adminEntranceDestination(router: Pick<Router, 'resolve'>, returnTo: unknown): string {
   if (typeof returnTo === 'string' && returnTo.startsWith('/admin/') && router.resolve(returnTo).meta.console) return returnTo
-  return '/admin/settings'
+  return '/admin/overview'
 }

@@ -18,6 +18,7 @@ export function useAdminUserProfile(userId: MaybeRefOrGetter<string>) {
   const detail = shallowRef<AdminUserDetail | null>(null)
   const options = shallowRef<AdminCatalogOptions>({ combos: [], squads: [] })
   const loading = shallowRef(true)
+  const refreshing = shallowRef(false)
   const optionsLoading = shallowRef(false)
   const busyAction = shallowRef<string | null>(null)
   const loadError = shallowRef<string | null>(null)
@@ -40,22 +41,29 @@ export function useAdminUserProfile(userId: MaybeRefOrGetter<string>) {
   async function load(quiet = false): Promise<void> {
     controller?.abort(); controller = new AbortController()
     const ticket = ++generation
+    refreshing.value = quiet
     const expectedId = toValue(userId)
     if (!quiet) {
       detail.value = null
+      loadError.value = null
       loading.value = !restoreRef(`/api/v1/admin/users/${encodeURIComponent(expectedId)}`, detail)
     }
-    loadError.value = null
     try {
       const result = await adminOperationsApi.getUser(expectedId, controller.signal)
-      if (active && ticket === generation && toValue(userId) === expectedId) detail.value = result
+      if (active && ticket === generation && toValue(userId) === expectedId) {
+        detail.value = result
+        loadError.value = null
+      }
     } catch (caught) {
       if (active && ticket === generation) {
         if (!quiet) detail.value = null
         loadError.value = localizedError(caught, 'adminUserProfile.loadFailed')
       }
     } finally {
-      if (active && ticket === generation && toValue(userId) === expectedId) loading.value = false
+      if (active && ticket === generation && toValue(userId) === expectedId) {
+        loading.value = false
+        refreshing.value = false
+      }
     }
   }
 
@@ -86,7 +94,7 @@ export function useAdminUserProfile(userId: MaybeRefOrGetter<string>) {
       await task(key)
       if (!active || version !== identityVersion || target !== toValue(userId)) return false
       keys.delete(actionKey)
-      await load()
+      await load(true)
       return true
     } catch (caught) {
       if (!active || version !== identityVersion) return false
@@ -111,6 +119,7 @@ export function useAdminUserProfile(userId: MaybeRefOrGetter<string>) {
 
   return {
     detail: currentDetail, options: shallowReadonly(options), loading: shallowReadonly(loading),
+    loadError: shallowReadonly(loadError), refreshing: shallowReadonly(refreshing),
     optionsLoading: shallowReadonly(optionsLoading), busyAction: shallowReadonly(busyAction), error,
     optionsError: shallowReadonly(optionsError), conflict: shallowReadonly(conflict), load, loadOptions, perform, clearActionError,
   }

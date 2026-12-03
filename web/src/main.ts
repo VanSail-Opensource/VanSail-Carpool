@@ -1,6 +1,8 @@
+import '@/utils/objectHasOwn'
 import './styles/member-startup.css'
 import { showBootstrapFailure } from './utils/bootstrapFallback'
 import { detectTelegramWebApp, hasTelegramLaunchContext } from './utils/telegramContext'
+import { pendingRouteRecoveryPath } from './router/recovery'
 import { setExperience } from './utils/experience'
 
 void bootstrap().catch(showBootstrapFailure)
@@ -26,7 +28,11 @@ async function bootstrap(): Promise<void> {
     location.replace(destination.href)
     return
   }
-  const miniapp = !location.pathname.startsWith('/admin') && detectTelegramWebApp(window.Telegram?.WebApp)
+  // An SDK can consume the Telegram fragment before a chunk recovery reload.
+  // Only reuse the member marker on reload; fresh public visits stay independent.
+  const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
+  const restoringMember = navigation?.type === 'reload' && Boolean(pendingRouteRecoveryPath('member'))
+  const miniapp = !location.pathname.startsWith('/admin') && (detectTelegramWebApp(window.Telegram?.WebApp) || restoringMember)
   setExperience(miniapp ? 'miniapp' : 'browser')
   if (!miniapp) {
     await import('./browser/main')

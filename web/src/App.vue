@@ -13,10 +13,12 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { useDisplayCurrency } from '@/composables/useDisplayCurrency'
 import { useI18n } from '@/i18n'
 import { isTelegramWebAppDetected } from '@/utils/telegram'
+import type { createMemberRouter } from '@/router'
 import { onboardingRequiredEvent } from '@/api/http'
 
 const route = useRoute()
-const router = useRouter()
+const router = useRouter() as ReturnType<typeof createMemberRouter>
+const recovery = router.memberRecovery
 const sessionStore = useSessionStore()
 const preferences = usePreferencesStore()
 const displayCurrency = useDisplayCurrency()
@@ -91,6 +93,13 @@ onUnmounted(() => globalThis.removeEventListener(onboardingRequiredEvent, onOnbo
       <RouterView v-else-if="routeReady && immersive" v-slot="{ Component, route: currentRoute }">
         <component :is="Component" :key="`${sessionStore.user?.id ?? ''}:${currentRoute.fullPath}`" />
       </RouterView>
+      <main v-else-if="recovery?.target.value && sessionStore.isAuthenticated" class="auth-screen" role="alert">
+        <div class="auth-screen__copy"><h1>{{ $t('recovery.routeTitle') }}</h1><p>{{ $t('recovery.routeHint') }}</p></div>
+        <div class="button-row">
+          <UButton :label="$t('common.tryAgain')" @click="recovery.retry" />
+          <UButton color="neutral" variant="outline" :label="$t('nav.home')" @click="router.replace({ path: '/home', force: true }).catch(() => undefined)" />
+        </div>
+      </main>
       <AppShell v-else :key="shellRevision" :authorized="routeReady">
         <template #pending><MemberSessionStatus :authenticated="sessionStore.isAuthenticated" /></template>
         <RouterView v-slot="{ Component, route: currentRoute }">

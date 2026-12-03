@@ -9,7 +9,7 @@ import AdminActivitySettings from '@/components/admin/activity/AdminActivitySett
 import AdminBillingAmountLimits from '@/components/admin/AdminBillingAmountLimits.vue'
 import AdminPaymentProfiles from '@/components/admin/AdminPaymentProfiles.vue'
 import InlineNotice from '@/components/common/InlineNotice.vue'
-import SwitchField from '@/components/common/SwitchField.vue'
+import RuntimeSettingsEditor from './RuntimeSettingsEditor.vue'
 import { useAdminSection } from '@/composables/useAdminSection'
 import { localizedError, useI18n } from '@/i18n'
 import { writeAdminSettings } from '@/utils/adminSettingWrites'
@@ -34,8 +34,8 @@ const activitySettingsRef = useTemplateRef<Saveable>('activitySettings')
 const billingLimitsRef = useTemplateRef<ReadableSection & Saveable>('billingLimits')
 const paymentProfilesRef = useTemplateRef<PaymentProfilesSaveable>('paymentProfiles')
 const { t } = useI18n()
-const workspace = shallowRef('runtime')
-const selectedCategory = shallowRef('')
+const workspace = defineModel<string>('workspace', { default: 'runtime' })
+const selectedCategory = defineModel<string>('category', { default: '' })
 const tabs = computed(() => [{ value: 'runtime', label: t('adminNav.settings') }, { value: 'payments', label: t('adminPaymentProfiles.title') }, { value: 'activity', label: t('adminNav.activity') }])
 const activitySettingKeys = new Set([
   'activity.timezone', 'activity.daily_reward_min_txb', 'activity.daily_reward_max_txb',
@@ -43,14 +43,7 @@ const activitySettingKeys = new Set([
 ])
 const clearableSettingKeys = new Set(['telegram.payment_announcement_chat_id', 'captcha.turnstile.site_key', 'telegram.pm.group_chat_id'])
 const legacyPaymentSetting = (key: string): boolean => key.startsWith('billing.ezpay.') || key.startsWith('billing.bepusdt.') || key.startsWith('billing.usdt.')
-const grouped = computed(() => items.value.filter((item) => !embyConnectionKeys.has(item.key) && !item.key.startsWith('ip_lookup.') && !activitySettingKeys.has(item.key) && !legacyPaymentSetting(item.key)).reduce<Record<string, AdminSetting[]>>((groups, item) => {
-  const category = item.category
-  groups[category] ??= []
-  groups[category].push(item)
-  return groups
-}, {}))
-const categories = computed(() => [...new Set([...Object.keys(grouped.value), 'emby'])].map(value => ({ value, label: categoryLabel(value) })))
-const category = computed({ get: () => selectedCategory.value || categories.value[0]?.value || '', set: value => { selectedCategory.value = value } })
+const runtimeItems = computed(() => items.value.filter(item => !embyConnectionKeys.has(item.key) && !item.key.startsWith('ip_lookup.') && !activitySettingKeys.has(item.key) && !legacyPaymentSetting(item.key)))
 const sectionsLoading = computed(() => loading.value
   || activityLoading.value
   || embyConnectionRef.value?.loading === true
@@ -59,7 +52,7 @@ const sectionsLoading = computed(() => loading.value
 const missingSections = computed(() => [
   { missing: Boolean(error.value), label: t('adminNav.settings'), retry: () => load() },
   { missing: !activitySettings.value, label: t('adminNav.activity'), retry: loadActivitySettings },
-  { missing: embyConnectionRef.value?.loaded === false, label: categoryLabel('emby'), retry: () => embyConnectionRef.value?.load() },
+  { missing: embyConnectionRef.value?.loaded === false, label: t('adminSettings.categories.emby'), retry: () => embyConnectionRef.value?.load() },
   { missing: billingLimitsRef.value?.loaded === false, label: t('adminSettings.amountLimits.title'), retry: () => billingLimitsRef.value?.load() },
   { missing: paymentProfilesRef.value?.loaded === false, label: t('adminPaymentProfiles.title'), retry: () => paymentProfilesRef.value?.load() },
 ].filter(section => section.missing))
@@ -74,35 +67,7 @@ watch(items, (next, previous) => {
     }
   }
 }, { immediate: true })
-function settingLabel(setting: AdminSetting): string {
-  const key = `adminSettings.settingLabels.${setting.key.replace(/\./g, '_')}`
-  const translated = t(key)
-  if (translated !== key) return translated
-  return setting.key
-}
-function categoryLabel(category: string): string {
-  const key = `adminSettings.categories.${category.toLowerCase()}`
-  const translated = t(key)
-  return translated === key ? category : translated
-}
-function settingHelp(setting: AdminSetting): string {
-  const key = `adminSettings.settingHints.${setting.key.replace(/\./g, '_')}`
-  const translated = t(key)
-  return translated === key ? t('adminSettings.validated') : translated
-}
-function isSensitive(setting: AdminSetting): boolean {
-  return setting.encrypted
-}
-function isBoolean(setting: AdminSetting): boolean {
-  return !setting.encrypted && (
-    setting.value === 'true'
-    || setting.value === 'false'
-    || /(^|[._])(enabled|active|visible|allow|require|disabled)$/.test(setting.key)
-  )
-}
-function setBoolean(key: string, value: boolean): void {
-  draft[key] = value ? 'true' : 'false'
-}
+function setField(key: string, value: string): void { draft[key] = value }
 async function saveSettings(): Promise<boolean> {
   if (disposed) return false
   const values = Object.entries(draft).filter(([key, value]) => {
@@ -194,32 +159,13 @@ onScopeDispose(() => {
     <div v-show="workspace === 'payments'" class="settings-payment-workspace"><AdminBillingAmountLimits ref="billingLimits" /><AdminPaymentProfiles ref="paymentProfiles" /></div>
     <div v-show="workspace === 'runtime'">
       <AdminSectionState :loading="loading" :error="error" @retry="load()">
-        <div class="settings-layout">
-          <nav class="settings-categories" :aria-label="t('adminWorkspace.configuration')">
-            <h3>{{ t('adminWorkspace.configuration') }}</h3>
-            <div class="settings-categories__list">
-              <UButton v-for="item in categories" :key="item.value" color="neutral" variant="ghost" :aria-pressed="category === item.value" :label="item.label" @click="category = item.value" />
-            </div>
-            <USelect v-model="category" class="settings-categories__select" :items="categories" :aria-label="t('adminWorkspace.configuration')" />
-          </nav>
-          <form id="admin-runtime-settings" class="settings-workspace" @submit.prevent="saveAll">
-            <AdminEmbyConnection v-show="category === 'emby'" ref="embyConnection" />
-            <fieldset v-for="(settings, group) in grouped" v-show="category === group" :key="group" class="settings-workspace__fields">
-              <legend>{{ categoryLabel(String(group)) }}</legend>
-              <UFormField v-for="setting in settings" :key="setting.key" :name="setting.key" :label="settingLabel(setting)" :description="isSensitive(setting) ? t('adminSettings.secretHint') : settingHelp(setting)" :hint="setting.configured ? t('common.configured') : undefined">
-                <SwitchField v-if="isBoolean(setting)" :id="`setting-${setting.key}`" :model-value="draft[setting.key] === 'true'" :label="t('common.enabled')" @update:model-value="setBoolean(setting.key, $event)" />
-                <UInput v-else v-model="draft[setting.key]" :id="`setting-${setting.key}-input`" class="w-full" :name="setting.key" :aria-label="settingLabel(setting)" :icon="isSensitive(setting) ? 'i-ph-key' : undefined" :type="isSensitive(setting) ? 'password' : 'text'" :placeholder="isSensitive(setting) && setting.configured ? t('adminSettings.keepSecret') : ''" :autocomplete="isSensitive(setting) ? 'new-password' : 'off'" />
-              </UFormField>
-            </fieldset>
-          </form>
-        </div>
+        <RuntimeSettingsEditor v-model:category="selectedCategory" :settings="runtimeItems" :draft="draft" @field="setField" @save="saveAll">
+          <AdminEmbyConnection ref="embyConnection" />
+        </RuntimeSettingsEditor>
       </AdminSectionState>
     </div>
   </section>
 </template>
 <style scoped>
-.settings-workspace__fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.35rem; border: 0; padding: 1.25rem 0; margin: 0; }
-.settings-workspace__fields legend { color: var(--text-muted); font-size: .8rem; padding: 0; }
 .settings-payment-workspace, .settings-activity { display: grid; gap: 1.5rem; }
-@media (min-width: 1100px) { .settings-workspace__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

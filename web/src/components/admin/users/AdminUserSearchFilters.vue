@@ -13,7 +13,7 @@ export interface AdminUserSearchFiltersValue {
 
 type SelectedState = 'all' | Exclude<AdminUserSearchFiltersValue['state'], ''>
 
-const props = defineProps<{ combos: readonly Combo[]; squads: readonly SquadProduct[] }>()
+const props = defineProps<{ combos: readonly Combo[]; squads: readonly SquadProduct[]; applied: AdminUserSearchFiltersValue }>()
 const emit = defineEmits<{ apply: [value: AdminUserSearchFiltersValue] }>()
 const { t } = useI18n()
 const drawerOpen = shallowRef(false)
@@ -30,6 +30,12 @@ const matchItems = computed(() => [
 const comboItems = computed(() => props.combos.map((item) => ({ label: item.name, value: item.id })))
 const squadItems = computed(() => props.squads.map((item) => ({ label: item.name, value: item.groupId })))
 
+const count = computed(() => Number(Boolean(props.applied.state)) + props.applied.comboIds.length + props.applied.squadUuids.length)
+function setOpen(open: boolean): void {
+  if (open) Object.assign(value, { ...props.applied, state: props.applied.state || 'all', comboIds: [...props.applied.comboIds], squadUuids: [...props.applied.squadUuids] })
+  drawerOpen.value = open
+}
+
 function apply(): void {
   emit('apply', { state: value.state === 'all' ? '' : value.state, comboIds: [...value.comboIds], squadUuids: [...value.squadUuids], match: value.match })
   drawerOpen.value = false
@@ -45,8 +51,8 @@ function clear(): void {
 </script>
 
 <template>
-  <UPopover :open="drawerOpen" @update:open="drawerOpen = $event">
-    <UButton color="neutral" variant="outline" icon="i-ph-funnel" :label="t('adminUsers.filters')" @click="drawerOpen = true" />
+  <UPopover :open="drawerOpen" @update:open="setOpen">
+    <UButton color="neutral" variant="outline" icon="i-ph-funnel" :label="count ? t('memberDirectory.applied', { count }) : t('adminUsers.filters')" />
     <template #content>
       <div class="admin-user-filter-fields">
         <UFormField :label="t('adminUsers.entitlementState')"><USelect v-model="value.state" :items="stateItems" value-key="value" /></UFormField>

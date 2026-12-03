@@ -9,10 +9,10 @@ import XNodeRemovalDialog from './XNodeRemovalDialog.vue'
 import XNodeCommands from './XNodeCommands.vue'
 import { createLatestRequest } from '@/utils/latestRequest'
 import { cloneForEditing, createUuid } from '@/utils/browserCompatibility'
-import { nodeStatus } from './nodeStatus'
+import XNodeInventory from './XNodeInventory.vue'
 
 const props = defineProps<{ nodes: XNode[]; endpoints: XNodeEndpoint[]; configurations: XNodeConfiguration[]; metrics: XNodeMetrics | null; busy: boolean; saveError?: string | null; perform: (action: () => Promise<unknown>) => Promise<boolean> }>()
-const emit = defineEmits<{ refresh: [] }>()
+const emit = defineEmits<{ refresh: []; configurations: [] }>()
 const removing = shallowRef<XNode | null>(null)
 const { t } = useI18n()
 const editing = shallowRef(false)
@@ -42,7 +42,6 @@ const configurations = computed(() => props.configurations.map(value => ({ label
 const ddnsHosts = computed(() => props.endpoints.filter(host => host.nodeId === draft.id))
 const metricsByNode = computed(() => new Map(props.metrics?.nodes.map(value => [value.nodeId, value])))
 const status = (id: string) => metricsByNode.value.get(id)
-const rows = computed(() => props.nodes.map(node => ({ node, status: node.removingAt ? { label: 'nodeRemoval.pending', color: 'warning' as const } : nodeStatus(status(node.id)) })))
 const inbounds = computed(() => {
   const document = props.configurations.find(item => item.id === draft.configId)?.document
   if (!Array.isArray(document?.inbounds)) return []
@@ -98,15 +97,12 @@ async function enroll(node: XNode): Promise<void> {
 
 <template>
   <div class="xnode-list">
-    <div class="flex justify-end"><UButton icon="i-ph-plus-bold" :disabled="blocked || !configurations.length" :label="t('xnode.addNode')" @click="edit()" /></div>
-    <UAlert v-if="!configurations.length" color="neutral" variant="soft" :title="t('xnode.configurationFirst')" />
-    <UAlert v-if="error" color="warning" variant="soft" :title="error" />
-    <p v-if="!nodes.length" class="text-muted">{{ t('xnode.noNodes') }}</p>
-    <div v-for="{ node, status: state } in rows" :key="node.id" class="xnode-row">
-      <div class="xnode-identity"><strong>{{ node.name }}</strong><div v-if="node.countryCode" class="text-xs text-muted">{{ node.countryCode }}</div></div>
-      <UBadge class="xnode-status" :color="state.color" variant="subtle">{{ t(state.label) }}</UBadge>
-      <div class="xnode-actions"><UButton variant="ghost" color="neutral" icon="i-ph-terminal-window" :disabled="blocked || !!node.removingAt" :aria-label="t('nodeAdmin.command')" @click="commanding = node" /><UButton variant="ghost" color="neutral" icon="i-ph-pencil-simple-bold" :disabled="blocked || !!node.removingAt" :aria-label="t('common.edit')" @click="edit(node)" /><UButton variant="ghost" color="neutral" icon="i-ph-key-bold" :loading="enrollingId === node.id" :disabled="!!node.removingAt || !!enrollingId || blocked" :aria-label="t('xnode.enroll')" @click="enroll(node)" /><UButton variant="ghost" color="error" icon="i-ph-trash" :disabled="blocked || !!node.removingAt" :aria-label="t('nodeRemoval.remove')" @click="removing = node" /></div>
-    </div>
+    <XNodeInventory
+      :nodes="nodes" :configurations="props.configurations" :metrics="metrics" :busy="blocked" :enrolling-id="enrollingId"
+      @add="edit()" @edit="edit" @command="commanding = $event" @enroll="enroll" @remove="removing = $event"
+      @configurations="emit('configurations')"
+    />
+    <UAlert v-if="error && !editing" role="alert" color="warning" variant="soft" :title="error" />
     <XNodeRemovalDialog :node="removing" @close="removing = null" @removed="emit('refresh')" />
     <UModal :open="editing" :dismissible="!blocked" :close="!blocked" :title="t(draft.id ? 'xnode.editNode' : 'xnode.addNode')" :ui="{ content: 'max-w-4xl' }" @update:open="!blocked && (editing = $event)">
       <template #body>
@@ -140,10 +136,6 @@ async function enroll(node: XNode): Promise<void> {
 
 <style scoped>
 .xnode-list, .xnode-form { display: grid; gap: 16px; }
-.xnode-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; align-items: center; padding-block: 12px; border-bottom: 1px solid var(--line); }
-.xnode-identity { min-width: 0; overflow-wrap: anywhere; }
-.xnode-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.xnode-status { max-width: 100%; white-space: normal; }
 .xnode-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-@media (max-width: 600px) { .xnode-fields { grid-template-columns: minmax(0,1fr); } .xnode-row { grid-template-columns: minmax(0,1fr) auto; } .xnode-actions { grid-column: 1 / -1; justify-content: flex-end; } }
+@media (max-width: 600px) { .xnode-fields { grid-template-columns: minmax(0,1fr); } }
 </style>

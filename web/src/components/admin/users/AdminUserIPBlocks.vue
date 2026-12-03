@@ -13,7 +13,7 @@ const columns = computed(() => [{ accessorKey: 'ip', header: t('adminUserProfile
 <template>
   <section class="admin-section">
     <div class="admin-subsection-heading"><div><h3>{{ t('adminUserProfile.ipBlocks') }}</h3><p>{{ t('adminUserProfile.ipBlocksHint') }}</p></div></div>
-    <UTable class="admin-table" :data="items" :columns="columns">
+    <UTable class="admin-table" tabindex="0" role="region" :aria-label="t('adminUserProfile.ipBlocks')" :data="items" :columns="columns">
       <template #expiry-cell="{ row }">{{ formatDateTime(row.original.expiresAt) }}</template>
       <template #status-cell="{ row }"><StatusBadge :tone="row.original.status === 'active' ? 'success' : 'warning'" :label="t(`adminUserProfile.ipBlockStatus.${row.original.status}`)" /></template>
       <template #actions-cell="{ row }"><UButton color="neutral" variant="ghost" icon="i-ph-shield-check" :label="t('adminUserProfile.unblockIP')" :disabled="busy || row.original.status === 'unblocking'" @click="emit('unblock', row.original)" /></template>

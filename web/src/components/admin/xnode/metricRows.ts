@@ -1,6 +1,10 @@
 import { t } from '@/i18n'
 import { formatBytes } from '@/utils/format'
 
+export function metricRate(bytesPerSecond?: number): string {
+  return bytesPerSecond == null ? t('common.notAvailable') : t('statistics.perSecond', { value: formatBytes(bytesPerSecond) })
+}
+
 export function metricLabel(key: string): string {
   const field = t(`nodeAdmin.fields.${key.replace(/_seconds$/, '')}`)
   if (!field.startsWith('nodeAdmin.fields.')) return field

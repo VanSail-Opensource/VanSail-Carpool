@@ -20,6 +20,11 @@ import { usePricingWorkspace } from './usePricingWorkspace'
 const route = useRoute()
 const { t } = useI18n()
 const mode = computed(() => route.meta.pricingMode as string || 'overview')
+const sections = [
+  { mode: 'overview', path: '/admin/pricing', label: 'overview' },
+  { mode: 'operations', path: '/admin/pricing/operations', label: 'operations' },
+  { mode: 'exports', path: '/admin/pricing/exports', label: 'exports' },
+] as const
 const product = computed(() => String(route.params.productId ?? ''))
 const user = computed(() => String(route.params.userId ?? ''))
 const state = usePricingWorkspace(product, user, mode)
@@ -36,8 +41,11 @@ function changed() { refresh.value++; void state.load() }
   <section class="pricing-workspace">
     <header class="pricing-workspace__header">
       <div><h2>{{ t(`pricing.pages.${mode}`) }}</h2><p v-if="product || user"><code>{{ product || user }}</code></p><p v-else>{{ t('pricing.fixedDefault') }}</p></div>
-      <nav :aria-label="t('pricing.navigation')"><UButton to="/admin/pricing" color="neutral" variant="ghost" :label="t('pricing.overview')" /><UButton to="/admin/pricing/operations" color="neutral" variant="ghost" :label="t('pricing.operations')" /><UButton to="/admin/pricing/exports" color="neutral" variant="ghost" :label="t('pricing.exports')" /><UButton v-if="mode === 'overview' || mode === 'operations'" color="neutral" variant="outline" :label="t('pricing.refresh')" :loading="state.loading.value" @click="changed" /></nav>
+      <UButton v-if="mode === 'overview' || mode === 'operations'" color="neutral" variant="outline" icon="i-ph-arrow-clockwise" :label="t('pricing.refresh')" :loading="state.loading.value" @click="changed" />
     </header>
+    <nav class="pricing-sections" :aria-label="t('pricing.navigation')">
+      <RouterLink v-for="section in sections" :key="section.mode" :to="section.path" :aria-current="mode === section.mode ? 'page' : undefined">{{ t(`pricing.${section.label}`) }}</RouterLink>
+    </nav>
     <PricingExports v-if="mode === 'exports'" />
     <template v-else>
       <InlineNotice v-if="state.error.value" tone="warning">{{ state.error.value }}<UButton variant="link" color="neutral" :label="t('common.tryAgain')" @click="state.load()" /></InlineNotice>
@@ -63,11 +71,12 @@ function changed() { refresh.value++; void state.load() }
 <style scoped>
 .pricing-workspace { display:grid; gap:1.5rem; min-width:0; }
 .pricing-workspace__header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:1rem; min-width:0; }
-.pricing-workspace__header nav { display:flex; flex-wrap:wrap; gap:.5rem; }
+.pricing-sections { display: flex; flex-wrap: wrap; gap: .25rem 1rem; border-bottom: 1px solid var(--line); }
+.pricing-sections a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; color: var(--text-muted); }
+.pricing-sections a[aria-current="page"] { color: var(--accent); border-color: currentColor; font-weight: 650; }
 .pricing-workspace h2 { margin:0; font-size:1.25rem; }.pricing-workspace p { margin:.5rem 0 0; font-size:.85rem; color:var(--text-muted); }.pricing-workspace code { overflow-wrap:anywhere; }
 .pricing-workspace details { min-width:0; border-top:1px solid var(--line); padding-top:1rem; }
 .pricing-workspace summary { cursor:pointer; font-size:.9rem; font-weight:600; padding:.4rem 0; }
 .pricing-workspace details[open] > :not(summary) { margin-top:1rem; }
 .pricing-workspace__sections { display:grid; gap:1.5rem; min-width:0; }
-@media(max-width:600px) { .pricing-workspace__header nav { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
