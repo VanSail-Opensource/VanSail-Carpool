@@ -3,6 +3,7 @@ import { computed, shallowRef, watch, type DeepReadonly } from 'vue'
 import type { XNodeSubscription } from '@/api/xnodeMember'
 import { useClipboard } from '@/composables/useClipboard'
 import { useI18n } from '@/i18n'
+import { selectFieldText } from '@/utils/browserClipboard'
 import ClientFormatFields from './ClientFormatFields.vue'
 import { clientDownloadURL, subscriptionFormats, useClientTemplate, type SubscriptionFormat } from './useClientTemplate'
 
@@ -18,14 +19,10 @@ const url = computed(() => {
   const base = props.metadata.downloadUrl || props.metadata.url
   return base ? clientDownloadURL(base, format.value, template.value) : ''
 })
-const { copied, copy, reset } = useClipboard()
-const copyFailed = shallowRef(false)
-watch(url, () => { reset(); copyFailed.value = false }, { flush: 'sync' })
-async function copyLink() {
-  const value = url.value
-  if (!value) return
-  const success = await copy(value)
-  if (value === url.value) copyFailed.value = !success
+const { copied, failed: copyFailed, copy, reset } = useClipboard()
+watch(url, reset, { flush: 'sync' })
+function copyLink() {
+  if (url.value) void copy(url.value)
 }
 </script>
 
@@ -36,7 +33,7 @@ async function copyLink() {
     <UButton class="justify-self-start" color="neutral" variant="outline" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy'" :label="t(copied ? 'common.copied' : 'publicSubscription.copyClient')" :disabled="!url" @click="copyLink" />
     <template v-if="copyFailed">
       <p role="alert" class="text-sm text-muted">{{ t('publicSubscription.copyFailed') }}</p>
-      <UInput :model-value="url" readonly :aria-label="t('publicSubscription.url')" class="w-full font-mono" />
+      <UInput :model-value="url" readonly autofocus :aria-label="t('publicSubscription.url')" class="w-full font-mono" @focus="selectFieldText" />
     </template>
   </div>
 </template>

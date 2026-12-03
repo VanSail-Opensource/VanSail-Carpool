@@ -44,12 +44,14 @@ function reload(): void { globalThis.location.reload() }
 <style scoped>
 .knowledge-card { min-width: 0; border-bottom: 1px solid var(--line); }
 .knowledge-card h2 { margin: 0; }
+.knowledge-card:has([aria-expanded="true"]) { border-bottom-color: var(--accent-line); }
 .knowledge-card__toggle { width: 100%; gap: .75rem; min-height: 64px; padding: .7rem .5rem; text-align: start; white-space: normal; }
 .knowledge-card__toggle > span:not(.iconify) { flex: 1; color: var(--text); font-size: 1rem; font-weight: 650; line-height: 1.4; }
 .knowledge-card__toggle small { display: block; margin-top: .2rem; color: var(--text-muted); font-size: .78rem; font-weight: 400; }
 .knowledge-card__toggle[aria-expanded="true"] :deep(.iconify:first-child) { color: var(--accent); }
 .knowledge-card__body { display: grid; gap: .25rem; padding: .25rem .5rem .85rem; }
 .knowledge-card__body footer { display: flex; }
+@media (min-width: 640px) { .knowledge-card__body { padding-inline-start: 2.4rem; } }
 .knowledge-card__watch { min-height: 44px; }
 .knowledge-card__error { color: var(--text-muted); font-size: .8rem; }
 </style>

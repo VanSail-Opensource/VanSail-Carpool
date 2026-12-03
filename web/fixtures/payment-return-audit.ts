@@ -23,7 +23,7 @@ api.getPaymentReturnStatus = async (provider, id, capability) => {
   if (params.has('slow')) await new Promise(resolve => setTimeout(resolve, 3500))
   if (params.has('denied') || (params.has('expires') && state.reads > 1)) throw new ApiError(401, { code: 'REQUEST_SIGNATURE_REQUIRED', message: '' })
   if (params.has('missing')) throw new ApiError(404, { code: 'PAYMENT_NOT_FOUND', message: '' })
-  if (params.has('error')) throw new ApiError(503, { code: 'UNAVAILABLE', message: '' })
+  if (params.has('error') || (params.has('recover') && state.reads === 1)) throw new ApiError(503, { code: 'UNAVAILABLE', message: '' })
   return {
     id, provider, providerRail: params.has('crypto') ? 'usdt.trc20' : 'alipay', status: paymentStatus,
     txb: { currency: 'TXB', minor: '2000', display: '20.00 TXB' }, payableAmount: '20.00', payableCurrency: 'CNY',

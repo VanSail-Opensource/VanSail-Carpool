@@ -10,9 +10,9 @@ import { t } from '@/i18n'
 
 const saves = vi.hoisted(() => ({ emby: vi.fn(), activity: vi.fn(), billing: vi.fn(), profiles: vi.fn() }))
 const reads = vi.hoisted(() => ({ getActivity: vi.fn(), saveActivity: vi.fn(), restoreRef: vi.fn() }))
-const sectionState = vi.hoisted(() => ({ settings: [] as AdminSetting[], perform: vi.fn() }))
+const sectionState = vi.hoisted(() => ({ settings: [] as AdminSetting[], error: null as string | null, perform: vi.fn() }))
 vi.mock('@/composables/useAdminSection', () => ({ useAdminSection: () => ({
-  items: shallowRef(sectionState.settings), loading: shallowRef(false), busy: shallowRef(false), error: shallowRef(null),
+  items: shallowRef(sectionState.settings), loading: shallowRef(false), busy: shallowRef(false), error: shallowRef(sectionState.error),
   load: vi.fn(), perform: sectionState.perform,
 }) }))
 vi.mock('@/api/features', () => ({ featuresApi: { getAdminActivitySettings: reads.getActivity, saveAdminActivitySettings: reads.saveActivity } }))
@@ -35,6 +35,7 @@ function render(actualActivity = false) {
 }
 beforeEach(() => {
   sectionState.settings = []
+  sectionState.error = null
   sectionState.perform.mockReset().mockResolvedValue(true)
   Object.values(saves).forEach(save => save.mockReset().mockResolvedValue(true))
   reads.getActivity.mockReset().mockResolvedValue(activity)
@@ -73,6 +74,18 @@ describe('aggregate settings persistence', () => {
     await flushPromises()
     expect(wrapper.text()).toContain(t('adminSettings.partialSave'))
     expect(wrapper.text()).not.toContain(t('adminSettings.savedHint'))
+    wrapper.unmount()
+  })
+
+  it('blocks every settings write when the runtime section could not load', async () => {
+    sectionState.error = 'Unavailable'
+    const wrapper = render()
+    await flushPromises()
+    const action = wrapper.get('button[form="admin-runtime-settings"]')
+    expect(action.attributes('disabled')).toBeDefined()
+    await action.trigger('click')
+    for (const save of Object.values(saves)) expect(save).not.toHaveBeenCalled()
+    expect(sectionState.perform).not.toHaveBeenCalled()
     wrapper.unmount()
   })
 

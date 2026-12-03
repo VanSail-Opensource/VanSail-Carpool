@@ -21,7 +21,7 @@ function name(backup: BackupRecord): string { return backup.path.split(/[\\/]/).
 
 <template>
   <div v-if="!items.length" class="empty-inline" role="status"><h3>{{ t('adminBackups.none') }}</h3><p>{{ t('adminBackups.noneHint') }}</p></div>
-  <UTable v-else :data="items" :columns="columns" class="admin-table">
+  <UTable v-else :data="items" :columns="columns" class="admin-table" role="region" tabindex="0" :aria-label="t('adminBackups.title')" :caption="t('adminBackups.title')">
     <template #path-cell="{ row }"><div class="admin-cell"><strong>{{ name(row.original) }}</strong><code>{{ row.original.id }}</code></div></template>
     <template #sizeBytes-cell="{ row }">{{ formatBytes(row.original.sizeBytes) }}</template>
     <template #createdAt-cell="{ row }">{{ formatDateTime(row.original.createdAt) }}</template>

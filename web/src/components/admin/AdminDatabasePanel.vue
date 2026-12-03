@@ -120,7 +120,7 @@ async function chooseTable(name: string): Promise<void> {
         <DatabaseTablePicker :tables="tables" :selected="selectedTableName" :busy="busy" @select="chooseTable" /><section class="database-data" :aria-label="t('adminDatabase.rows')">
           <p v-if="selectedTable?.protectionReason" class="text-sm text-muted">{{ t(`databaseProtection.${selectedTable.protectionReason}`) }}</p>
           <DatabaseQueryControls :key="selectedTableName ?? ''" :search="search" :filters="filters" :column-items="columnItems" :operators="operators" @update:search="updateSearch" @update:filters="updateFilters" />
-          <UTable :data="tableData" :columns="tableColumns" :loading="busy" class="admin-table">
+          <UTable :data="tableData" :columns="tableColumns" :loading="busy" class="admin-table" role="region" tabindex="0" :aria-label="selectedTableName || t('adminDatabase.rows')" :caption="selectedTableName || t('adminDatabase.rows')">
             <template #actions-cell="{ row }"><div class="admin-row-actions"><UButton color="neutral" variant="ghost" icon="i-ph-pencil-simple" :disabled="busy || selectedTable?.allowUpdate === false" :aria-label="t('adminDatabase.editRow')" @click="openEditor('update', row.original.record)" /><UButton color="error" variant="ghost" icon="i-ph-trash" :disabled="busy || selectedTable?.allowDelete === false" :aria-label="t('adminDatabase.deleteRow')" @click="openEditor('delete', row.original.record)" /></div></template>
             <template #loading><AdminSectionState :loading="true" :error="null" /></template>
             <template #empty><div class="empty-inline"><h3>{{ t('adminDatabase.noRows') }}</h3><p>{{ t('adminDatabase.empty') }}</p></div></template>

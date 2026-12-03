@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { selectFieldText } from '@/utils/browserClipboard'
+import { computed, watch } from 'vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { useI18n } from '@/i18n'
 import type { KnowledgeTopicId } from './knowledgeTopics'
@@ -7,19 +8,20 @@ import type { KnowledgeTopicId } from './knowledgeTopics'
 const props = defineProps<{ topic: KnowledgeTopicId }>()
 const { t } = useI18n()
 const prompt = computed(() => t(`knowledgePrompts.prompts.${props.topic}`) + '\n\n' + t('knowledgePrompts.promptInstructions'))
-const { copied, copy } = useClipboard()
-const failed = shallowRef(false)
-async function copyPrompt() {
-  failed.value = !(await copy(prompt.value))
-}
+const { copied, failed, copy, reset } = useClipboard()
+watch(prompt, reset, { flush: 'sync' })
 </script>
 
 <template>
   <div class="knowledge-prompt">
-    <p class="knowledge-prompt__text">{{ prompt }}</p>
+    <UTextarea
+      v-if="failed" class="w-full min-w-0" :rows="5" readonly autofocus
+      :aria-label="t('knowledgePrompts.copyPrompt')" :model-value="prompt" @focus="selectFieldText"
+    />
+    <p v-else class="knowledge-prompt__text">{{ prompt }}</p>
     <UButton
       color="primary" variant="soft" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'"
-      :label="t('knowledgePrompts.copyPrompt')" @click="copyPrompt"
+      :label="t('knowledgePrompts.copyPrompt')" @click="copy(prompt)"
     />
     <p class="knowledge-prompt__status" role="status">{{ failed ? t('knowledgePrompts.copyManually') : copied ? t('knowledgePrompts.promptCopied') : '' }}</p>
   </div>

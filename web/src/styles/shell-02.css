@@ -116,6 +116,8 @@
   padding: 2rem 0;
 }
 
+.error-state h2 { margin: 0; font-size: 1.12rem; line-height: 1.35; }
+.error-state > button,
 .error-state .button {
   margin-top: 1.5rem;
 }

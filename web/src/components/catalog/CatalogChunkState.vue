@@ -14,7 +14,7 @@ function reload(): void { globalThis.location.reload() }
     <InlineNotice tone="warning">{{ $t('recovery.description') }}</InlineNotice>
     <UButton color="neutral" variant="outline" :label="$t('recovery.reload')" @click="reload" />
   </div>
-  <div v-else aria-busy="true"><SkeletonBlock height="12rem" /></div>
+  <div v-else><span class="sr-only" role="status">{{ $t('common.loading') }}</span><SkeletonBlock height="12rem" /></div>
 </template>
 
 <style scoped>

@@ -39,7 +39,8 @@ const isNewUser = computed(() => !sessionStore.isAdmin && !accessLoading.value &
 useTelegramSettingsButton(() => { void router.push('/settings') }, () => authorized() && !isNewUser.value)
 
 const { enabled: ipLookupEnabled, refresh: refreshIPLookupAvailability } = useIPLookupAvailability(authorized)
-const desktopItems = computed(() => desktopNavigationItems(t, sessionStore.isAdmin, hasValidCombo.value && preferences.showAroundTX, hasValidCombo.value && preferences.showActivity, ipLookupEnabled.value, hasAccess.value, isNewUser.value))
+const showActivity = computed(() => hasValidCombo.value && preferences.showActivity)
+const desktopItems = computed(() => desktopNavigationItems(t, sessionStore.isAdmin, hasValidCombo.value && preferences.showAroundTX, showActivity.value, ipLookupEnabled.value, hasAccess.value, isNewUser.value))
 const expandedNavigation = useNavigationExpansion(() => desktopItems.value)
 const transition = usePageTransition(router, () => desktopItems.value)
 const { reducedMotion, offset } = useMotionPreferences()
@@ -106,6 +107,7 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
 
 <template>
   <div class="app-frame" :class="{ 'app-frame--fullscreen': isFullscreen }">
+    <a v-if="authorized()" class="member-skip" href="#main-content" @click.prevent="mainContent?.focus()">{{ t('nav.skip') }}</a>
     <UDashboardGroup class="app-dashboard" storage="local" :persistent="dashboardPersistent" storage-key="tx-carpool-shell" unit="rem">
       <UDashboardSidebar v-if="authorized()" id="navigation-compact" class="side-rail app-dashboard__sidebar" :default-size="14" :min-size="14" :max-size="20" :ui="{ body: 'px-0', footer: 'px-0' }" resizable>
         <template #default>
@@ -127,7 +129,7 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
         </main>
         <AnimatePresence v-else :initial="false" mode="sync">
           <motion.div
-            :key="route.fullPath"
+            :key="route.path"
             ref="appContent"
             class="app-frame__content"
             :initial="pageMotion.initial"
@@ -143,6 +145,6 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
       </div>
     </UDashboardGroup>
 
-    <MobileNavigation v-if="authorized()" :is-admin="sessionStore.isAdmin" :is-new-user="isNewUser" />
+    <MobileNavigation v-if="authorized()" :is-admin="sessionStore.isAdmin" :is-new-user="isNewUser" :show-activity="showActivity" />
   </div>
 </template>

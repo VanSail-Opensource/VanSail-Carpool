@@ -55,7 +55,7 @@ function kindLabel(kind: CouponDefinition['kind']): string {
       </template>
     </USlideover>
     <UAlert v-if="error" role="alert" class="admin-error" color="warning" variant="soft" icon="i-ph-warning" :description="error" />
-    <UTable class="admin-table" :data="items" :columns="columns" :loading="loading">
+    <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminCoupons.title')" :caption="t('adminCoupons.title')" :data="items" :columns="columns" :loading="loading">
       <template #loading><div class="admin-loading" role="status"><USkeleton class="h-10 w-full" /><span>{{ t('common.loading') }}</span></div></template>
       <template #kind-cell="{ row }">{{ kindLabel(row.original.kind) }}</template>
       <template #usage-cell="{ row }">{{ row.original.usageCount }} / {{ row.original.globalUseLimit ?? t('adminCoupons.unlimited') }}</template>

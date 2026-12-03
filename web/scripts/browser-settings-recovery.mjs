@@ -53,7 +53,7 @@ export async function settingsRecoveryScenarios(scenario, size) {
     const tag = page.getByRole('textbox', { name: 'Group member tag', exact: true })
     await tag.fill('Reviewed tag')
     const save = page.getByRole('button', { name: 'Save', exact: true })
-    await save.click()
+    await tag.press('Enter')
     await page.getByText('Telegram could not confirm your tag. Use at most 16 characters without emoji, then retry.', { exact: true }).waitFor()
     assert.equal(await tag.inputValue(), 'Reviewed tag')
     await capture('error')

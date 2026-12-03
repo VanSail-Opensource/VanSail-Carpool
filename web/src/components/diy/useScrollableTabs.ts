@@ -1,7 +1,7 @@
 import { onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 
 /** Keep the native tab row scrollable without scrolling the page on selection. */
-export function useScrollableTabs(root: Ref<HTMLElement | null>) {
+export function useScrollableTabs(root: Ref<HTMLElement | null>, labelledBy: string) {
   const before = shallowRef(false), after = shallowRef(false)
   let list: HTMLElement | null = null
   let observer: ResizeObserver | undefined
@@ -22,6 +22,7 @@ export function useScrollableTabs(root: Ref<HTMLElement | null>) {
     detach()
     list = value?.querySelector<HTMLElement>('[role="tablist"]') ?? null
     if (!list) return
+    list.setAttribute('aria-labelledby', labelledBy)
     list.addEventListener('scroll', measure, { passive: true })
     observer = new ResizeObserver(() => { revealSelected(); measure() })
     observer.observe(list)

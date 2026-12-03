@@ -8,7 +8,7 @@ to it on both screen sizes and new members receive a separate Home invitation.
 
 - `KnowledgePage.vue` discloses one topic at a time. Choosing a different topic cancels a pending demo. An explicitly opened film returns focus to its play button.
 - `KnowledgeCard.vue` reveals the topic prompt and an optional film with loading, retry and reload controls. Only intent on the play action warms its player.
-- `KnowledgePrompt.vue` previews the complete localized prompt, including shared instructions, and copies that exact text using the common clipboard helper. The text stays selectable for manual copying. It does not call an AI service or include account data.
+- `KnowledgePrompt.vue` previews the complete localized prompt, including shared instructions, and copies that exact text using the common clipboard helper. When clipboard access fails, focusing the read-only prompt selects it for manual copying. Changing language clears feedback for the previous prompt. It does not call an AI service or include account data.
 - `KnowledgeHomeCard.vue` is the new-member tutorial invitation. Its brief
   decorative entrance respects reduced motion; intent warms the tutorial route.
 - `knowledgePlayers.ts` shares pending/successful imports between intent and

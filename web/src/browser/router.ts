@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useBrowserSession } from './session'
+import { adminEntranceDestination } from './navigation'
 import { installBrowserRouteRecovery } from './routeRecovery'
 
 const router = createRouter({
@@ -33,7 +34,7 @@ router.beforeEach(async to => {
   // Keep initial transport failures recoverable without redirecting away from the requested URL.
   if (session.error && !session.state) return false
   if (to.meta.console && !session.isAdmin) return { path: '/', query: { returnTo: to.fullPath } }
-  if (to.name === 'browser-entry' && session.isAdmin) return '/admin/settings'
+  if (to.name === 'browser-entry' && session.isAdmin) return adminEntranceDestination(router, to.query.returnTo)
   return true
 })
 export const browserRouteRecovery = installBrowserRouteRecovery(router)

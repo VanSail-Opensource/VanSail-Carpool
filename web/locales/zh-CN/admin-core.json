@@ -1,5 +1,7 @@
 {
   "adminNav": {
+    "findSection": "查找工作区",
+    "noSections": "没有匹配的工作区。",
     "users": "用户",
     "eyebrow": "控制中心",
     "title": "TX 管理。",

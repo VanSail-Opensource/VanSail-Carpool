@@ -1,5 +1,7 @@
 {
   "adminNav": {
+    "findSection": "Find a workspace",
+    "noSections": "No matching workspaces.",
     "users": "Users",
     "eyebrow": "Control room",
     "title": "TX administration.",

@@ -21,10 +21,13 @@ function toggleAgreement(id: string): void {
     </header>
 
     <div class="agreement-list">
-      <label v-for="agreement in agreements" :key="agreement.id" class="agreement-callout agreement-callout--selectable" :class="`agreement-callout--${agreement.color || 'warning'}`">
+      <label v-for="(agreement, index) in agreements" :key="agreement.id" :for="`agreement-${index}`" class="agreement-callout agreement-callout--selectable" :class="`agreement-callout--${agreement.color || 'warning'}`">
         <UIcon :name="agreementIcon(agreement.icon)" aria-hidden="true" />
-        <span><strong>{{ agreement.title }}</strong><small>{{ agreement.body }}</small></span>
+        <span><strong>{{ agreement.title }}</strong><small :id="`agreement-body-${index}`">{{ agreement.body }}</small></span>
         <UCheckbox
+          :id="`agreement-${index}`"
+          :aria-describedby="`agreement-body-${index}`"
+          :disabled="loading"
           :model-value="selectedIds.includes(agreement.id)"
           :aria-label="agreement.title"
           @update:model-value="toggleAgreement(agreement.id)"
@@ -51,5 +54,6 @@ function toggleAgreement(id: string): void {
 .agreement-list { display: grid; gap: 0.65rem; }
 .agreement-callout--selectable { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; cursor: pointer; }
 .agreement-callout--selectable strong, .agreement-callout--selectable small { display: block; }
-.agreement-callout--selectable small { margin-top: 0.25rem; color: var(--text-muted); font-size: 0.72rem; line-height: 1.5; }
+.agreement-callout--selectable small { margin-top: 0.25rem; color: var(--text-muted); font-size: 0.875rem; line-height: 1.55; overflow-wrap: anywhere; }
+.agreement-callout--selectable:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

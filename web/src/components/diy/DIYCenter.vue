@@ -18,7 +18,7 @@ const tabIcons = { connection: 'i-ph-plugs-connected', xhttp: 'i-ph-arrows-left-
 const tabs = computed(() => Object.entries(tabIcons).map(([value, icon]) => ({ value, icon, label: t(`diy.tabs.${value}`) })))
 const activeTab = shallowRef<string | number>('connection')
 const tabRoot = shallowRef<InstanceType<typeof globalThis.HTMLElement> | null>(null)
-const scrolling = useScrollableTabs(tabRoot)
+const scrolling = useScrollableTabs(tabRoot, 'diy-title')
 watch([activeTab, tabs], scrolling.revealSelected, { flush: 'post' })
 function selectTab(value: string | number) { if (value !== activeTab.value) selectionHaptic(); activeTab.value = value }
 const routePending = computed(() => state.view.value && !['active', 'disabled'].includes(state.view.value.routing.plan.phase))
@@ -28,7 +28,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
 <template>
   <div class="page diy-center">
     <header class="diy-header">
-      <h1><UIcon name="i-ph-sliders-horizontal" aria-hidden="true" />{{ t('diy.title') }}</h1>
+      <h1 id="diy-title"><UIcon name="i-ph-sliders-horizontal" aria-hidden="true" />{{ t('diy.title') }}</h1>
       <div class="diy-header-actions">
         <UPopover><UButton icon="i-ph-info" color="neutral" variant="ghost" :aria-label="t('diy.about')" /><template #content><p class="max-w-xs p-3 text-sm">{{ t('diy.description') }}</p></template></UPopover>
         <UButton icon="i-ph-arrow-clockwise" variant="ghost" color="neutral" data-haptic="refresh" :aria-label="t('common.refresh')" :loading="state.loading.value" :disabled="state.submitting.value" @click="state.load(true)" />

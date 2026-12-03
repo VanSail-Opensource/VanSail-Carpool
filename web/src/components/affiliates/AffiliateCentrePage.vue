@@ -22,6 +22,7 @@ useTelegramBackButton(computed(() => true), async () => { await router.push('/ho
       <p>{{ $t('affiliates.subtitle') }}</p>
     </header>
     <template v-if="state.loading.value">
+      <span class="sr-only" role="status">{{ $t('common.loading') }}</span>
       <USkeleton class="h-44 w-full" /><USkeleton class="h-40 w-full" /><USkeleton class="h-56 w-full" />
     </template>
     <template v-else-if="state.overview.value && state.referrals.value">
@@ -34,7 +35,7 @@ useTelegramBackButton(computed(() => true), async () => { await router.push('/ho
         @update:page="state.setPage"
       />
     </template>
-    <div v-else class="error-state">
+    <div v-else class="error-state" role="alert">
       <h2>{{ $t('affiliates.unavailable') }}</h2><p>{{ state.error.value }}</p>
       <UButton icon="i-ph-arrows-clockwise" :label="$t('common.tryAgain')" data-haptic="retry" @click="state.load" />
     </div>

@@ -7,6 +7,7 @@
 @import "../styles/fonts.css";
 @import "../styles/loading.css";
 @import "./loading.css";
+@import "./console.css";
 
 @theme {
   --font-sans: "Geist", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -88,38 +89,10 @@ html[data-experience="browser"] :is(input:not([type]), input:is([type="text"], [
 .browser-console { background: var(--canvas); }
 .browser-console :is(button:not([role]), button[role="button"], [role="tab"], nav a, .browser-wordmark) { min-height: 44px; }
 .browser-console :is(button:not([role]), button[role="button"], [role="tab"]) { min-width: 44px; }
-.browser-console nav a[aria-current="page"] { color: var(--accent); }
-.browser-console nav a[aria-current="page"]::before { background: var(--accent-soft); }
-.browser-sidebar-header { height: 72px; padding: 18px; border-bottom: 1px solid var(--line); }
-.browser-sidebar-body { padding: 16px 12px; }
-.browser-sidebar-footer { padding: 12px; border-top: 1px solid var(--line); }
-.browser-wordmark { display: flex; gap: 12px; align-items: center; color: var(--text); text-decoration: none; font-size: 16px; font-weight: 650; }
-.browser-wordmark small { display: block; margin-top: 1px; color: var(--text-muted); font-size: 11px; font-weight: 450; letter-spacing: .02em; }
-.browser-brand-icon { flex-shrink: 0; width: 28px; height: 28px; color: var(--accent); }
-.browser-account { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.browser-account > span { min-width: 0; flex: 1; }
-.browser-account strong, .browser-account small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.browser-account strong { font-size: 12px; font-weight: 600; }
-.browser-account small { font-size: 11px; color: var(--text-muted); }
-.browser-account > svg, .browser-account > .iconify { width: 28px; height: 28px; }
-.browser-navbar { height: 56px; background: var(--surface); padding-inline: 20px; }
+.browser-wordmark { display: inline-flex; align-items: center; color: var(--text); font-size: 1rem; font-weight: 650; text-decoration: none; }
+.browser-brand-icon { width: 1.75rem; height: 1.75rem; flex: none; }
 .browser-preferences { display: flex; align-items: center; gap: 4px; }
-.browser-workspace { padding: 24px; }
-.browser-workspace main { min-width: 0; width: 100%; max-width: 1600px; margin-inline: auto; }
-.browser-workspace .page, .browser-workspace .page--admin { max-width: none; padding: 0; width: 100%; margin: 0; }
-.browser-console .admin-panel { min-width: 0; }
-.browser-console .admin-panel__heading { border-bottom: 1px solid var(--line); }
-.browser-console .admin-section { padding-block: 24px; }
 .browser-console :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"], [type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]), textarea, select, [role="combobox"]):not([hidden]):not([aria-hidden="true"]) { border-color: var(--control-border); }
-@media (prefers-reduced-motion: no-preference) {
-  .browser-workspace .admin-panel__heading { animation: browser-workspace-enter 500ms cubic-bezier(.23, 1, .32, 1) both; }
-  @keyframes browser-workspace-enter { from { transform: translateY(8px); } to { transform: translateY(0); } }
-}
-.browser-console .admin-panel__heading, .browser-console .admin-subsection-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
-.browser-console .admin-panel__heading h2 { margin: 0; font-size: 21px; }
-.browser-console .admin-panel__heading p, .browser-console .admin-subsection-heading p { margin: 5px 0 0; color: var(--text-muted); font-size: 13px; }
-.browser-console .admin-subsection-heading { margin-block: 24px 16px; }
-.browser-console .admin-subsection-heading h3 { margin: 0; font-size: 17px; }
 .browser-console .button-row, html[data-experience="browser"] .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-experience="browser"] .row-actions { justify-content: flex-end; }
 .browser-console .admin-loading { display: grid; gap: 12px; padding-block: 24px; }
@@ -144,9 +117,6 @@ html[data-experience="browser"] .money, html[data-experience="browser"] code { f
   html[data-experience="browser"] :is(button:not([role]), button[role="button"]):not([hidden]):not([aria-hidden="true"]) { min-width: 44px; }
 }
 @media (max-width: 767px) {
-  .browser-workspace { padding: 20px 14px; }
-  .browser-navbar { padding-inline: 12px; }
-  .browser-console .admin-panel__heading h2 { font-size: 21px; }
   html[data-experience="browser"] :is(button:not([role]), button[role="button"], [role="combobox"]):not([hidden]):not([aria-hidden="true"]) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {

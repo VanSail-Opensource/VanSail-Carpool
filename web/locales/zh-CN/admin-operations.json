@@ -5,6 +5,8 @@
     "working": "处理中"
   },
   "adminSettings": {
+    "missingSections": "请先加载以下分区，再保存设置：{sections}。",
+    "listSeparator": "、",
     "partialSave": "部分设置未能保存。请查看各部分的错误后重试。已成功保存的更改已经生效。",
     "amountLimits": {
       "title": "添加 TXB 限额",
@@ -128,7 +130,7 @@
     "meta": "{actor} · {target} · {date}",
     "system": "系统",
     "none": "暂无审计事件",
-    "noneHint": "已接受或已发放的固定期限套餐会显示在这里。"
+    "noneHint": "这里显示已记录的管理操作。如已设置筛选条件，请清除后刷新。"
   },
   "adminSection": {
     "loadingContent": "正在加载内容。",

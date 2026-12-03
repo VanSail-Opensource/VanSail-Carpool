@@ -83,6 +83,20 @@ export async function checkoutRecoveryScenarios(scenario, size) {
 }
 
 export async function authRecoveryScenarios(scenario, size) {
+  await scenario(size, 'landing-admin-return', 'browser-auth-audit.html?returnTo=/admin/users', async page => {
+    const help = page.locator('.landing-admin')
+    await help.getByText(/generate a one-use console link/).waitFor()
+    await help.locator('summary').press('Enter')
+    assert.equal(await help.locator('p').isVisible(), false)
+    const entrance = page.getByRole('link', { name: 'Open in Telegram', exact: true })
+    assert.equal(await entrance.getAttribute('href'), 'https://t.me/vansail_carpool_bot?startapp')
+  })
+  await scenario(size, 'landing-entry-retry', 'browser-auth-audit.html?empty&error', async page => {
+    await page.getByRole('button', { name: 'Try again', exact: true }).click()
+    await page.getByText('The Telegram entrance is temporarily unavailable.', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('link', { name: 'Open in Telegram', exact: true }).count(), 0)
+    assert.equal(await page.evaluate(() => globalThis.__browserAuthAudit.configReads), 2)
+  })
   await scenario(size, 'auth-recovery', 'browser-auth-audit.html?exchange&invalid&slow=1500#token=constructed-invalid', async (page, capture) => {
     await page.getByText('Signing you in', { exact: true }).waitFor()
     await capture('loading')

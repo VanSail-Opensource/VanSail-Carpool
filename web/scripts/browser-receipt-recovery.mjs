@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 
 export async function receiptRecoveryScenarios(scenario, size) {
+  await scenario(size, 'receipt-retry', 'payment-return-audit.html?recover', async page => {
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await page.getByRole('heading', { name: 'Payment confirmed' }).waitFor()
+    assert.equal(await page.evaluate(() => globalThis.__paymentReturnAudit.reads), 2)
+  })
   for (const status of ['pending', 'failed', 'refunded', 'paid']) {
     await scenario(size, `receipt-${status}`, `payment-return-audit.html?crypto&${status}`, async (page, capture) => {
       const label = status === 'paid' ? 'Balance credited' : 'Order value in TXB'
