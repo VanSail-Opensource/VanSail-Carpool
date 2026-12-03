@@ -19,14 +19,15 @@ the Telegram SDK or load member shell/theme assets.
   existing startup retry UI. Runtime errors and unavailable session storage never
   trigger automatic document reloads; `routeRecovery.test.ts` covers these paths.
 - `BrowserConsole.vue` composes dashboard navigation and route content.
-  Breadcrumbs identify the active page; the centered workspace stays readable
-  on wide displays, with wrapping action rows and contained tables on phones.
+  The location bar identifies nested profiles and pricing pages. Changing screens focuses the workspace; query-only tab and filter updates preserve keyboard focus.
+- `ConsoleNavigation.vue` filters the grouped directory by translated name, group or route identifier without making requests. The same directory is used in the compact rail and mobile drawer.
+- `console.css` styles the navigation rail, route workspace, section headers, scrollable tabs and shared tables in both appearances.
 - `BrowserApp.test.ts` covers draft continuity through expiry and console
   replacement when a different administrator takes over the browser session.
 - `navigation.ts` groups every admin section, including IP Lookup and USDT.
 - `BrowserPreferences.vue` provides independent locale and appearance controls.
 - `BrowserLanding.vue` explains services, directs administrators to Mini App access links, and forwards members.
-- `BrowserAccess.vue` removes the token fragment before one-use exchange. Temporary service/network failures retain the token only in component memory for an explicit retry; invalid links, success and disposal erase it. `BrowserAccess.test.ts` verifies retry classification, exclusive submission and disposal without exposing the token in page content or storage.
+- `BrowserAccess.vue` removes the token fragment before one-use exchange. Focus changes on the one-use exchange and public receipt bypass the admin session refresh. Temporary service/network failures retain the token only in component memory for an explicit retry; invalid links, success and disposal erase it. `BrowserAccess.test.ts` verifies retry classification, exclusive submission and disposal without exposing the token in page content or storage.
 - `BrowserLoading.vue` and `loading.css` provide the centered identity, one localized pending/slow status, and conditional recovery. Initial bootstrap failures retain the requested URL for a forced bootstrap retry; access-link failures keep their separate entrance action. Readiness immediately releases the destination with a noninteractive 160ms cover fade. Reduced motion is static and readable.
 - `session.ts` restores identity, hydrates the neutral session projection,
   renews cookies, and revokes only the current browser device. Successful logout
@@ -47,7 +48,7 @@ the Telegram SDK or load member shell/theme assets.
   Text-control sizing excludes hidden fields; button sizing applies to actions
   and comboboxes, leaving switch/checkbox roles and Nuxt UI internals untouched.
   Rules use the experience root so portalled dialogs follow the same policy.
-- `landing.css` owns the responsive public entrance, service overview, and membership presentation. `BrowserLanding.vue` retains the existing session and redirect flow and cleans up its one-time motion observers. The editorial images in `web/public/landing` are generated illustrative imagery, not customer evidence.
+- `landing.css` lays out the Telegram entrance, its native admin-access disclosure and the bilingual service directory. Protected admin deep links expand the disclosure when the router returns an anonymous visitor to the entrance. A restored admin session opens the requested protected console route or Settings in the current tab. `BrowserLanding.test.ts` covers this handoff and rejects invalid return destinations. Members retain their delayed redirect, and a missing configured URL exposes a retry.
 
 Browser cookies/signatures have their own scope. Snapshots include experience
 and identity. No global member/admin preload runs here. Mutations retain audited
@@ -58,6 +59,4 @@ access. The token is consumed in the browser without sharing Mini App sessions.
 Add new routes to both router and navigation, document their module, and validate
 every state and both themes using Chrome DevTools MCP.
 
-Landing illustrations are sized WebP assets imported by Vite and emitted with
-content hashes. The desktop-only hero is a media-qualified CSS background.
-Below-the-fold images use native lazy loading and asynchronous decoding.
+The landing hero uses a single, dimensioned WebP imported by Vite with a content-hashed URL. The coastal photograph is decorative. Its crop changes on small screens so visitors reach the membership actions first.

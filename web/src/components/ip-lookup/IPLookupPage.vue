@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import InlineNotice from '@/components/common/InlineNotice.vue'
-import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
+import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import IPLookupForm from './IPLookupForm.vue'
 import IPLookupReport from './IPLookupReport.vue'
 import IPLiveDetails from './IPLiveDetails.vue'
@@ -16,7 +16,7 @@ const { ip, state, quote, refreshQuote, check, displayCheck, report, requestedIP
     <header class="page-header lookup-header">
       <h1 class="lookup-title">{{ $t('ipLookup.title') }}</h1>
     </header>
-    <SkeletonBlock v-if="loading" height="12rem" />
+    <LoadingPlaceholder v-if="loading" variant="form" :rows="2" />
     <template v-else>
       <InlineNotice v-if="errorCode" tone="warning">{{ ipLookupErrorText(errorCode) }}</InlineNotice>
       <InlineNotice v-if="state && !state.enabled" tone="info">{{ $t('ipLookup.disabled') }}</InlineNotice>

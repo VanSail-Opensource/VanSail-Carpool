@@ -5,6 +5,8 @@
     "working": "Working"
   },
   "adminSettings": {
+    "missingSections": "Load these sections to save settings: {sections}.",
+    "listSeparator": ", ",
     "partialSave": "Some settings could not be saved. Review the errors in each section and retry. Successfully saved changes are already in effect.",
     "title": "System settings",
     "copy": "Secrets are write-only and stay masked after save.",

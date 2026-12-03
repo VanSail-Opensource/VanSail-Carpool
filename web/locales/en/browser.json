@@ -52,26 +52,17 @@
       "dark": "Dark"
     },
     "landing": {
-      "brandShort": "VanSail",
-      "eyebrow": "Shared services, managed together",
-      "title": "Your subscriptions. One place.",
-      "description": "Manage shared subscriptions, renewals, and streaming access through Telegram.",
-      "services": "Your shared services",
-      "connectivity": "Connectivity",
-      "connectivityHint": "X-Node accounts and subscriptions",
-      "streaming": "Streaming",
-      "streamingHint": "Emby account and library access",
-      "membership": "Membership",
-      "membershipHint": "Shared plans and account management",
-      "telegram": "Member services are available in Telegram",
-      "how": "Built around your membership",
-      "plans": "Choose your plan",
-      "plansHint": "Browse shared plans, squads, and the services included in each subscription.",
-      "wallet": "Manage your balance",
-      "walletHint": "Top up your wallet and review purchases and payments in one place.",
-      "renewals": "Stay up to date",
-      "renewalsHint": "Review subscription dates and manage automatic renewal from your account.",
-      "footer": "Subscriptions, accounts, and renewals"
+      "title": "Network access",
+      "titleEnd": "and streaming.",
+      "description": "Choose a connection plan, manage your Emby membership and renew your services in the Telegram Mini App.",
+      "services": "Inside the Mini App",
+      "connectivity": "Network subscriptions",
+      "connectivityHint": "Compare hourly and pay-as-you-go squads, then import your subscription into your preferred client.",
+      "streaming": "Emby membership",
+      "streamingHint": "Check your streaming access and manage your Emby account.",
+      "wallet": "Wallet and renewals",
+      "walletHint": "Add TXB, review payments and check when your subscriptions renew.",
+      "unavailable": "The Telegram entrance is temporarily unavailable."
     },
     "accessInstructions": "Open the Telegram Mini App, go to Settings > Admin access, and generate a one-use console link."
   }

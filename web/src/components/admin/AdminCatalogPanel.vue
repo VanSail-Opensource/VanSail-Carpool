@@ -30,7 +30,7 @@ function squadState(squad: SquadProduct): string {
  if (squad.billingMode !== 'payg' && squad.stockRemaining === 0) return 'unavailable'
  return 'normal'
 }
-const columns = computed(() => [{ id: 'name', header: t('adminWorkspace.name') }, { id: 'terms', header: t('adminWorkspace.details') }, { id: 'price', header: t('adminWorkspace.price') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions') }])
+const columns = computed(() => [{ id: 'name', header: t('adminWorkspace.name') }, { id: 'terms', header: t('adminWorkspace.details') }, { id: 'price', header: t('adminWorkspace.price'), meta: { class: { th: 'text-end', td: 'text-end' } } }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions') }])
 
 function loadStatistics(query: StatisticsQuery): Promise<AdminStatistics> {
   const target = statisticsTarget.value
@@ -82,7 +82,7 @@ function editSquad(squad: SquadProduct): void {
     <UTabs v-model="activeTab" :items="tabs" variant="link" :content="false" class="admin-workspace-tabs" />
     <div v-show="activeTab === 'combos'">
       <AdminSectionState :loading="combos.loading.value" :error="combos.error.value" @retry="combos.load()">
-        <UTable class="admin-table" :data="combos.items.value" :columns="columns">
+        <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminCatalog.title')" :caption="t('adminCatalog.title')" :data="combos.items.value" :columns="columns">
           <template #name-cell="{ row }"><strong>{{ row.original.name }}</strong></template>
           <template #terms-cell="{ row }"><div class="admin-cell"><span>{{ formatBytes(row.original.trafficLimitBytes) }}</span><small>{{ t('adminCatalog.comboSummary', { traffic: formatBytes(row.original.trafficLimitBytes), days: row.original.validityDays }) }}</small></div></template>
           <template #price-cell="{ row }">{{ formatMoney(row.original.price) }}</template>
@@ -94,7 +94,7 @@ function editSquad(squad: SquadProduct): void {
     </div>
     <div v-show="activeTab === 'squads'">
       <AdminSectionState :loading="squads.loading.value" :error="squads.error.value" @retry="squads.load()">
-        <UTable class="admin-table" :data="squads.items.value" :columns="columns">
+        <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminCatalog.squads')" :caption="t('adminCatalog.squads')" :data="squads.items.value" :columns="columns">
           <template #name-cell="{ row }"><div class="admin-cell"><strong>{{ row.original.name }}</strong><code>{{ row.original.groupId }}</code></div></template>
           <template #terms-cell="{ row }"><SquadProfileSummary :profile="row.original.profile" compact /></template>
           <template #price-cell="{ row }"><div class="admin-cell"><span>{{ t(row.original.billingMode === 'payg' ? 'pricing.catalogPayg' : 'pricing.catalogCombo') }}</span><strong>{{ row.original.billingMode === 'payg' ? `${txbInputFromMinor(row.original.paygPrice?.minor ?? row.original.price.minor)} TXB/GB` : formatMoney(row.original.price) }}</strong></div></template>

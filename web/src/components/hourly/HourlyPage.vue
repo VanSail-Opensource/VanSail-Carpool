@@ -119,7 +119,7 @@ async function disable(): Promise<void> {
 
 <template>
   <section class="hourly-page" :aria-label="t('hourly.title')">
-    <div v-if="loading" aria-busy="true"><SkeletonBlock height="12rem" /><SkeletonBlock height="9rem" /></div>
+    <div v-if="loading"><span class="sr-only" role="status">{{ $t('common.loading') }}</span><SkeletonBlock height="12rem" /><SkeletonBlock height="9rem" /></div>
     <InlineNotice v-if="error" tone="warning">{{ error }}<UButton variant="link" :label="t('common.tryAgain')" @click="hourly.refresh()" /></InlineNotice>
     <p v-if="data && !liveReady && !error" class="hourly-page__sync" role="status"><UIcon name="i-ph-circle-notch" aria-hidden="true" />{{ t('common.loading') }}</p>
     <HourlyLegacyBlock v-if="data?.legacyBlocked" />

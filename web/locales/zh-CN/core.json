@@ -41,6 +41,8 @@
     "browserUnsupportedDescription": "当前浏览器无法安全完成请求。请更新 Telegram，或在较新的浏览器中打开小程序。"
   },
   "onboarding": {
+    "setupTitle": "账户设置",
+    "noAgreements": "服务协议暂未发布，请稍后重试以继续设置。",
     "setupProgress": "进度",
     "agreementTitle": "链接只属于你。",
     "somethingWrong": "出现问题，请重试。",

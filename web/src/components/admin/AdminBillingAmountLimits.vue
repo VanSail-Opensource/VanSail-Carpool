@@ -17,6 +17,7 @@ let disposed = false
 const maximumInt64Minor = '9223372036854775807'
 const draft = reactive({ minimum: '', maximum: '' })
 const loading = shallowRef(true)
+const loaded = shallowRef(false)
 const busy = shallowRef(false)
 const error = shallowRef<string | null>(null)
 const saved = shallowRef(false)
@@ -40,6 +41,7 @@ async function load(): Promise<void> {
   if (disposed || busy.value) return
   const ticket = latest.begin()
   loading.value = !restoreCached<Awaited<ReturnType<typeof adminBillingApi.getAmountLimits>>>('/api/v1/admin/billing/amount-limits', response => {
+    loaded.value = true
     draft.minimum = txbInputFromMinor(response.minimum.minor)
     draft.maximum = txbInputFromMinor(response.maximum.minor)
     updatedAt.value = response.updatedAt
@@ -50,6 +52,7 @@ async function load(): Promise<void> {
   try {
     const response = await adminBillingApi.getAmountLimits()
     if (!latest.isCurrent(ticket)) return
+    loaded.value = true
     mergeRefreshedDraft(draft, {
       minimum: txbInputFromMinor(response.minimum.minor),
       maximum: txbInputFromMinor(response.maximum.minor),
@@ -63,7 +66,7 @@ async function load(): Promise<void> {
 }
 
 async function save(): Promise<boolean> {
-  if (disposed || busy.value || loading.value) return false
+  if (disposed || busy.value || loading.value || !loaded.value) return false
   if (!canSave.value) { error.value = t('adminSettings.amountLimits.rangeInvalid'); return false }
   const ticket = latest.begin()
   busy.value = true
@@ -85,7 +88,7 @@ async function save(): Promise<boolean> {
   }
 }
 
-defineExpose({ save, loading })
+defineExpose({ save, loading, loaded, load })
 
 onMounted(() => void load())
 onScopeDispose(() => { disposed = true; latest.dispose() })

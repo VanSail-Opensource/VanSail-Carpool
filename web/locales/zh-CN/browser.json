@@ -52,26 +52,17 @@
       "dark": "深色"
     },
     "landing": {
-      "brandShort": "VanSail",
-      "eyebrow": "共享服务，统一管理",
-      "title": "你的订阅，尽在一处。",
-      "description": "通过 Telegram 管理共享订阅、续费及流媒体访问。",
-      "services": "你的共享服务",
-      "connectivity": "网络连接",
-      "connectivityHint": "X-Node 账户与订阅",
-      "streaming": "流媒体",
-      "streamingHint": "Emby 账户与媒体库访问",
-      "membership": "会员服务",
-      "membershipHint": "共享套餐与账户管理",
-      "telegram": "会员服务通过 Telegram 提供",
-      "how": "围绕你的会员服务",
-      "plans": "选择套餐",
-      "plansHint": "浏览共享套餐、小队及各项订阅包含的服务。",
-      "wallet": "管理余额",
-      "walletHint": "充值钱包，在一处查看购买记录与付款。",
-      "renewals": "掌握订阅状态",
-      "renewalsHint": "在账户中查看订阅日期并管理自动续费。",
-      "footer": "订阅、账户与续费"
+      "title": "网络订阅",
+      "titleEnd": "与影音会员",
+      "description": "在 Telegram 小程序里选择网络套餐、管理 Emby 会员并为已开通的服务续费。",
+      "services": "小程序服务",
+      "connectivity": "网络订阅",
+      "connectivityHint": "比较按小时或按流量计费的节点，再将订阅导入常用客户端。",
+      "streaming": "Emby 会员",
+      "streamingHint": "查看影音服务权限，管理自己的 Emby 账户。",
+      "wallet": "钱包与续费",
+      "walletHint": "充值 TXB、查看付款记录并查询订阅续费日期。",
+      "unavailable": "Telegram 小程序入口暂时不可用。"
     },
     "accessInstructions": "打开 Telegram 小程序，前往设置 > 管理员入口，生成一次性控制台链接。"
   }

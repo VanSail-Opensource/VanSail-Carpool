@@ -89,8 +89,14 @@ describe('AppShell accessibility', () => {
     const wrapper = mount(AppShell, { attachTo: document.body, global: { plugins: [pinia, router] }, slots: { default: '<h1>Content</h1>' } })
 
     expect(wrapper.get('main').attributes('tabindex')).toBe('-1')
+    await wrapper.get('.member-skip').trigger('click')
+    expect(document.activeElement).toBe(wrapper.get('main').element)
     const scrollContainer = wrapper.get('.app-frame__content').element
     scrollContainer.scrollTop = 240
+    await router.replace({ path: '/home', query: { topUp: '1' } })
+    await router.replace('/home')
+    expect(wrapper.get('.app-frame__content').element).toBe(scrollContainer)
+    expect(scrollContainer.scrollTop).toBe(240)
     await router.push('/catalog')
     await nextTick()
     expect(wrapper.get('.app-frame__content').element.scrollTop).toBe(0)
@@ -107,7 +113,7 @@ describe('AppShell accessibility', () => {
     await nextTick()
     const bottomNavigationItems = wrapper.findAll('.bottom-nav__item')
     expect(bottomNavigationItems).toHaveLength(3)
-    expect(bottomNavigationItems[0]?.attributes('data-state')).toBe('active')
+    expect(bottomNavigationItems[0]?.attributes('aria-current')).toBe('page')
     expect(wrapper.find('.bottom-nav__locale').exists()).toBe(false)
     expect(wrapper.find('.side-rail__footer').exists()).toBe(true)
     expect(wrapper.find('.side-rail__member').exists()).toBe(false)
@@ -122,7 +128,7 @@ describe('AppShell accessibility', () => {
 
     await router.push('/connections')
     await nextTick()
-    expect(wrapper.findAll('.bottom-nav__item[data-state="active"]')).toHaveLength(0)
+    expect(wrapper.findAll('.bottom-nav__item[aria-current="page"]')).toHaveLength(0)
 
     wrapper.unmount()
     expect(offClick).toHaveBeenCalledOnce()
@@ -155,7 +161,7 @@ describe('AppShell accessibility', () => {
 
     await router.push('/settings/admin-access')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/settings/admin-access'))
-    expect(wrapper.findAll('.bottom-nav__item[data-state="active"]')).toHaveLength(0)
+    expect(wrapper.findAll('.bottom-nav__item[aria-current="page"]')).toHaveLength(0)
 
     wrapper.unmount()
   })

@@ -44,7 +44,7 @@ function requestRemoval(target: NonNullable<typeof deleting.value>): void {
           </form>
         </template>
       </USlideover>
-      <UTable class="admin-table" :data="games" :columns="gameColumns" :loading="loading">
+      <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminActivityManagement.games')" :caption="t('adminActivityManagement.games')" :data="games" :columns="gameColumns" :loading="loading">
         <template #loading><div class="admin-loading" role="status"><USkeleton class="h-10 w-full" /><span>{{ t('common.loading') }}</span></div></template>
         <template #terms-cell="{ row }">{{ t('adminActivityManagement.gameSummary', { chance: (row.original.winChanceBps / 100).toFixed(2), multiplier: (row.original.returnMultiplierBps / 10000).toFixed(2), minimum: txbInputFromMinor(row.original.minimumStakeMinor), maximum: txbInputFromMinor(row.original.maximumStakeMinor) }) }}</template>
         <template #status-cell="{ row }"><UBadge :color="row.original.enabled ? 'success' : 'neutral'" :label="t(row.original.enabled ? 'common.active' : 'adminCatalog.paused')" variant="subtle" /></template>
@@ -57,7 +57,7 @@ function requestRemoval(target: NonNullable<typeof deleting.value>): void {
     <section v-show="activeTab === 'draws'" class="activity-admin-section">
       <div class="activity-admin-section__heading"><div><h3>{{ t('adminActivityManagement.draws') }}</h3><p>{{ t('adminDrawRedesign.drawsHint') }}</p></div><UButton icon="i-ph-plus" :label="t('adminActivityManagement.newDraw')" :disabled="busy || loading" @click="editDraw()" /></div>
       <AdminLuckyDrawEditor v-if="editingDraw !== undefined" :draw="editingDraw" :combo-items="comboItems" :squad-items="squadItems" :busy="busy || loading" :error="error" @save="saveDraw" @cancel="!busy && !loading && (editingDraw = undefined)" />
-      <UTable class="admin-table" :data="draws" :columns="drawColumns" :loading="loading">
+      <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminActivityManagement.draws')" :caption="t('adminActivityManagement.draws')" :data="draws" :columns="drawColumns" :loading="loading">
         <template #loading><div class="admin-loading" role="status"><USkeleton class="h-10 w-full" /><span>{{ t('common.loading') }}</span></div></template>
         <template #type-cell="{ row }"><div class="admin-cell"><span>{{ t('adminDrawRedesign.' + row.original.kind) }}</span><small v-if="row.original.kind === 'raffle'">{{ t('adminDrawRedesign.currentSeats', { seats: row.original.seats, threshold: row.original.threshold ?? 0 }) }}</small></div></template>
         <template #price-cell="{ row }">{{ txbInputFromMinor(row.original.feeTxbMinor) }} TXB</template>

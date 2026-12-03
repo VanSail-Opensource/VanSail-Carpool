@@ -27,8 +27,10 @@ const {
 } = useOnboarding()
 
 const { t } = useI18n()
+const hasAgreements = computed(() => Boolean(content.value?.agreements.length))
+const awaitingPublication = computed(() => step.value === 'agreement' && Boolean(content.value) && !hasAgreements.value)
 const mainAction = computed(() => {
-  if (step.value === 'agreement') return {
+  if (step.value === 'agreement' && hasAgreements.value) return {
     text: loading.value ? t('onboarding.finishing') : t('onboarding.finish'),
     disabled: !allAgreementsAccepted.value || loading.value,
     loading: loading.value,
@@ -52,10 +54,11 @@ const stepDirection = computed(() => step.value === 'agreement' ? 1 : -1)
     />
 
     <div class="onboarding-shell__stage">
-      <USkeleton v-if="loading && !content" class="h-48" />
+      <h1 v-if="awaitingPublication || (error && !content)" class="onboarding-recovery-title">{{ t('onboarding.setupTitle') }}</h1>
+      <USkeleton v-if="loading && (!content || awaitingPublication)" class="h-48" />
       <AnimatePresence mode="wait" :initial="false">
         <motion.div
-          v-if="step === 'agreement'"
+          v-if="step === 'agreement' && hasAgreements"
           key="agreement"
           :initial="{ opacity: 0, y: offset(10) * stepDirection }"
           :animate="{ opacity: 1, y: 0 }"
@@ -73,9 +76,14 @@ const stepDirection = computed(() => step.value === 'agreement' ? 1 : -1)
           />
         </motion.div>
       </AnimatePresence>
+      <InlineNotice v-if="awaitingPublication && !loading && !error" tone="info">{{ t('onboarding.noAgreements') }}</InlineNotice>
       <InlineNotice v-if="error" tone="warning">{{ error }}</InlineNotice>
-      <UButton v-if="error && !content" color="neutral" variant="outline" :label="$t('common.tryAgain')" @click="loadContent" />
+      <UButton v-if="!loading && ((error && !content) || awaitingPublication)" color="neutral" variant="outline" :label="$t('common.tryAgain')" @click="loadContent" />
     </div>
     <footer class="onboarding-shell__locale"><LanguageControl /></footer>
   </main>
 </template>
+
+<style scoped>
+.onboarding-recovery-title { margin: 0 0 1rem; font-size: 1.5rem; line-height: 1.25; }
+</style>

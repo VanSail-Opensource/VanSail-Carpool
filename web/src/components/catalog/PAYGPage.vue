@@ -23,7 +23,7 @@ watch(loading, value => emit('ready', !value), { immediate: true })
       <InlineNotice tone="warning">{{ error }}</InlineNotice>
       <UButton color="neutral" variant="outline" :label="t('common.tryAgain')" data-haptic="retry" @click="refresh()" />
     </div>
-    <div v-if="loading" class="payg-page__grid" aria-busy="true"><SkeletonBlock v-for="index in 3" :key="index" height="9rem" /></div>
+    <div v-if="loading" class="payg-page__grid"><span class="sr-only" role="status">{{ $t('common.loading') }}</span><SkeletonBlock v-for="index in 3" :key="index" height="9rem" /></div>
     <template v-else-if="data">
       <p v-if="!squads.length" class="payg-page__empty">{{ t('payg.empty') }}</p>
       <div v-else class="payg-page__grid payg-page__grid--content">

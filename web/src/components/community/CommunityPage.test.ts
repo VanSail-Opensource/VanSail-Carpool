@@ -52,14 +52,16 @@ describe('CommunityPage', () => {
     wrapper.unmount()
   })
 
-  it('keeps a localized failure state without a refresh button', async () => {
-    api.checkCommunityMembership.mockRejectedValue(new Error('offline'))
+  it('retries a failed membership check without leaving the page', async () => {
+    api.checkCommunityMembership.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(access)
     const wrapper = mountPage()
     await flushPromises()
 
     expect(wrapper.text()).toContain('refresh community access')
-    expect(wrapper.find('.community-page__refresh').exists()).toBe(false)
-    expect(wrapper.find('.community-page__empty').exists()).toBe(true)
+    await wrapper.get('.community-page__empty button').trigger('click')
+    await flushPromises()
+    expect(api.checkCommunityMembership).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="rows"]').exists()).toBe(true)
     wrapper.unmount()
   })
 })

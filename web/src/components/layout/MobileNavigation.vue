@@ -1,46 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { useI18n } from '@/i18n'
-import { haptic } from '@/utils/telegram'
 import { mobileNavigationItems } from './navigation'
-import { usePreferencesStore } from '@/stores/preferences'
 
-const props = defineProps<{ isAdmin: boolean, isNewUser: boolean }>()
-const route = useRoute()
-const router = useRouter()
+const props = defineProps<{ isAdmin: boolean; isNewUser: boolean; showActivity: boolean }>()
 const { t } = useI18n()
-const preferences = usePreferencesStore()
-const items = computed(() => mobileNavigationItems(props.isAdmin, preferences.showActivity, props.isNewUser).map(item => ({
-  label: t(item.labelKey), icon: item.icon, value: item.to,
-})))
-const active = computed(() => {
-  if (items.value.some(item => item.value === route.path)) return route.path
-  return route.path.startsWith('/admin') && props.isAdmin ? '/admin/settings' : undefined
-})
-
-function navigate(value: string | number): void {
-  haptic('navigate')
-  void router.push(String(value)).catch(() => undefined)
-}
+const items = computed(() => mobileNavigationItems(props.isAdmin, props.showActivity, props.isNewUser))
 </script>
 
 <template>
   <nav class="bottom-nav" :aria-label="t('nav.primary')">
-    <UTabs
-      :model-value="active"
-      :items="items"
-      :content="false"
-      size="sm"
-      class="bottom-nav__tabs"
-      :ui="{
-        list: 'bottom-nav__list',
-        indicator: 'bottom-nav__indicator',
-        trigger: 'bottom-nav__item',
-        leadingIcon: 'bottom-nav__icon',
-        label: 'bottom-nav__label',
-      }"
-      @update:model-value="navigate"
-    />
+    <div class="bottom-nav__list">
+      <RouterLink v-for="item in items" :key="item.to" :to="item.to" class="bottom-nav__item" data-haptic="navigate">
+        <UIcon :name="item.icon" class="bottom-nav__icon" aria-hidden="true" />
+        <span class="bottom-nav__label">{{ t(item.labelKey) }}</span>
+      </RouterLink>
+    </div>
   </nav>
 </template>

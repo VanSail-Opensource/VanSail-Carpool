@@ -41,6 +41,8 @@
     "browserUnsupportedDescription": "This browser cannot safely complete secure requests. Update Telegram or open the Mini App in a current browser."
   },
   "onboarding": {
+    "setupTitle": "Account setup",
+    "noAgreements": "The service agreements are not available yet. Check again to continue setup.",
     "setupProgress": "Setup progress",
     "agreementTitle": "Your link stays yours.",
     "somethingWrong": "Something went wrong. Please try again.",

@@ -94,7 +94,7 @@ onUnmounted(() => globalThis.removeEventListener(onboardingRequiredEvent, onOnbo
       <AppShell v-else :key="shellRevision" :authorized="routeReady">
         <template #pending><MemberSessionStatus :authenticated="sessionStore.isAuthenticated" /></template>
         <RouterView v-slot="{ Component, route: currentRoute }">
-          <component :is="Component" :key="currentRoute.fullPath" />
+          <component :is="Component" :key="currentRoute.meta.actionQuery ? currentRoute.path : currentRoute.fullPath" />
         </RouterView>
       </AppShell>
     </AppErrorBoundary>

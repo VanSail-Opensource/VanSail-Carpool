@@ -1,97 +1,91 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onScopeDispose, onUnmounted, watch } from 'vue'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '@/i18n'
 import BrowserPreferences from './BrowserPreferences.vue'
+import { adminEntranceDestination } from './navigation'
 import { useBrowserSession } from './session'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const session = useBrowserSession()
 const member = computed(() => session.state?.kind === 'member' ? session.state.user : null)
 const memberName = computed(() => member.value?.firstName || member.value?.telegramUsername || t('nav.member'))
 const miniAppUrl = computed(() => session.config?.miniAppUrl || (session.state && 'miniAppUrl' in session.state ? session.state.miniAppUrl : ''))
-let redirectTimer: ReturnType<typeof globalThis.setTimeout> | undefined
-watch([member, miniAppUrl], ([user, url]) => {
-  if (redirectTimer) globalThis.clearTimeout(redirectTimer)
-  if (user && url) redirectTimer = globalThis.setTimeout(() => globalThis.location.replace(url), 2000)
+const entryNotice = computed(() => session.error || (session.state && !miniAppUrl.value ? t('browser.landing.unavailable') : ''))
+const services = [
+  { name: 'connectivity', icon: 'i-ph-globe-bold' },
+  { name: 'streaming', icon: 'i-ph-monitor-play-bold' },
+  { name: 'wallet', icon: 'i-ph-wallet-bold' },
+] as const
+
+// Focus and visibility refresh can establish an admin session in an already open tab.
+watch(() => session.isAdmin, isAdmin => {
+  if (isAdmin && route.name === 'browser-entry') {
+    void router.replace(adminEntranceDestination(router, route.query.returnTo)).catch(() => undefined)
+  }
 }, { immediate: true })
-onScopeDispose(() => { if (redirectTimer) globalThis.clearTimeout(redirectTimer) })
-let cleanupReveals = () => {}
-function installReveals() {
-  cleanupReveals()
-  const reduced = globalThis.matchMedia('(prefers-reduced-motion: reduce)')
-  const animations: globalThis.Animation[] = []
-  if (!globalThis.IntersectionObserver) return
-  const observer = new globalThis.IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      observer.unobserve(entry.target)
-      if (!reduced.matches && entry.boundingClientRect.top >= globalThis.innerHeight) {
-        const offset = entry.target.classList.contains('landing-services') ? 'translateX(-12px)' : 'translateY(12px)'
-        animations.push(entry.target.animate([{ transform: offset }, { transform: 'none' }], { duration: 600, easing: 'ease-out' }))
-      }
-    }
-  }, { rootMargin: '0px 0px 96px 0px' })
-  globalThis.document.querySelectorAll('.landing-services, .browser-how').forEach(element => {
-    if (element.getBoundingClientRect().top >= globalThis.innerHeight) observer.observe(element)
-  })
-  const stop = () => { observer.disconnect(); animations.forEach(animation => animation.cancel()) }
-  reduced.addEventListener('change', stop)
-  cleanupReveals = () => { stop(); reduced.removeEventListener('change', stop) }
-}
-onMounted(installReveals)
-watch(member, () => { void nextTick(installReveals) })
-onUnmounted(() => cleanupReveals())
+
+watch([member, miniAppUrl], ([user, url], _previous, onCleanup) => {
+  if (!user || !url) return
+  const timer = globalThis.setTimeout(() => globalThis.location.replace(url), 2000)
+  onCleanup(() => globalThis.clearTimeout(timer))
+}, { immediate: true })
 </script>
 
 <template>
   <div class="browser-landing">
-    <header class="browser-landing-header">
-      <RouterLink class="browser-wordmark" to="/"><UIcon name="i-ph-intersect-square-bold" class="browser-brand-icon" /><span>{{ t('app.name') }}</span></RouterLink>
+    <a class="landing-skip" href="#landing-main">{{ t('nav.skip') }}</a>
+    <header class="landing-masthead">
+      <RouterLink class="browser-wordmark" to="/">
+        <UIcon name="i-ph-intersect-square-bold" class="browser-brand-icon" aria-hidden="true" />
+        <span>{{ t('app.name') }}</span>
+      </RouterLink>
       <BrowserPreferences />
     </header>
-    <main>
-      <section v-if="member" class="browser-member" role="status">
-        <UIcon name="i-ph-check-circle-bold" class="browser-access-icon" />
-        <h1>{{ t('browser.memberTitle', { name: memberName }) }}</h1>
-        <p>{{ t('browser.memberHint') }}</p>
-        <UButton :to="miniAppUrl" external :label="t('browser.memberEntrance')" icon="i-ph-arrow-up-right-bold" />
-      </section>
-      <template v-else>
-        <section class="browser-hero">
-          <div class="landing-display" aria-hidden="true"><span>{{ t('browser.landing.brandShort') }}</span></div>
-          <div class="browser-hero-copy">
-            <p class="browser-intro">{{ t('browser.landing.eyebrow') }}</p>
-            <h1>{{ t('browser.landing.title') }}</h1>
-            <p class="browser-hero-description">{{ t('browser.landing.description') }}</p>
-            <div class="browser-entrances">
-              <UButton :to="miniAppUrl || undefined" external :disabled="!miniAppUrl" size="lg" :label="t('browser.memberEntrance')" icon="i-ph-arrow-up-right-bold" />
-              <UButton :to="miniAppUrl || undefined" external :disabled="!miniAppUrl" color="neutral" variant="outline" size="lg" :label="t('browser.adminEntrance')" icon="i-ph-sign-in-bold" />
-            </div>
-            <UAlert v-if="session.error" color="warning" variant="soft" :title="session.error" class="browser-entry-notice">
-              <template #actions><UButton v-if="session.error" variant="link" :label="t('common.tryAgain')" @click="session.bootstrap(true)" /></template>
-            </UAlert>
-            <p class="browser-entry-hint">{{ t('browser.accessInstructions') }}</p>
+
+    <main id="landing-main" tabindex="-1">
+      <section class="landing-hero" :aria-labelledby="member ? 'member-title' : 'landing-title'">
+        <div class="landing-intro">
+          <template v-if="member">
+            <h1 id="member-title">{{ t('browser.memberTitle', { name: memberName }) }}</h1>
+            <p v-if="miniAppUrl" role="status">{{ t('browser.memberHint') }}</p>
+          </template>
+          <template v-else>
+            <h1 id="landing-title">{{ t('browser.landing.title') }} <em>{{ t('browser.landing.titleEnd') }}</em></h1>
+            <p>{{ t('browser.landing.description') }}</p>
+          </template>
+          <UButton
+            class="landing-enter" :to="miniAppUrl || undefined" external :disabled="!miniAppUrl"
+            :label="t('browser.memberEntrance')" trailing-icon="i-ph-arrow-up-right-bold"
+          />
+          <details v-if="!member" class="landing-admin" :open="typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/admin')">
+            <summary>
+              <UIcon name="i-ph-key-bold" aria-hidden="true" />
+              {{ t('browser.adminAccess') }}
+              <UIcon name="i-ph-caret-down-bold" class="landing-caret" aria-hidden="true" />
+            </summary>
+            <p>{{ t('browser.accessInstructions') }}</p>
+            <a v-if="miniAppUrl" :href="miniAppUrl">{{ t('browser.memberEntrance') }} <UIcon name="i-ph-arrow-up-right-bold" aria-hidden="true" /></a>
+          </details>
+          <div v-if="entryNotice" class="landing-notice">
+            <p role="status">{{ entryNotice }}</p>
+            <UButton color="neutral" variant="link" :label="t('common.tryAgain')" :disabled="session.loading" @click="session.bootstrap(true)" />
           </div>
-        </section>
-        <section class="landing-services" :aria-label="t('browser.landing.services')">
-          <img class="landing-service-image" src="./images/service-overview.webp" width="768" height="1024" alt="" loading="lazy" decoding="async" />
-          <aside class="browser-service-map" :aria-label="t('browser.landing.services')">
-            <div class="browser-service-map-header"><UIcon name="i-ph-circles-three-plus-bold" /><span>{{ t('browser.landing.services') }}</span></div>
-            <div class="browser-service"><UIcon name="i-ph-globe-bold" /><div><strong>{{ t('browser.landing.connectivity') }}</strong><span>{{ t('browser.landing.connectivityHint') }}</span></div></div>
-            <div class="browser-service"><UIcon name="i-ph-monitor-play-bold" /><div><strong>{{ t('browser.landing.streaming') }}</strong><span>{{ t('browser.landing.streamingHint') }}</span></div></div>
-            <div class="browser-service"><UIcon name="i-ph-users-three-bold" /><div><strong>{{ t('browser.landing.membership') }}</strong><span>{{ t('browser.landing.membershipHint') }}</span></div></div>
-            <div class="browser-service-map-footer"><UIcon name="i-ph-paper-plane-tilt-bold" /><span>{{ t('browser.landing.telegram') }}</span></div>
-          </aside>
-        </section>
-        <section class="browser-how" :aria-label="t('browser.landing.how')">
-          <h2>{{ t('browser.landing.how') }}</h2>
-          <img class="landing-how-image" src="./images/membership-management.webp" width="768" height="1024" alt="" loading="lazy" decoding="async" />
-          <div class="browser-how-row"><UIcon name="i-ph-package-bold" /><strong>{{ t('browser.landing.plans') }}</strong><p>{{ t('browser.landing.plansHint') }}</p></div>
-          <div class="browser-how-row"><UIcon name="i-ph-wallet-bold" /><strong>{{ t('browser.landing.wallet') }}</strong><p>{{ t('browser.landing.walletHint') }}</p></div>
-          <div class="browser-how-row"><UIcon name="i-ph-arrows-clockwise-bold" /><strong>{{ t('browser.landing.renewals') }}</strong><p>{{ t('browser.landing.renewalsHint') }}</p></div>
-        </section>
-      </template>
+        </div>
+        <img class="landing-coast" src="./images/footer-connectivity.webp" alt="" width="1440" height="901" fetchpriority="high" />
+      </section>
+
+      <section v-if="!member" class="landing-guide" aria-labelledby="landing-services-title">
+        <h2 id="landing-services-title">{{ t('browser.landing.services') }}</h2>
+        <dl class="landing-directory">
+          <div v-for="service in services" :key="service.name" class="landing-service">
+            <dt><UIcon :name="service.icon" aria-hidden="true" />{{ t(`browser.landing.${service.name}`) }}</dt>
+            <dd>{{ t(`browser.landing.${service.name}Hint`) }}</dd>
+          </div>
+        </dl>
+      </section>
     </main>
-    <footer class="browser-landing-footer"><img src="./images/footer-connectivity.webp" width="1440" height="901" alt="" loading="lazy" decoding="async" /><span>{{ t('app.name') }}</span><span>{{ t('browser.landing.footer') }}</span></footer>
   </div>
 </template>

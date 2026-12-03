@@ -314,7 +314,7 @@ normal fixture data.
 
 `stablecoin-audit.ts` and `stablecoin-audit.html` mount actual token settings, transfer review and payment instructions with constructed data. `stored` supplies an endpoint for the mocked server probe; `check-error` returns its constructed failure. `purged-review&action-error` retains a failed dismissal until `window.__stablecoinAudit.recover=true`, then retry removes the constructed transfer. The trace records checks, dismissals, settings and copies. The hosted browser suite checks these actions under its network-denial guard; no chain or backend request is made.
 
-`NativeAdminAudit.vue`, `native-admin-audit.ts` and `native-admin-audit.html` mount actual profile metrics/TXB controls, machine tables/charts and browser statistics with constructed signed-request data. Flags `view=machine`, `view=statistics`, `empty`, `slow`, `error`, `save-error`, `dark` and `zh` exercise states; `window.__nativeAdminTarget` steers profile races and `window.__nativeAdminAudit` records scoped calls.
+`NativeAdminAudit.vue`, `native-admin-audit.ts` and `native-admin-audit.html` mount actual profile metrics/TXB controls, machine tables/charts and browser statistics with constructed signed-request data. The metrics transport uses the same typed history and active-IP fixture as the X-Node scenarios. Flags `view=machine`, `view=statistics`, `empty`, `slow`, `error`, `save-error`, `dark` and `zh` exercise states; `window.__nativeAdminTarget` steers profile races and `window.__nativeAdminAudit` records scoped calls.
 
 The X-Node fixture includes administrator CIDR grants; `grant-error`, `firewall-empty`, `slow` and `zh` exercise retained drafts, empty/loading states and Chinese labels.
 

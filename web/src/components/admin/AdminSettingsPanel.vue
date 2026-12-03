@@ -25,12 +25,13 @@ const activityLoading = shallowRef(true)
 const activityBusy = shallowRef(false)
 const activityError = shallowRef<string | null>(null)
 const savingAll = shallowRef(false)
-type Saveable = { save: () => Promise<boolean>; loading?: boolean }
-type PaymentProfilesSaveable = { saveAll: () => Promise<boolean>; loading: boolean }
-const embyConnectionRef = useTemplateRef<Saveable>('embyConnection')
+type ReadableSection = { loading: boolean; loaded: boolean; load: () => Promise<void> }
+type Saveable = { save: () => Promise<boolean> }
+type PaymentProfilesSaveable = ReadableSection & { saveAll: () => Promise<boolean> }
+const embyConnectionRef = useTemplateRef<ReadableSection & Saveable>('embyConnection')
 const embyConnectionKeys = new Set(['emby.base_url', 'emby.api_token'])
 const activitySettingsRef = useTemplateRef<Saveable>('activitySettings')
-const billingLimitsRef = useTemplateRef<Saveable>('billingLimits')
+const billingLimitsRef = useTemplateRef<ReadableSection & Saveable>('billingLimits')
 const paymentProfilesRef = useTemplateRef<PaymentProfilesSaveable>('paymentProfiles')
 const { t } = useI18n()
 const workspace = shallowRef('runtime')
@@ -48,13 +49,22 @@ const grouped = computed(() => items.value.filter((item) => !embyConnectionKeys.
   groups[category].push(item)
   return groups
 }, {}))
-const categories = computed(() => Object.keys(grouped.value).map(value => ({ value, label: categoryLabel(value) })))
+const categories = computed(() => [...new Set([...Object.keys(grouped.value), 'emby'])].map(value => ({ value, label: categoryLabel(value) })))
 const category = computed({ get: () => selectedCategory.value || categories.value[0]?.value || '', set: value => { selectedCategory.value = value } })
 const sectionsLoading = computed(() => loading.value
   || activityLoading.value
   || embyConnectionRef.value?.loading === true
   || billingLimitsRef.value?.loading === true
   || paymentProfilesRef.value?.loading === true)
+const missingSections = computed(() => [
+  { missing: Boolean(error.value), label: t('adminNav.settings'), retry: () => load() },
+  { missing: !activitySettings.value, label: t('adminNav.activity'), retry: loadActivitySettings },
+  { missing: embyConnectionRef.value?.loaded === false, label: categoryLabel('emby'), retry: () => embyConnectionRef.value?.load() },
+  { missing: billingLimitsRef.value?.loaded === false, label: t('adminSettings.amountLimits.title'), retry: () => billingLimitsRef.value?.load() },
+  { missing: paymentProfilesRef.value?.loaded === false, label: t('adminPaymentProfiles.title'), retry: () => paymentProfilesRef.value?.load() },
+].filter(section => section.missing))
+function retryMissing(): void { for (const section of missingSections.value) void section.retry() }
+const saveBlocked = computed(() => sectionsLoading.value || missingSections.value.length > 0 || !embyConnectionRef.value || !billingLimitsRef.value || !paymentProfilesRef.value)
 const saving = computed(() => savingAll.value || busy.value || activityBusy.value)
 watch(items, (next, previous) => {
   for (const item of next) {
@@ -113,7 +123,7 @@ async function saveSettings(): Promise<boolean> {
   return success
 }
 async function saveAll(): Promise<void> {
-  if (disposed || saving.value || sectionsLoading.value) return
+  if (disposed || saving.value || saveBlocked.value) return
   savingAll.value = true
   saved.visible = false
   saved.failed = false
@@ -172,25 +182,37 @@ onScopeDispose(() => {
 </script>
 <template>
   <section class="admin-panel">
-    <div class="admin-panel__heading"><div><h2>{{ t('adminSettings.title') }}</h2><p>{{ t('adminSettings.copy') }}</p></div><UButton icon="i-ph-floppy-disk" :disabled="saving || sectionsLoading" :loading="saving" :label="saving ? t('common.saving') : t('adminSettings.save')" type="submit" form="admin-runtime-settings" @click.prevent="saveAll" /></div>
+    <div class="admin-panel__heading"><div><h2>{{ t('adminSettings.title') }}</h2><p>{{ t('adminSettings.copy') }}</p></div><UButton icon="i-ph-floppy-disk" :disabled="saving || saveBlocked" :loading="saving" :label="saving ? t('common.saving') : t('adminSettings.save')" type="submit" form="admin-runtime-settings" @click.prevent="saveAll" /></div>
     <UTabs v-model="workspace" :items="tabs" variant="link" :content="false" class="admin-workspace-tabs" />
+    <InlineNotice v-if="!sectionsLoading && missingSections.length" tone="warning">
+      {{ t('adminSettings.missingSections', { sections: missingSections.map(item => item.label).join(t('adminSettings.listSeparator')) }) }}
+      <UButton variant="link" :label="t('common.tryAgain')" @click="retryMissing" />
+    </InlineNotice>
     <InlineNotice v-if="saved.visible" tone="success" :title="t('adminSettings.saved')">{{ t('adminSettings.savedHint') }}</InlineNotice>
     <InlineNotice v-if="saved.failed" tone="warning">{{ t('adminSettings.partialSave') }}</InlineNotice>
     <section v-show="workspace === 'activity'" class="settings-activity"><AdminActivitySettings ref="activitySettings" :settings="activitySettings" :busy="activityBusy" :save="saveActivitySettings" /><InlineNotice v-if="activityError" tone="warning">{{ activityError }}</InlineNotice></section>
     <div v-show="workspace === 'payments'" class="settings-payment-workspace"><AdminBillingAmountLimits ref="billingLimits" /><AdminPaymentProfiles ref="paymentProfiles" /></div>
     <div v-show="workspace === 'runtime'">
       <AdminSectionState :loading="loading" :error="error" @retry="load()">
-        <div class="admin-toolbar"><USelect v-model="category" :items="categories" :aria-label="t('adminWorkspace.configuration')" /></div>
-        <form id="admin-runtime-settings" class="settings-workspace" @submit.prevent="saveAll">
-          <AdminEmbyConnection v-show="category === 'emby'" ref="embyConnection" />
-          <fieldset v-for="(settings, group) in grouped" v-show="category === group" :key="group" class="settings-workspace__fields">
-            <legend>{{ categoryLabel(String(group)) }}</legend>
-            <UFormField v-for="setting in settings" :key="setting.key" :name="setting.key" :label="settingLabel(setting)" :description="isSensitive(setting) ? t('adminSettings.secretHint') : settingHelp(setting)" :hint="setting.configured ? t('common.configured') : undefined">
-              <SwitchField v-if="isBoolean(setting)" :id="`setting-${setting.key}`" :model-value="draft[setting.key] === 'true'" :label="t('common.enabled')" @update:model-value="setBoolean(setting.key, $event)" />
-              <UInput v-else v-model="draft[setting.key]" :id="`setting-${setting.key}-input`" class="w-full" :name="setting.key" :aria-label="settingLabel(setting)" :icon="isSensitive(setting) ? 'i-ph-key' : undefined" :type="isSensitive(setting) ? 'password' : 'text'" :placeholder="isSensitive(setting) && setting.configured ? t('adminSettings.keepSecret') : ''" :autocomplete="isSensitive(setting) ? 'new-password' : 'off'" />
-            </UFormField>
-          </fieldset>
-        </form>
+        <div class="settings-layout">
+          <nav class="settings-categories" :aria-label="t('adminWorkspace.configuration')">
+            <h3>{{ t('adminWorkspace.configuration') }}</h3>
+            <div class="settings-categories__list">
+              <UButton v-for="item in categories" :key="item.value" color="neutral" variant="ghost" :aria-pressed="category === item.value" :label="item.label" @click="category = item.value" />
+            </div>
+            <USelect v-model="category" class="settings-categories__select" :items="categories" :aria-label="t('adminWorkspace.configuration')" />
+          </nav>
+          <form id="admin-runtime-settings" class="settings-workspace" @submit.prevent="saveAll">
+            <AdminEmbyConnection v-show="category === 'emby'" ref="embyConnection" />
+            <fieldset v-for="(settings, group) in grouped" v-show="category === group" :key="group" class="settings-workspace__fields">
+              <legend>{{ categoryLabel(String(group)) }}</legend>
+              <UFormField v-for="setting in settings" :key="setting.key" :name="setting.key" :label="settingLabel(setting)" :description="isSensitive(setting) ? t('adminSettings.secretHint') : settingHelp(setting)" :hint="setting.configured ? t('common.configured') : undefined">
+                <SwitchField v-if="isBoolean(setting)" :id="`setting-${setting.key}`" :model-value="draft[setting.key] === 'true'" :label="t('common.enabled')" @update:model-value="setBoolean(setting.key, $event)" />
+                <UInput v-else v-model="draft[setting.key]" :id="`setting-${setting.key}-input`" class="w-full" :name="setting.key" :aria-label="settingLabel(setting)" :icon="isSensitive(setting) ? 'i-ph-key' : undefined" :type="isSensitive(setting) ? 'password' : 'text'" :placeholder="isSensitive(setting) && setting.configured ? t('adminSettings.keepSecret') : ''" :autocomplete="isSensitive(setting) ? 'new-password' : 'off'" />
+              </UFormField>
+            </fieldset>
+          </form>
+        </div>
       </AdminSectionState>
     </div>
   </section>

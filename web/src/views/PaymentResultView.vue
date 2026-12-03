@@ -25,7 +25,7 @@ watch(() => [route.query.paymentOrder, route.query.provider, route.query.payment
   orderId.value = typeof rawOrder === 'string' ? rawOrder : ''
 }, { immediate: true })
 
-const { state, order, details, orderStatus, authenticationRequired, isConfirmed } = usePaymentReturn(orderId, {
+const { state, order, details, orderStatus, authenticationRequired, isConfirmed, refresh } = usePaymentReturn(orderId, {
   browserStatus: browserReturn,
   provider,
   capability,
@@ -41,6 +41,8 @@ const title = computed(() => authenticationRequired.value ? t('payment.returnOwn
 const description = computed(() => authenticationRequired.value ? t('payment.returnOwnerDescription') : state.value === 'terminal'
   ? t('payment.returnTerminalDescription', { status: t(`payment.status.${orderStatus.value ?? details.value?.status ?? 'failed'}`) })
   : t(`payment.return${state.value[0]?.toUpperCase()}${state.value.slice(1)}Description`))
+const canRetry = computed(() => state.value === 'unavailable' && !authenticationRequired.value &&
+  Boolean(orderId.value) && (!browserReturn || Boolean(provider.value)))
 const canReissue = computed(() => order.value?.status === 'expired' || order.value?.status === 'failed')
 watch(authenticationRequired, async required => {
   if (!required || !browserReturn || ownerLink.value) return
@@ -69,7 +71,9 @@ onScopeDispose(() => {
     :state="state"
     :details="details"
     :can-reissue="canReissue"
+    :can-retry="canRetry"
     :owner-link="authenticationRequired ? ownerLink : undefined"
     @reissue="reissue"
+    @retry="refresh()"
   />
 </template>

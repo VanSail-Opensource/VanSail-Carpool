@@ -90,6 +90,13 @@ export async function memberRecoveryScenarios(scenario, size) {
     assert.equal(await page.locator('[data-test="community-access"]').innerText(), 'false')
     assert.equal(await page.getByRole('link', { name: 'Settings', exact: true }).count(), 0)
   })
+  await scenario(size, 'onboarding-empty-publication', 'onboarding-audit.html?empty', async page => {
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await retry.click()
+    await retry.waitFor()
+    assert.equal(await page.getByRole('checkbox').count(), 0)
+    assert.deepEqual(await page.evaluate(() => globalThis.__onboardingAudit.calls), ['content', 'content'])
+  })
   await scenario(size, 'onboarding-intro-retry', 'onboarding-audit.html?intro&advance-error', async (page, capture) => {
     await page.getByText('Something went wrong. Please try again.', { exact: true }).waitFor()
     assert.equal(await page.evaluate(() => globalThis.__onboardingAudit.calls.filter(call => call === 'continue').length), 1)

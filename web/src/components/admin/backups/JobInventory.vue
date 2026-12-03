@@ -20,7 +20,7 @@ function scheduled(job: JobRecord): boolean { return job.status === 'pending' &&
 </script>
 
 <template>
-  <UTable :data="items" :columns="columns" class="admin-table">
+  <UTable :data="items" :columns="columns" class="admin-table" role="region" tabindex="0" :aria-label="t('adminBackups.jobs')" :caption="t('adminBackups.jobs')">
     <template #kind-cell="{ row }"><div class="admin-cell"><strong>{{ row.original.kind }}</strong><small v-if="row.original.lastError">{{ row.original.lastError }}</small></div></template>
     <template #status-cell="{ row }"><StatusBadge :tone="row.original.status === 'done' ? 'success' : row.original.status === 'failed' ? 'danger' : 'warning'" :label="t(scheduled(row.original) ? 'adminBackups.status.scheduled' : `adminBackups.status.${row.original.status}`)" /></template>
     <template #availableAt-cell="{ row }">{{ formatDateTime(row.original.status === 'pending' ? row.original.availableAt : row.original.updatedAt) }}</template>

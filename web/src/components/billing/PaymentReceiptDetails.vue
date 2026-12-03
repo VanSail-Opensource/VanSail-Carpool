@@ -19,11 +19,13 @@ const props = defineProps<{
   state: PaymentReturnState
   details: PaymentReceipt | null
   canReissue: boolean
+  canRetry?: boolean
   ownerLink?: string
 }>()
 
 const emit = defineEmits<{
   reissue: []
+  retry: []
 }>()
 
 const { t } = useI18n()
@@ -79,16 +81,16 @@ function localized(key: string, fallback: string): string {
 </script>
 
 <template>
-  <main class="payment-receipt" aria-live="polite">
+  <main class="payment-receipt">
     <UContainer class="payment-receipt__container">
       <UCard class="payment-receipt__card" variant="outline" :ui="{ body: 'p-0 sm:p-0' }">
         <div class="payment-receipt__body">
           <header class="payment-receipt__header">
-            <div class="payment-receipt__heading">
+            <div class="payment-receipt__heading" role="status" aria-atomic="true">
               <p class="payment-receipt__eyebrow">{{ $t('payment.receiptLabel') }}</p>
               <div class="payment-receipt__title-row">
                 <h1>{{ title }}</h1>
-                <UBadge :color="statusColor" variant="soft" :label="statusLabel" />
+                <UBadge v-if="status" :color="statusColor" variant="soft" :label="statusLabel" />
               </div>
             </div>
             <UAvatar :icon="statusIcon" size="xl" :color="statusColor" class="payment-receipt__avatar" />
@@ -119,7 +121,6 @@ function localized(key: string, fallback: string): string {
           <section v-if="showReceipt" class="payment-receipt__details" aria-labelledby="payment-details-heading">
             <div class="payment-receipt__section-heading">
               <div>
-                <p class="payment-receipt__eyebrow">{{ $t('payment.receiptLabel') }}</p>
                 <h2 id="payment-details-heading">{{ $t('payment.detailsHeading') }}</h2>
               </div>
               <UIcon name="i-ph-receipt" class="payment-receipt__section-icon" aria-hidden="true" />
@@ -141,7 +142,8 @@ function localized(key: string, fallback: string): string {
             </div>
           </section>
 
-          <div v-if="canReissue || ownerLink" class="payment-receipt__actions">
+          <div v-if="canReissue || canRetry || ownerLink" class="payment-receipt__actions">
+            <UButton v-if="canRetry" block :label="$t('common.tryAgain')" icon="i-ph-arrow-clockwise" @click="emit('retry')" />
             <UButton v-if="canReissue" block color="neutral" variant="outline" trailing-icon="i-ph-arrow-clockwise" :label="$t('payment.reissue')" data-haptic="action" @click="emit('reissue')" />
             <UButton v-if="ownerLink" block :to="ownerLink" external target="_blank" rel="noopener noreferrer" trailing-icon="i-ph-arrow-up-right-bold" :label="$t('browser.memberEntrance')" />
           </div>
@@ -168,7 +170,7 @@ function localized(key: string, fallback: string): string {
 .payment-receipt__amount { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--accent-soft); }
 .payment-receipt__amount--animated { display: grid; justify-content: stretch; text-align: center; }
 .payment-receipt__amount > div { display: grid; gap: 0.35rem; min-width: 0; }
-.payment-receipt__label, .payment-receipt__secondary, .payment-receipt__field dt, .payment-receipt__settled span { color: var(--text-muted); font-size: 0.72rem; }
+.payment-receipt__label, .payment-receipt__secondary, .payment-receipt__field dt, .payment-receipt__settled span { color: var(--text-muted); font-size: 0.8125rem; }
 .payment-receipt__amount strong { color: var(--accent-strong); font-family: var(--font-mono); font-size: 2rem; letter-spacing: 0; line-height: 1.1; overflow-wrap: anywhere; }
 .payment-receipt__secondary { line-height: 1.4; overflow-wrap: anywhere; }
 .payment-receipt__amount-icon, .payment-receipt__section-icon { color: var(--accent); font-size: 1.35rem; }
@@ -183,6 +185,6 @@ function localized(key: string, fallback: string): string {
 .payment-receipt__settled strong { color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; text-align: end; overflow-wrap: anywhere; }
 .payment-receipt__loading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
 .payment-receipt__skeleton { height: 3.5rem; border-radius: var(--radius-control); }
-.payment-receipt__actions, .payment-receipt__refreshing { padding-top: 0.15rem; }
+.payment-receipt__actions { display: grid; gap: 0.6rem; }
 @media (max-width: 420px) { .payment-receipt__header { align-items: start; } .payment-receipt__fields, .payment-receipt__loading { grid-template-columns: 1fr; } }
 </style>

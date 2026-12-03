@@ -6,7 +6,7 @@ cutting existing connections; unavailable suspends
 PAYG authorization without changing Combo entitlements or accounting history.
 
 Administrative views render exclusively inside the independent browser console.
-The console owns navigation, identity, appearance, and the desktop workspace.
+The console owns navigation, identity, appearance, and the desktop workspace. Runtime settings use a category index on desktop and a select on smaller screens. The aggregate Save action waits for each participating section to have a loaded snapshot. A failed initial read lists the affected sections and offers a targeted retry before any write.
 Feature panels use Nuxt UI tables, focused side editors, tabs, and compact
 toolbars; contained table scrolling supports smaller browsers.
 

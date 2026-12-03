@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onScopeDispose, reactive, shallowRef } from 'vue'
+import { computed, onMounted, onScopeDispose, reactive, shallowRef } from 'vue'
 import { embyConnectionApi, type EmbyConnection } from '@/api/embyConnection'
 import { ApiError } from '@/api/http'
 import InlineNotice from '@/components/common/InlineNotice.vue'
@@ -61,7 +61,7 @@ onScopeDispose(() => {
   draft.apiToken = ''
   current.value = null
 })
-defineExpose({ save, loading })
+defineExpose({ save, loading, loaded: computed(() => current.value !== null), load })
 </script>
 
 <template>

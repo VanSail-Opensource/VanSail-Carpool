@@ -1,4 +1,4 @@
-import type { NavigationMenuItem } from '@nuxt/ui'
+import type { Router } from 'vue-router'
 
 export const adminGroups = [
   { labelKey: 'adminNav.accounts', sections: [
@@ -28,9 +28,7 @@ export const adminGroups = [
   ] },
 ] as const
 
-export function consoleNavigation(t: (key: string) => string): NavigationMenuItem[][] {
-  return adminGroups.map(group => [
-    { label: t(group.labelKey), type: 'label' },
-    ...group.sections.map(section => ({ label: t(section.labelKey), 'aria-label': t(section.labelKey), to: `/admin/${section.value}`, icon: section.icon })),
-  ])
+export function adminEntranceDestination(router: Pick<Router, 'resolve'>, returnTo: unknown): string {
+  if (typeof returnTo === 'string' && returnTo.startsWith('/admin/') && router.resolve(returnTo).meta.console) return returnTo
+  return '/admin/settings'
 }

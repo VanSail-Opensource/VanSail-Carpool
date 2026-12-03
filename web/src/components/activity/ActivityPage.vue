@@ -27,6 +27,7 @@ const {
       <h1>{{ $t('activity.title') }}</h1>
     </header>
     <template v-if="loading">
+      <span class="sr-only" role="status">{{ $t('common.loading') }}</span>
       <SkeletonBlock height="9rem" />
       <div class="activity-layout"><SkeletonBlock height="14rem" /><SkeletonBlock height="10rem" /></div>
     </template>
@@ -72,8 +73,8 @@ const {
         @close="closeDraw"
       />
     </template>
-    <div v-else class="error-state">
-      <h1>{{ $t('errors.activityUnavailable') }}</h1><p>{{ error }}</p>
+    <div v-else class="error-state" role="alert">
+      <h2>{{ $t('errors.activityUnavailable') }}</h2><p>{{ error }}</p>
       <UButton :label="$t('common.tryAgain')" data-haptic="retry" @click="load()" />
     </div>
   </div>

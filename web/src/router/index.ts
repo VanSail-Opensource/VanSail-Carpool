@@ -20,9 +20,10 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
         component: () => import('@/views/OnboardingView.vue'),
         meta: { immersive: true },
       },
-      { path: '/home', name: 'home', component: memberViews['/home'] },
-      { path: '/subscription', name: 'subscription', component: memberViews['/subscription'] },
-      { path: '/settings', name: 'settings', component: memberViews['/settings'] },
+      // These views open dialogs from a query and then consume it in place.
+      { path: '/home', name: 'home', component: memberViews['/home'], meta: { actionQuery: true } },
+      { path: '/subscription', name: 'subscription', component: memberViews['/subscription'], meta: { actionQuery: true } },
+      { path: '/settings', name: 'settings', component: memberViews['/settings'], meta: { actionQuery: true } },
       { path: '/settings/diy', name: 'diy', component: memberViews['/settings/diy'] },
       { path: '/settings/admin-access', name: 'admin-access', component: () => import('@/components/settings/AdminAccessPanel.vue') },
       { path: '/connections', name: 'connections', component: memberViews['/connections'] },

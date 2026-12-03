@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { selectFieldText } from '@/utils/browserClipboard'
 import { shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -14,7 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ revoke: []; revokeRequestConsumed: [] }>()
 const confirmOpen = shallowRef(false)
-const { copied, copy, reset } = useClipboard()
+const { copied, failed, copy, reset } = useClipboard()
 const router = useRouter()
 
 watch(() => props.subscriptionUrl, () => {
@@ -58,7 +59,11 @@ function openConnections(): void {
     <template v-if="subscriptionUrl">
       <p class="home-subscription__lead">{{ $t('dashboard.subscriptionHint') }}</p>
       <div class="home-subscription__value">
-        <code>{{ subscriptionUrl }}</code>
+        <UInput
+          v-if="failed" type="text" readonly autofocus variant="none" class="home-subscription__manual"
+          :model-value="subscriptionUrl" :aria-label="$t('publicSubscription.url')" @focus="selectFieldText"
+        />
+        <code v-else>{{ subscriptionUrl }}</code>
         <UButton
           class="home-subscription__copy"
           color="neutral"
@@ -69,6 +74,8 @@ function openConnections(): void {
           @click="copyLink"
         />
       </div>
+      <p v-if="failed" class="mt-2 text-sm text-muted" role="alert">{{ $t('publicSubscription.copyFailed') }}</p>
+      <span class="sr-only" role="status">{{ copied ? $t('common.copied') : '' }}</span>
       <div class="home-subscription__actions">
         <UButton
           class="home-subscription__connections"
@@ -113,5 +120,7 @@ function openConnections(): void {
 </template>
 
 <style scoped>
+.home-subscription__manual { width: 100%; min-width: 0; padding: .8rem; font-family: var(--font-mono); font-size: .8rem; }
+.home-subscription__manual :deep(input:focus-visible) { outline-offset: -3px; }
 @media (min-width: 900px) { .home-subscription__actions { display: none; } }
 </style>
