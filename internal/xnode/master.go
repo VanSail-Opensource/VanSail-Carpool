@@ -9,10 +9,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/nodelogs"
 	"github.com/gorilla/websocket"
 )
 
 type Master struct {
+	logArchive             *nodelogs.Archive
 	purgedActivity         map[int]*purgeActivityFence // mu; bounded volatile presentation fences
 	purgeActivityScopes    int
 	purgeActivitySession   uint64
@@ -87,6 +89,10 @@ func (m *Master) Start(ctx context.Context) error {
 		m.configureAutomaticLeases(global)
 	}
 	m.ctx, m.cancel = context.WithCancel(ctx)
+	if m.logArchive != nil {
+		m.wg.Add(1)
+		go m.pruneLogArchive(m.ctx)
+	}
 	if m.hourly != nil {
 		m.hourly = newHourlyCoordinator(m.service.now())
 		m.wg.Add(2)

@@ -1,24 +1,22 @@
 # Member Knowledgebase
 
-Nine visual tutorials are available to every onboarded member, including
+Nine bilingual AI prompts and optional demonstrations are available to every onboarded member, including
 accounts without a purchase. `/knowledgebase` is a thin route; Around TX links
 to it on both screen sizes and new members receive a separate Home invitation.
 
 ## Entry and lifecycle
 
-- `KnowledgePage.vue` composes cards and lazily opens one selected guide,
-  retaining the initiating focus target.
-- `KnowledgeCard.vue` shows a localized title, three icon points and a labelled
-  play action. Hover/focus warms its player; loading/failure states are announced
-  beside the action, with retry and reload controls.
+- `KnowledgePage.vue` discloses one topic at a time. Choosing a different topic cancels a pending demo. An explicitly opened film returns focus to its play button.
+- `KnowledgeCard.vue` reveals the topic prompt and an optional film with loading, retry and reload controls. Only intent on the play action warms its player.
+- `KnowledgePrompt.vue` previews the complete localized prompt, including shared instructions, and copies that exact text using the common clipboard helper. The text stays selectable for manual copying. It does not call an AI service or include account data.
 - `KnowledgeHomeCard.vue` is the new-member tutorial invitation. Its brief
-  decorative entrance respects reduced motion; intent warms the route/player.
+  decorative entrance respects reduced motion; intent warms the tutorial route.
 - `knowledgePlayers.ts` shares pending/successful imports between intent and
   foreground loading. Educational, billing and routing players stay separate;
   failed imports are discarded and warming respects data saving and visibility.
 - `useKnowledgePlayer.ts` bounds loading to 30 seconds and ignores superseded
   results or disposed pages. It never changes account state.
-- `knowledgeTopics.ts` inventories cards and derives their runtime labels.
+- `knowledgeTopics.ts` contains only lightweight topic metadata. Detailed chapters load with the optional player.
 - `knowledgeLessonChapters.ts` defines 64 educational beats: subscription and
   payment have 12 each; networks, sharing, rules and why have 10 each. Each lasts
   3.2 seconds and is a single-purpose instruction with three short icon points.
@@ -63,7 +61,7 @@ the Knowledgebase opens those components directly. Together the nine tutorials
 have 91 beats. Hidden documents suspend motion; pause and seek freeze/redraw all
 visual state. Reduced motion shows a complete static pose with manual chapters.
 
-To add a tutorial, register metadata, build a focused deterministic scene, add
+To add a tutorial, register its prompt and metadata, build a focused demonstration, add
 matching English/Chinese keys, cite factual sources and extend the hosted
 `knowledgebase` scenarios. Keep source files under 200 lines. Split complicated
 instructions into additional concise beats; do not hide details in a disclosure.

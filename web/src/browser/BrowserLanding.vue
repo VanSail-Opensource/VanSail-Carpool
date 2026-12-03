@@ -58,7 +58,7 @@ onUnmounted(() => cleanupReveals())
       </section>
       <template v-else>
         <section class="browser-hero">
-          <div class="landing-display" aria-hidden="true"><img src="/landing/hero-connectivity.png" alt="" /><span>{{ t('browser.landing.brandShort') }}</span></div>
+          <div class="landing-display" aria-hidden="true"><span>{{ t('browser.landing.brandShort') }}</span></div>
           <div class="browser-hero-copy">
             <p class="browser-intro">{{ t('browser.landing.eyebrow') }}</p>
             <h1>{{ t('browser.landing.title') }}</h1>
@@ -74,7 +74,7 @@ onUnmounted(() => cleanupReveals())
           </div>
         </section>
         <section class="landing-services" :aria-label="t('browser.landing.services')">
-          <img class="landing-service-image" src="/landing/service-overview.png" alt="" loading="lazy" />
+          <img class="landing-service-image" src="./images/service-overview.webp" width="768" height="1024" alt="" loading="lazy" decoding="async" />
           <aside class="browser-service-map" :aria-label="t('browser.landing.services')">
             <div class="browser-service-map-header"><UIcon name="i-ph-circles-three-plus-bold" /><span>{{ t('browser.landing.services') }}</span></div>
             <div class="browser-service"><UIcon name="i-ph-globe-bold" /><div><strong>{{ t('browser.landing.connectivity') }}</strong><span>{{ t('browser.landing.connectivityHint') }}</span></div></div>
@@ -85,13 +85,13 @@ onUnmounted(() => cleanupReveals())
         </section>
         <section class="browser-how" :aria-label="t('browser.landing.how')">
           <h2>{{ t('browser.landing.how') }}</h2>
-          <img class="landing-how-image" src="/landing/membership-management.png" alt="" loading="lazy" />
+          <img class="landing-how-image" src="./images/membership-management.webp" width="768" height="1024" alt="" loading="lazy" decoding="async" />
           <div class="browser-how-row"><UIcon name="i-ph-package-bold" /><strong>{{ t('browser.landing.plans') }}</strong><p>{{ t('browser.landing.plansHint') }}</p></div>
           <div class="browser-how-row"><UIcon name="i-ph-wallet-bold" /><strong>{{ t('browser.landing.wallet') }}</strong><p>{{ t('browser.landing.walletHint') }}</p></div>
           <div class="browser-how-row"><UIcon name="i-ph-arrows-clockwise-bold" /><strong>{{ t('browser.landing.renewals') }}</strong><p>{{ t('browser.landing.renewalsHint') }}</p></div>
         </section>
       </template>
     </main>
-    <footer class="browser-landing-footer"><img src="/landing/footer-connectivity.png" alt="" loading="lazy" /><span>{{ t('app.name') }}</span><span>{{ t('browser.landing.footer') }}</span></footer>
+    <footer class="browser-landing-footer"><img src="./images/footer-connectivity.webp" width="1440" height="901" alt="" loading="lazy" decoding="async" /><span>{{ t('app.name') }}</span><span>{{ t('browser.landing.footer') }}</span></footer>
   </div>
 </template>

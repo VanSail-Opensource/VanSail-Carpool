@@ -427,3 +427,15 @@ Emby account configuration reads preserve missing/invalid settings as an
 incomplete setup but return a safe availability error for storage failures.
 `emby_configuration_recovery_test.go` verifies failure and recovery of both
 connection and price reads without publishing an incorrect disabled state.
+
+Static delivery sets an origin `Cloudflare-CDN-Cache-Control` policy. Successful
+Vite assets under `/assets/` have a one-year immutable lifetime. Stable public
+fonts, landing assets and payment icons have a one-hour browser and one-day edge
+lifetime. HTML entry points, API responses, subscription URLs, errors and
+missing files bypass shared caching. Cloudflare consumes its own header at the
+edge, so inspect it at the origin when verifying deployment.
+The release build precompresses JS and CSS over 1 KiB. The static handler
+negotiates gzip with `Vary: Accept-Encoding` and serves the original bytes to
+clients that decline gzip.
+`static_cache.go` applies cache lifetimes after the file server resolves the
+response status. `static_encoding.go` selects precompressed representations.

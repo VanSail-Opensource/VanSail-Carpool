@@ -3,6 +3,7 @@ package xnode
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/ids"
@@ -42,9 +43,20 @@ func (s *Service) saveGroup(ctx context.Context, group Group, actor string) (Gro
 	return s.persistGroup(ctx, actor, group)
 }
 func (s *Service) Endpoints(ctx context.Context) ([]Endpoint, error) {
+	reads, _ := s.repo.(*compileReads)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if reads != nil && reads.decodedEndpoints != nil {
+		// Routing may append synthetic endpoints, sort, or add admin metadata.
+		return slices.Clone(reads.decodedEndpoints), nil
+	}
 	items, err := s.repo.XNodeEndpoints(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if reads != nil {
+		items = slices.Clone(items)
 	}
 	for i := range items {
 		raw, err := s.vault.Decrypt("xnode.endpoint."+items[i].ID, items[i].OverridesCipher)
@@ -52,6 +64,9 @@ func (s *Service) Endpoints(ctx context.Context) ([]Endpoint, error) {
 			return nil, err
 		}
 		items[i].Overrides = json.RawMessage(raw)
+	}
+	if reads != nil {
+		reads.decodedEndpoints = append(make([]Endpoint, 0, len(items)), items...)
 	}
 	return items, nil
 }

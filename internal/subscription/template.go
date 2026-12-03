@@ -10,11 +10,12 @@ import (
 // Template is an administrator-owned client document with structural insertion
 // markers. It never evaluates expressions or interpolates credential strings.
 type Template struct {
-	ID         string          `json:"id"`
-	Name       string          `json:"name"`
-	Format     string          `json:"format"`
-	Document   json.RawMessage `json:"document,omitempty"`
-	StatusCode int             `json:"statusCode,omitempty"`
+	ID               string          `json:"id"`
+	Name             string          `json:"name"`
+	Format           string          `json:"format"`
+	Document         json.RawMessage `json:"document,omitempty"`
+	StatusCode       int             `json:"statusCode,omitempty"`
+	MemberSelectable bool            `json:"memberSelectable,omitempty"`
 }
 
 func DefaultTemplate(format string) Template {

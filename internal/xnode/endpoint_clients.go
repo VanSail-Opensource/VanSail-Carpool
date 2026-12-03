@@ -44,13 +44,11 @@ func projectEndpointProxy(endpoint Endpoint, credentials Credentials, groups []s
 	if node.CountryCode != "" {
 		result.Countries = []string{node.CountryCode}
 	}
-	raw, err := inboundCredential(inbound, credentials)
+	account, err := inboundAccount(inbound, credentials)
 	if err != nil {
 		return result, err
 	}
-	if json.Unmarshal(raw, &result.Account) != nil {
-		return result, ErrInvalid
-	}
+	result.Account = account
 	result.Protocol, _ = inbound["protocol"].(string)
 	serverSettings, _ := inbound["settings"].(map[string]any)
 	if result.Protocol == "shadowsocks" {

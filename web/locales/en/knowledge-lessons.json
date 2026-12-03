@@ -83,7 +83,7 @@
         "quality": {"caption": "People behind the service", "detail": "We maintain the service and investigate reported quality problems.", "points": {"first": "Maintain", "second": "Investigate", "third": "Support"}},
         "diagnose": {"caption": "Help us see the issue", "detail": "Include the node, time, client and affected service in your report.", "points": {"first": "Node + time", "second": "Client", "third": "Affected service"}},
         "recover": {"caption": "Get help when things fail", "detail": "Networks can fail and destinations can restrict access; we investigate and help.", "points": {"first": "Network issue", "second": "Destination checks", "third": "Support investigates"}},
-        "privacy": {"caption": "Live observations are transient", "detail": "Live connection observations are not retained as browsing history.", "points": {"first": "Connection observations", "second": "Transient handling", "third": "No retained browsing history"}},
+        "privacy": {"caption": "What the panel keeps", "detail": "Live connection observations are temporary. Administrators can download reported X-Node logs for 144 hours after receipt.", "points": {"first": "Live connections", "second": "Node logs", "third": "144-hour log window"}},
         "records": {"caption": "Keep accounting clear", "detail": "Necessary account, payment and traffic-accounting records remain.", "points": {"first": "Account records", "second": "Payments", "third": "Traffic accounting"}},
         "support": {"caption": "One message starts support", "detail": "DM the bot for setup, payment or access help.", "points": {"first": "Setup + access", "second": "Payment help", "third": "Message the bot"}}
       }

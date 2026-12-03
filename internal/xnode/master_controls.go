@@ -7,9 +7,14 @@ import (
 
 func (m *Master) syncControls(ctx context.Context, peer *agentPeer, current, previous map[int]bool) error {
 	users := []wire.UserControl{}
-	for id, blocked := range current {
-		if old, ok := previous[id]; !ok || old != blocked {
-			users = append(users, wire.UserControl{ID: id, BlockNew: blocked})
+	for id := range current {
+		if !previous[id] {
+			users = append(users, wire.UserControl{ID: id, BlockNew: true})
+		}
+	}
+	for id := range previous {
+		if !current[id] {
+			users = append(users, wire.UserControl{ID: id, BlockNew: false})
 		}
 	}
 	if len(users) == 0 {

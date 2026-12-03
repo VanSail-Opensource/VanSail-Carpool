@@ -2,10 +2,7 @@ package xnode
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-
-	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 // EndpointMetadata describes the resolved inbound, never an account or secret.
@@ -29,43 +26,11 @@ func (s *Service) endpointInbound(ctx context.Context, nodeID, tag string) (Node
 }
 
 func (s *Service) endpointInbounds(ctx context.Context, nodeID string) (Node, NodeSettings, []map[string]any, error) {
-	node, settings, err := s.Node(ctx, nodeID)
+	doc, err := s.routingNodeDocument(ctx, nodeID, false)
 	if err != nil {
-		return node, settings, nil, err
+		return doc.node, doc.settings, nil, err
 	}
-	configuration, err := s.ResolveConfiguration(ctx, node.ConfigID)
-	if err != nil {
-		return node, settings, nil, err
-	}
-	var native map[string]any
-	if json.Unmarshal(configuration.Document, &native) != nil {
-		return node, settings, nil, ErrInvalid
-	}
-	// Match compilation's saved snippet expansion without changing the source
-	// document returned by ResolveConfiguration or editing shared configuration.
-	for _, id := range configuration.SnippetIDs {
-		snippet, err := s.repo.XNodeSnippet(ctx, id)
-		if err != nil {
-			return node, settings, nil, err
-		}
-		var objects []any
-		if err = s.open("xnode.snippet."+id, snippet.DocumentCipher, &objects); err != nil {
-			return node, settings, nil, err
-		}
-		if err = appendSharedSnippet(native, snippet.Kind, objects); err != nil {
-			return node, settings, nil, err
-		}
-	}
-	inbounds, _ := native["inbounds"].([]any)
-	result := []map[string]any{}
-	for _, raw := range inbounds {
-		inbound, _ := raw.(map[string]any)
-		switch stringField(inbound, "protocol") {
-		case "vless", "vmess", "trojan", "shadowsocks", "hysteria", "socks", "http", "mixed":
-			result = append(result, wire.Clone(inbound))
-		}
-	}
-	return node, settings, result, nil
+	return doc.node, doc.settings, doc.clientInbounds, nil
 }
 
 func inboundMetadata(inbound map[string]any, settings NodeSettings, tag string) EndpointMetadata {

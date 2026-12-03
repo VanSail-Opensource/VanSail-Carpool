@@ -46,3 +46,20 @@ The explicit application overlay is `compose.application.yml`; follow
 [startup and schema policy](../../docs/postgresql-migration.md) before starting it. The private exporter
 overlay, aggregate queries, Prometheus rules and physical-backup metrics are
 documented in [monitoring](monitoring.md). Preserve the existing `/data` volume.
+
+## Retired operational rows
+
+Run `psql -X -f deploy/postgres/trim-retired.sql` against the panel database to
+count candidates in a read-only snapshot. After verifying the current backup
+and counts, use `psql -X -v apply=true -f deploy/postgres/trim-retired.sql`.
+Rerun the preview to verify the result. For the bundled database, pipe the file
+to `docker exec -i -e PGHOST=/var/lib/postgresql/socket CONTAINER psql -X -U postgres -d vansail`,
+adding `-v apply=true` for the write.
+
+The transaction uses the final node retirement marker to remove stale access,
+routing, DDNS and inactive firewall cursors. It keeps replay state for uncertain
+DDNS operations and the permanent firewall member ordinals. Legacy outage
+observations and their configuration are disposable site-wide. Purchase,
+financial, audit and traffic evidence retains its original identity. A lock
+timeout or serialization conflict rolls back the entire operation. After retry,
+ordinary PostgreSQL autovacuum reclaims storage for reuse.

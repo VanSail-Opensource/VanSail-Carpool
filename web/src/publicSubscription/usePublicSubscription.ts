@@ -2,20 +2,19 @@ import { computed, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
 import { ApiError } from '@/api/http'
 import { publicSubscriptionMetadata, type XNodeSubscription } from '@/api/xnodeMember'
 import { copyText } from '@/utils/browserClipboard'
+import { clientDownloadURL, subscriptionFormats, useClientTemplate, type SubscriptionFormat } from '@/components/subscription/useClientTemplate'
 
-export type SubscriptionFormat = 'base64' | 'native' | 'xray' | 'sing-box' | 'clash' | 'stash'
 export function usePublicSubscription(token: string) {
   const metadata = shallowRef<XNodeSubscription | null>(null)
   const loading = shallowRef(true)
   const failed = shallowRef(false)
   const format = shallowRef<SubscriptionFormat>('base64')
+  const { options, template } = useClientTemplate(() => metadata.value, () => format.value)
   const copied = shallowRef(false)
   const copyFailed = shallowRef(false)
   const link = computed(() => {
     if (loading.value || failed.value || metadata.value?.ready === false || !metadata.value?.active || !metadata.value.formats[format.value]) return ''
-    const url = new URL(metadata.value.downloadUrl || `/api/v1/subscriptions/${encodeURIComponent(token)}`, location.origin)
-    url.searchParams.set('format', format.value)
-    return url.href
+    return clientDownloadURL(metadata.value.downloadUrl || `/api/v1/subscriptions/${encodeURIComponent(token)}`, format.value, template.value)
   })
   const importLink = computed(() => {
     if (!link.value) return ''
@@ -50,7 +49,7 @@ export function usePublicSubscription(token: string) {
       const value = await publicSubscriptionMetadata(token, current.signal)
       if (!active || current !== controller) return
       metadata.value = value
-      if (!value.formats[format.value]) format.value = (['base64', 'native', 'xray', 'sing-box', 'clash', 'stash'].find(key => value.formats[key]) as SubscriptionFormat | undefined) ?? 'base64'
+      if (!value.formats[format.value]) format.value = subscriptionFormats.find(key => value.formats[key]) ?? 'base64'
     } catch (caught) {
       if (!active || current !== controller) return
       failed.value = true
@@ -95,5 +94,5 @@ export function usePublicSubscription(token: string) {
     stopPolling()
     document.removeEventListener('visibilitychange', visibilityChanged)
   })
-  return { metadata, loading, failed, format, copied, copyFailed, link, importLink, load, copy }
+  return { metadata, loading, failed, format, options, template, copied, copyFailed, link, importLink, load, copy }
 }

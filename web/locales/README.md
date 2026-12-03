@@ -1,7 +1,6 @@
 # Product language catalog
 
-`knowledge.json` and `knowledge-lessons.json` keep the bilingual visual learning
-catalog separate from its concise film captions, explanations and source labels.
+`knowledge.json` defines topics and source labels. `knowledge-prompts.json` contains the prompts and clipboard instructions. `knowledge-lessons.json` contains the optional film captions and explanations.
 
 `admin-endpoints.json` owns protocol-aware endpoint editing, diagnostics and
 administrator field labels independently from generated member `diy-fields.json`.

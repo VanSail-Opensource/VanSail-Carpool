@@ -16,3 +16,11 @@ purchase lifecycle. This preserves refund evidence, unfinished journals and sett
 purchase identity while allowing existing legacy financial rollups to continue.
 No live observations or duplicate upstream dataset are persisted. Hosted cases
 in `retention_native_test.go` cover accounting preservation and precise aggregation.
+
+## Renewal delivery
+
+Before sending a node revision, the master records the participants for all its
+hourly and combo periods in one transaction. An unavailable participant keeps
+the operation pending while other nodes can receive their renewed access.
+PAYG inventory supplies membership only. The master reads wallet eligibility
+and prepaid expiry again when it issues a lease.

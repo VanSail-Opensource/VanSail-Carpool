@@ -16,6 +16,12 @@ export function useKnowledgePlayer() {
     if (timeout !== undefined) globalThis.clearTimeout(timeout)
     timeout = undefined
   }
+  function cancelPending(): void {
+    generation++
+    clearTimeout()
+    loadingTopic.value = null
+    errorTopic.value = null
+  }
   async function play(topic: KnowledgeTopicId, event: globalThis.MouseEvent): Promise<void> {
     const request = ++generation
     clearTimeout()
@@ -44,6 +50,6 @@ export function useKnowledgePlayer() {
       errorTopic.value = topic
     }
   }
-  onScopeDispose(() => { generation++; clearTimeout() })
-  return { selected, open, trigger, loadingTopic, errorTopic, play }
+  onScopeDispose(cancelPending)
+  return { selected, open, trigger, loadingTopic, errorTopic, play, cancelPending }
 }

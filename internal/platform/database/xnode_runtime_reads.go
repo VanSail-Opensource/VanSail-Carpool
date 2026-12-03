@@ -91,3 +91,22 @@ func (s *Store) XNodeCadenceIdentities(ctx context.Context) ([]xnode.Identity, e
 	}
 	return out, rows.Err()
 }
+
+// XNodeAvailability returns the same enabled flags as XNodeNodes without
+// transporting encrypted node configuration on every reconciliation tick.
+func (s *Store) XNodeAvailability(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM xnode_nodes WHERE enabled=1 AND retired_at IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	available := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		available[id] = true
+	}
+	return available, rows.Err()
+}

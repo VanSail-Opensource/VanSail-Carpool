@@ -3,6 +3,7 @@ package xnode
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"slices"
 	"sync"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/xraydiagnostics"
@@ -24,6 +25,7 @@ type validationEntry struct {
 	mu        sync.Mutex
 	used      uint64 // protected by validationCache.mu
 	key       [32]byte
+	fastKey   [32]byte
 	valid     bool
 	result    ValidationResult
 	validator xrayconfig.Validator
@@ -59,26 +61,48 @@ func (s *Service) validateCompiledCached(node string, config wire.Config) Valida
 	if err := config.Validate(); err != nil {
 		return ValidationResult{ErrorCode: "XNODE_CONFIG_INVALID", Detail: validationDetail(err)}
 	}
+	return s.validateNativeCached(node, config)
+}
+
+func (s *Service) validateNativeCached(node string, config wire.Config) ValidationResult {
 	if s.compilation == nil {
-		return ValidateCompiled(config)
+		return validateNative(config, nil)
 	}
-	// Keep declarations that require real node validation in the proof key;
-	// normalized/synthetic documents alone cannot prove those dependencies.
-	var native any
-	if err := json.Unmarshal(config.Xray, &native); err != nil {
-		return ValidationResult{ErrorCode: "XNODE_CONFIG_INVALID"}
+	// The pinned protocol treats these three fields solely as registry
+	// controls. All other inputs, including raw Xray and future fields, enter
+	// this conservative key. A miss still uses the upstream native identity.
+	candidate := config
+	candidate.Users = slices.Clone(config.Users)
+	for i := range candidate.Users {
+		candidate.Users[i].BlockNew = false
+		candidate.Users[i].ValidUntil = nil
+		candidate.Users[i].SpeedLimitMbps = 0
 	}
-	raw, _ := json.Marshal([]any{core.Version(), json.RawMessage(wire.NativeIdentity(config)), native})
-	key := sha256.Sum256(raw)
+	encoded, err := json.Marshal(candidate)
+	if err != nil {
+		return ValidationResult{ErrorCode: "XNODE_CONFIG_INVALID", Detail: validationDetail(err)}
+	}
+	fast := sha256.Sum256(encoded)
 	entry := s.compilation.entry("node:" + node)
 	entry.mu.Lock()
 	defer entry.mu.Unlock()
-	if entry.valid && entry.key == key {
+	if entry.valid && entry.fastKey == fast {
 		return entry.result
 	}
-	result := validateCompiled(config, &entry.validator)
+	// Preserve declarations requiring real node validation, including geodata
+	// which the upstream native identity intentionally omits.
+	raw, err := json.Marshal([]any{core.Version(), json.RawMessage(wire.NativeIdentity(config)), config.Xray})
+	if err != nil {
+		return ValidationResult{ErrorCode: "XNODE_CONFIG_INVALID", Detail: validationDetail(err)}
+	}
+	key := sha256.Sum256(raw)
+	if entry.valid && entry.key == key {
+		entry.fastKey = fast
+		return entry.result
+	}
+	result := validateNative(config, &entry.validator)
 	if result.Valid {
-		entry.key, entry.valid, entry.result = key, true, result
+		entry.key, entry.fastKey, entry.valid, entry.result = key, fast, true, result
 	}
 	return result
 }

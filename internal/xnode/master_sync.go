@@ -173,12 +173,8 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 		return false, err
 	}
 	message := wire.New("state.sync", "", revision, normalized)
-	for _, user := range config.Users {
-		if user.AccountingPeriod != "" && !isPAYGPeriod(user.AccountingPeriod) {
-			if err = m.service.repo.TrackXNodePeriodNode(ctx, user.AccountingPeriod, peer.nodeID); err != nil {
-				return false, err
-			}
-		}
+	if err = trackPublicationPeriods(ctx, m.service.repo, peer.nodeID, config.Users); err != nil {
+		return false, err
 	}
 	peer.mu.Lock()
 	peer.firstSync = firstSyncCandidates(normalized, revision, m.service.Now(), peer.compiled.firstSync)

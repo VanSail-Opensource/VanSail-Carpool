@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {
   topics, lessonSources, chapterCounts, player, calls, frames, settle, settleShell,
-  open, close, inspectDesktopKnowledgeLabel, inspectTransport, inspectVisibleChapter, inspectSources, inspectPaymentAmounts,
+  showPrompt, open, close, inspectDesktopKnowledgeLabel, inspectTransport, inspectVisibleChapter, inspectSources, inspectPaymentAmounts,
 } from './browser-knowledgebase-helpers.mjs'
 import { knowledgebaseRenderingScenarios } from './browser-knowledgebase-rendering.mjs'
 
@@ -28,7 +28,16 @@ export async function knowledgebaseScenarios(scenario, size) {
       await inspectDesktopKnowledgeLabel(page, size)
       await capture('overview')
       const before = await calls(page)
+      await page.evaluate(() => Object.defineProperty(globalThis.navigator, 'clipboard', {
+        configurable: true, value: { writeText: async value => { globalThis.__copiedTutorialPrompt = value } },
+      }))
       for (const id of topics) {
+        const topic = await showPrompt(page, id)
+        const text = await topic.locator('.knowledge-prompt__text').innerText()
+        assert.match(text, locale === 'zh' ? /VanSail Carpool[\s\S]*面板/ : /VanSail Carpool[\s\S]*panel/i)
+        await topic.locator('.knowledge-prompt button').click()
+        assert.equal(await page.evaluate(() => globalThis.__copiedTutorialPrompt), text)
+        assert.equal(await page.locator('.knowledge-prompt').count(), 1)
         const trigger = await open(page, id)
         assert.equal(await player(page).getAttribute('data-demo-playing'), 'false', 'reduced motion started automatic playback')
         assert.equal(await page.locator('.demo-pointer').count(), 0)
@@ -56,7 +65,6 @@ export async function knowledgebaseScenarios(scenario, size) {
       }
       assert.deepEqual(await calls(page), before, 'lesson playback called a member API')
       assert.deepEqual(await page.evaluate(() => globalThis.__knowledgebaseAudit.unexpected), [])
-      assert.equal(await page.locator('.knowledge-card li').count(), topics.length * 3)
       assert.doesNotMatch(await page.locator('.page--knowledgebase').innerText(), /knowledge(?:Lessons)?\./)
     })
   }

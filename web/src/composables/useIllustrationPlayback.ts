@@ -1,6 +1,8 @@
 import { computed, onMounted, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useMotionPreferences } from './useMotionPreferences'
 
+const framesPerSecond = 30
+
 /** A local video clock. No account data, network work or server mutations. */
 export function useIllustrationPlayback(options: {
   active: MaybeRefOrGetter<boolean>
@@ -20,25 +22,33 @@ export function useIllustrationPlayback(options: {
   const progress = computed(() => elapsed.value / duration.value)
   const playing = computed(() => toValue(options.active) && requested.value && !hidden.value && !reducedMotion.value && elapsed.value < duration.value)
   let frame: number | undefined
-  let previousTime: number | undefined
+  let startedAt = 0
+  let startingElapsed = 0
+  let presentedFrame = 0
 
   function clear() {
     if (frame !== undefined) cancelAnimationFrame(frame)
     frame = undefined
-    previousTime = undefined
   }
   function tick(now: number) {
     frame = undefined
     if (!playing.value) return
-    elapsed.value = Math.min(duration.value, elapsed.value + Math.max(0, now - (previousTime ?? now)))
-    previousTime = now
+    const sinceStart = Math.max(0, now - startedAt)
+    const nextFrame = Math.floor(sinceStart * framesPerSecond / 1000)
+    const position = Math.min(duration.value, startingElapsed + sinceStart)
+    if (nextFrame > presentedFrame || position === duration.value) {
+      presentedFrame = nextFrame
+      elapsed.value = position
+    }
     if (playing.value) frame = requestAnimationFrame(tick)
     else requested.value = false
   }
   function schedule() {
     clear()
     if (!playing.value) return
-    previousTime = performance.now()
+    startedAt = performance.now()
+    startingElapsed = elapsed.value
+    presentedFrame = 0
     frame = requestAnimationFrame(tick)
   }
   function pause() { requested.value = false }

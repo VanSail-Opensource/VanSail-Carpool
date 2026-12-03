@@ -19,6 +19,8 @@ type compileReads struct {
 	groupsLoaded     bool
 	identities       []Identity
 	identitiesLoaded bool
+	decodedEndpoints []Endpoint
+	routingDocuments map[string]*routingNodeDocument
 	configurations   map[string]Configuration
 	snippets         map[string]Snippet
 	ddnsBindings     map[string]map[string]DDNSHostBinding

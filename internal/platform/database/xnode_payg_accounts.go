@@ -4,18 +4,18 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-
 	"fmt"
+
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
 const paygSelectHead = `SELECT a.proxy_user_id,a.user_id,a.group_id,a.node_id,a.period_id,`
 const paygFundingPrice = `CASE WHEN pricing.dynamic_enabled=1 AND pricing.purchase_pricing_mode='DYNAMIC' THEN a.unit_price_minor ELSE COALESCE(NULLIF(o.payg_price_minor,0),a.unit_price_minor) END`
-const paygFundingFields = paygFundingPrice + `,b.txb_minor,a.credit_bytes,a.credit_started_at,
- (COALESCE(o.payg_state,'normal')='unavailable' OR COALESCE(prefs.payg_enabled,1)=0 OR EXISTS(SELECT 1 FROM user_disabled_payg_squads disabled WHERE disabled.user_id=a.user_id AND disabled.group_id=a.group_id))`
-const paygFundingJoins = ` FROM xnode_payg_accounts a JOIN balances b ON b.user_id=a.user_id
- LEFT JOIN user_preferences prefs ON prefs.user_id=a.user_id LEFT JOIN squad_product_overrides o ON o.group_id=a.group_id
- LEFT JOIN pricing_product_settings pricing ON pricing.product_type='payg' AND pricing.product_id=a.group_id`
+const paygDisabled = `(COALESCE(o.payg_state,'normal')='unavailable' OR COALESCE(prefs.payg_enabled,1)=0 OR EXISTS(SELECT 1 FROM user_disabled_payg_squads disabled WHERE disabled.user_id=a.user_id AND disabled.group_id=a.group_id))`
+const paygFundingFields = paygFundingPrice + `,b.txb_minor,a.credit_bytes,a.credit_started_at,` + paygDisabled
+const paygMembershipJoins = ` FROM xnode_payg_accounts a JOIN balances b ON b.user_id=a.user_id
+ LEFT JOIN user_preferences prefs ON prefs.user_id=a.user_id LEFT JOIN squad_product_overrides o ON o.group_id=a.group_id`
+const paygFundingJoins = paygMembershipJoins + ` LEFT JOIN pricing_product_settings pricing ON pricing.product_type='payg' AND pricing.product_id=a.group_id`
 const paygSelect = paygSelectHead + `a.purchased_bytes,p.used_bytes,` + paygFundingFields + paygFundingJoins + ` JOIN xnode_periods p ON p.id=a.period_id`
 
 // The renewal path needs neither historical counters nor owner/period IDs.
@@ -105,4 +105,33 @@ func (s *Store) retryAttempt_SaveXNodePAYGAccount(ctx context.Context, a xnode.P
 		return err
 	}
 	return tx.Commit()
+}
+
+// XNodePAYGMemberships reads the node/owner inventory without joining history,
+// loading credit timestamps or evaluating prices. Period existence is an FK.
+func (s *Store) XNodePAYGMemberships(ctx context.Context, user, node string) ([]xnode.PAYGMembership, error) {
+	query := paygSelectHead + paygDisabled + paygMembershipJoins + " WHERE 1=1"
+	var args []any
+	if user != "" {
+		args = append(args, user)
+		query += " AND a.user_id=$1"
+	}
+	if node != "" {
+		args = append(args, node)
+		query += fmt.Sprintf(" AND a.node_id=$%d", len(args))
+	}
+	rows, err := s.db.QueryContext(ctx, query+" ORDER BY a.user_id,a.proxy_user_id", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var members []xnode.PAYGMembership
+	for rows.Next() {
+		var m xnode.PAYGMembership
+		if err = rows.Scan(&m.ProxyUserID, &m.UserID, &m.GroupID, &m.NodeID, &m.PeriodID, &m.Disabled); err != nil {
+			return nil, err
+		}
+		members = append(members, m)
+	}
+	return members, rows.Err()
 }

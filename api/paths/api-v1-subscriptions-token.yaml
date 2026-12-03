@@ -1,11 +1,12 @@
 get:
   operationId: downloadSubscriptionConfiguration
   summary: Public owner-scoped subscription configuration
-  description: Explicit format parameters and native subscription clients receive configuration data. Selection uses explicit format, first matching ordered administrator Go regex (its exact template), built-in Stash/sing-box/Clash detection, then actual Base64. Explicit native preserves plain links. Retained assignments apply only within the selected format when no regex selected a template.
+  description: Explicit format parameters and native subscription clients receive configuration data. Selection uses explicit format, first matching ordered administrator Go regex (its exact template), built-in Stash/sing-box/Clash detection, then actual Base64. Explicit native preserves plain links. An explicit template requires a matching explicit format and a currently published document. Without a template choice, retained assignments and defaults apply as before.
   security: []
   parameters:
     - {name: token, in: path, required: true, schema: {type: string, minLength: 43, maxLength: 43}}
     - {name: format, in: query, schema: {type: string, enum: [base64, native, xray, sing-box, clash, stash]}}
+    - {name: template, in: query, description: Published client template ID for the explicit format, schema: {type: string, minLength: 1, maxLength: 48}}
   responses:
     '200':
       description: Private, non-cacheable subscription page or configuration

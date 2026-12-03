@@ -2,6 +2,7 @@ package xnode
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -97,10 +98,19 @@ type deploymentMaster interface {
 // syncDeploymentNodes publishes the whole phase before waiting for any node.
 // Completion still requires every node's applied-state barrier.
 func syncDeploymentNodes(ctx context.Context, master deploymentMaster, nodes []string) error {
+	var pending error
 	for _, id := range nodes {
 		if err := master.Sync(ctx, id); err != nil {
-			return fmt.Errorf("deployment sync node %s: %w", id, err)
+			pending = errors.Join(pending, fmt.Errorf("deployment sync node %s: %w", id, err))
+			if ctx.Err() != nil {
+				break
+			}
 		}
+	}
+	// Each healthy participant should receive its own new paid boundary even
+	// if another participant is offline. Phase advancement still requires all.
+	if pending != nil {
+		return pending
 	}
 	for _, id := range nodes {
 		if err := master.WaitApplied(ctx, id); err != nil {

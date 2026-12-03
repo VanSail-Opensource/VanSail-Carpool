@@ -1,6 +1,7 @@
 # Simplified Chinese messages
 
 - `knowledge.json` owns Knowledgebase cards, entrances, scene labels and sources.
+- `knowledge-prompts.json` owns topic-specific AI prompts, copying feedback and instructions.
 - `knowledge-lessons.json` owns short film captions and expanded explanations.
 
 - `admin-endpoints.json` owns localized administrator endpoint fields, protocol

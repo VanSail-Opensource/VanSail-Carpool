@@ -30,3 +30,8 @@ visibility boundaries in hosted CI.
 
 The public transport validates required response shapes before assigning metadata,
 so null/missing format maps cannot replace the last-good page state.
+
+Published client templates appear beside their format. The selected template ID
+travels with copied URLs, QR codes, imports and direct downloads. The browser
+only remembers published IDs per format. It checks remembered IDs against each
+fresh metadata response before creating a link.
