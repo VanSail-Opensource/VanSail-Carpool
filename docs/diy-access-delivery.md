@@ -26,6 +26,8 @@ CI and Chrome DevTools provide execution evidence.
 
 Preserve credentials, subscription tokens, exact accounting, purchase history and
 independent browser sessions. Automatic cleanup never consumes DIY allowance.
+It loads member proxy inventory only when the saved settings contain split
+profiles with endpoint references to validate.
 
 ## Final audit and dependency refresh
 

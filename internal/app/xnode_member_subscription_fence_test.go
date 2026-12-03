@@ -17,9 +17,11 @@ type subscriptionReadRepository struct {
 	*database.Store
 	afterEndpoints func(context.Context) error
 	mutations      int
+	endpointReads  int
 }
 
 func (r *subscriptionReadRepository) XNodeEndpoints(ctx context.Context) ([]xnode.Endpoint, error) {
+	r.endpointReads++
 	endpoints, err := r.Store.XNodeEndpoints(ctx)
 	if err != nil {
 		return nil, err
@@ -112,5 +114,23 @@ func TestMemberSubscriptionRetriesFirstSyncProofGainWithOriginalLinkIntent(t *te
 	view, err := provider.LoadUnifiedSubscription(ctx, f.user, true)
 	if err != nil || repository.mutations != 1 || !view.Ready || view.SubscriptionURL == nil || *view.SubscriptionURL == "" {
 		t.Fatalf("first-sync recovery lost requested links: view=%+v err=%v mutations=%d", view, err, repository.mutations)
+	}
+}
+
+func TestPendingMemberSubscriptionLoadsInventoryOnce(t *testing.T) {
+	f, repository, provider := newSubscriptionReadFixture(t)
+	ctx := context.Background()
+	if _, err := f.store.DB().ExecContext(ctx, `UPDATE xnode_identities SET first_synced_at=NULL WHERE user_id=$1`, f.user.ID); err != nil {
+		t.Fatal(err)
+	}
+	xnode.NewMaster(provider.native, nil)
+	view, err := provider.LoadUnifiedSubscription(ctx, f.user, true)
+	if err != nil || view.Ready || view.SubscriptionURL != nil || repository.endpointReads != 1 {
+		t.Fatalf("pending subscription ready=%t, has URL=%t, inventory reads=%d, err=%v", view.Ready, view.SubscriptionURL != nil, repository.endpointReads, err)
+	}
+	for _, host := range view.Hosts {
+		if host.Link != nil {
+			t.Fatal("pending inventory exposed a host link")
+		}
 	}
 }

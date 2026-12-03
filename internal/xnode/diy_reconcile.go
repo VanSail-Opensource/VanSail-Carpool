@@ -17,7 +17,8 @@ func (s *Service) ReconcileDIY(ctx context.Context, job model.OutboxJob) error {
 		return ErrInvalid
 	}
 	doc, settings, err := s.readDIYSettings(ctx, input.UserID)
-	if err != nil || doc.Cipher == "" {
+	// Reconciliation only validates stored upload/download endpoint references.
+	if err != nil || len(settings.SplitProfiles) == 0 {
 		return err
 	}
 	previous := settings

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,12 +29,28 @@ func TestPAYGSharedEndpointRendersAllFormatsWithDistinctCredentials(t *testing.T
 			if _, err = f.store.SaveSquadProduct(ctx, database.SquadProductInput{GroupID: group.ID, UpstreamPresent: true, BillingMode: "payg", PAYGPriceTXBMinor: 200}); err != nil {
 				t.Fatal(err)
 			}
+			legacy, err := f.service.SaveGroup(ctx, xnode.Group{Name: "Converted offer", Enabled: true, Bindings: []xnode.GroupBinding{{NodeID: f.node.ID, InboundTag: "paid"}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = f.store.SaveSquadProduct(ctx, database.SquadProductInput{GroupID: legacy.ID, UpstreamPresent: true, BillingMode: "payg", PAYGPriceTXBMinor: 300}); err != nil {
+				t.Fatal(err)
+			}
 			payload, err := json.Marshal(map[string]string{"userId": f.user.ID})
 			if err != nil {
 				t.Fatal(err)
 			}
 			if err = f.service.ReconcilePAYG(ctx, model.OutboxJob{Kind: xnode.PAYGJob, Payload: string(payload)}); err != nil {
 				t.Fatal(err)
+			}
+			if _, err = f.store.SaveSquadProduct(ctx, database.SquadProductInput{GroupID: legacy.ID, UpstreamPresent: true, BillingMode: "combo", Visible: true}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err = f.store.DB().ExecContext(ctx, `INSERT INTO hourly_offers(group_id,enabled,hourly_price_minor,revision,created_at,updated_at) VALUES($1,1,100,1,clock_timestamp(),clock_timestamp())`, legacy.ID); err != nil {
+				t.Fatal(err)
+			}
+			if price, err := f.store.HostPAYGRate(ctx, f.user.ID, legacy.ID, time.Now()); err != nil || price != 0 {
+				t.Fatalf("converted group still quoted as PAYG: price=%d err=%v", price, err)
 			}
 			proxies, err := f.service.MemberProxies(ctx, f.user.ID)
 			if err != nil || len(proxies) != 2 {
@@ -47,8 +64,8 @@ func TestPAYGSharedEndpointRendersAllFormatsWithDistinctCredentials(t *testing.T
 				t.Fatalf("fixture must begin at zero balance: %+v, %v", balance, err)
 			}
 			accountsBefore, err := f.store.XNodePAYGAccounts(ctx, f.user.ID, "")
-			if err != nil || len(accountsBefore) == 0 {
-				t.Fatal("missing PAYG accounts", err)
+			if err != nil || !slices.ContainsFunc(accountsBefore, func(a xnode.PAYGAccount) bool { return a.GroupID == legacy.ID }) {
+				t.Fatal("missing retained PAYG account for converted offer", err)
 			}
 			var creditPrincipal int64
 			for _, proxy := range proxies {

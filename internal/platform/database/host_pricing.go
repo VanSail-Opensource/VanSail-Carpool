@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"time"
+
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/pricing"
 )
 
 // Host exports show the latest committed prospective rate independently of
@@ -15,7 +17,12 @@ func (s *Store) retryAttempt_HostPAYGRate(ctx context.Context, user, group strin
 		return 0, err
 	}
 	defer tx.Rollback()
-	fixed, err := pricingReference(ctx, tx, "payg", group)
+	var fixed int64
+	err = tx.QueryRowContext(ctx, `SELECT payg_price_minor FROM squad_product_overrides
+		WHERE group_id=$1 AND billing_mode='payg' AND payg_state<>'unavailable'`, group).Scan(&fixed)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil // A retired offer has no prospective display price.
+	}
 	if err != nil {
 		return 0, err
 	}
@@ -26,8 +33,11 @@ func (s *Store) retryAttempt_HostPAYGRate(ctx context.Context, user, group strin
 	public := fixed
 	if p.DynamicEnabled && p.PurchaseMode == "DYNAMIC" {
 		price, e := approvedPricingTx(ctx, tx, p, fixed, now)
+		var policyError pricing.Code
 		if e == nil {
 			public = price
+		} else if !errors.As(e, &policyError) {
+			return 0, e
 		} else if p.LastApprovedVersion != "" {
 			e = tx.QueryRowContext(ctx, `SELECT price_minor FROM pricing_published_prices WHERE id=$1`, p.LastApprovedVersion).Scan(&public)
 			if e != nil && !errors.Is(e, sql.ErrNoRows) {

@@ -28,7 +28,10 @@ const compatibility: DIYCompatibility[] = params.has('compatibility') ? [
   { format: 'clash', key: 'muxXudpConcurrency', state: 'unsupported', appliedHosts: 0, incompatibleHosts: 2, reasons: ['format'] },
 ] : []
 ipLookupApi.state = async () => ({ enabled: false }) as never
-xnodeMemberApi.subscription = async () => ({ ready: !params.has('first-sync'), firstSyncedAt: params.has('first-sync') ? null : new Date().toISOString(), username: 'native-member', templateOptions: params.has('templates') ? { clash: [{ id: 'mobile', name: 'Mobile' }] } : undefined, active: true, incomplete: false, url: 'https://panel.example/subscription/' + 'a'.repeat(43), downloadUrl: 'https://panel.example/api/v1/subscriptions/' + 'a'.repeat(43), usedBytes: '0', limitBytes: '1000', expiresAt: null, connectionOptions: compatibility, formats: { native: true, base64: true, xray: true, 'sing-box': true, clash: true, stash: !params.has('diagnostics') }, formatDiagnostics: params.has('diagnostics') ? { 'sing-box': { code: 'SUBSCRIPTION_ENDPOINTS_EXCLUDED', excludedEndpoints: 2 }, stash: { code: 'SUBSCRIPTION_FORMAT_RENDER_FAILED', excludedEndpoints: 0 } } : undefined })
+xnodeMemberApi.subscription = async () => {
+  if (state.formatStatus) throw new ApiError(state.formatStatus, { code: 'FIXTURE_FORMAT_ERROR', message: '' })
+  return { ready: !params.has('first-sync'), firstSyncedAt: params.has('first-sync') ? null : new Date().toISOString(), username: 'native-member', templateOptions: params.has('templates') ? { clash: [{ id: 'mobile', name: 'Mobile' }] } : undefined, active: true, incomplete: false, url: 'https://panel.example/subscription/' + 'a'.repeat(43), downloadUrl: 'https://panel.example/api/v1/subscriptions/' + 'a'.repeat(43), usedBytes: '0', limitBytes: '1000', expiresAt: null, connectionOptions: compatibility, formats: { native: true, base64: true, xray: true, 'sing-box': true, clash: true, stash: !params.has('diagnostics') }, formatDiagnostics: params.has('diagnostics') ? { 'sing-box': { code: 'SUBSCRIPTION_ENDPOINTS_EXCLUDED', excludedEndpoints: 2 }, stash: { code: 'SUBSCRIPTION_FORMAT_RENDER_FAILED', excludedEndpoints: 0 } } : undefined }
+}
 xnodeMemberApi.routing = async () => ({ plan: { revision: 0, choices: [], phase: 'active', reason: '', operationId: '' }, nodes: [], templates: [], paths: [] })
 xnodeMemberApi.previewRouting = async () => ({ paths: [], trace: null })
 xnodeMemberApi.metrics = async () => {
@@ -47,7 +50,7 @@ usageBreakdownApi.get = async () => {
 }
 if (params.has('telegram')) Object.assign(window, { Telegram: { WebApp: { platform: 'ios', version: '9.0', initData: '', initDataUnsafe: {}, BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} } } } })
 const hostNames: Record<string, string> = {}
-const state = { reads: 0, summaryReads: 0, revocations: 0, saves: 0, checks: 0, resolves: [] as string[], savedConfig: null as unknown, failure: params.has('error'), get usageReads() { return usageReads } }
+const state = { reads: 0, summaryReads: 0, revocations: 0, saves: 0, checks: 0, resolves: [] as string[], savedConfig: null as unknown, failure: params.has('error'), formatStatus: 0, get usageReads() { return usageReads } }
 const now = Date.now()
 const at = (offset: number) => new Date(now + offset).toISOString()
 const day = 86_400_000

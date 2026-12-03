@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import { computed } from 'vue'
-import { xnodeMemberApi } from '@/api/xnodeMember'
+import { ApiError } from '@/api/http'
+import { xnodeMemberApi, type XNodeSubscription } from '@/api/xnodeMember'
 import { useI18n } from '@/i18n'
 import { useSubscriptionData } from './useSubscriptionData'
 import SubscriptionFormatDiagnostics from './SubscriptionFormatDiagnostics.vue'
@@ -9,7 +10,15 @@ import SubscriptionTuningDiagnostics from './SubscriptionTuningDiagnostics.vue'
 import MemberClientLink from './MemberClientLink.vue'
 
 const { t } = useI18n()
-const { value, loading, error, refresh } = useSubscriptionData(xnodeMemberApi.subscription)
+function retainFormatChoices(previous: XNodeSubscription, cause: unknown): XNodeSubscription | null {
+  if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) return null
+  // Never offer a stale bearer after a failed live read. Keep the current
+  // format and template controls mounted until the member can retry.
+  return { ...previous, url: '', downloadUrl: '' }
+}
+const { value, loading, liveReady, error, refresh } = useSubscriptionData(
+  xnodeMemberApi.subscription, 60_000, 'subscription.formatsLoadFailed', undefined, undefined, retainFormatChoices,
+)
 const hasContent = computed(() => {
   const data = value.value
   if (loading.value || error.value) return true
@@ -23,7 +32,7 @@ const hasContent = computed(() => {
 <template>
   <section v-if="hasContent" class="section-block grid gap-3">
     <LoadingPlaceholder v-if="loading" :rows="2" />
-    <MemberClientLink v-if="!loading && !error && value?.ready !== false && value?.active && (value.downloadUrl || value.url) && Object.values(value.formats).some(Boolean)" :metadata="value" />
+    <MemberClientLink v-if="!loading && value?.ready !== false && value?.active && (!liveReady || value.downloadUrl || value.url) && Object.values(value.formats).some(Boolean)" :metadata="value" />
     <p v-if="value?.active && !Object.values(value.formats).some(Boolean)" class="text-sm text-muted">{{ t('memberNodes.noFormats') }}</p>
     <p v-if="value?.incomplete" class="text-xs text-muted">{{ t('memberNodes.incomplete') }}</p>
     <SubscriptionFormatDiagnostics :diagnostics="value?.formatDiagnostics" />

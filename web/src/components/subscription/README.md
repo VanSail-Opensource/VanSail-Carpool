@@ -89,6 +89,12 @@ and the public page share the format and published-template controls in
 `ClientFormatFields.vue`. Each client retains its last selected public template ID
 on this device. Downloads pin that choice in the link; account defaults omit it.
 
+The account link and host list, and the client-format panel, report their own
+read failures. A failed account read clears previously displayed bearer and host
+links. A transient format refresh keeps the current selections in view but
+removes both URLs until the next successful read. A client-side HTTP rejection
+also clears the previous format data. Retries request the affected panel only.
+
 `SubscriptionTuningDiagnostics.vue` shows omitted client options in Mini App availability and the public page. Custom routing is composed by DIY Center; `useMemberRouting.ts` accepts an external draft/save owner while preserving the existing routing API.
 Compatibility omissions are grouped by their actual output client/format, each
 with a separately expandable section. Public-page diagnostics remain scoped to
@@ -110,6 +116,8 @@ drafts and review locks in hosted CI.
 Member responses include ready/firstSyncedAt. A pending first sync shows a
 localized state and refreshes at two-second intervals; confirmed links remain
 visible during node outages because proof is durable on the owner identity.
+A pending page read loads its authorized host inventory once and uses those
+same hosts to request first-sync confirmation from the relevant nodes.
 Routing selectors retain stable IDs and refreshed unavailable labels. Refresh
 never substitutes endpoints using names, addresses or current list ordering.
 

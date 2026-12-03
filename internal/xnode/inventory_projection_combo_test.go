@@ -2,10 +2,13 @@ package xnode
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
 )
 
 func TestInventoryProjectionPreservesComboAccessAndPAYGPrecedence(t *testing.T) {
@@ -53,5 +56,36 @@ func TestInventoryProjectionPreservesComboAccessAndPAYGPrecedence(t *testing.T) 
 				t.Fatalf("combo=%d groups read=%d", combo, r.groupReads-before)
 			}
 		})
+	}
+}
+
+type pricingProjectionRepository struct {
+	*inventoryProjectionRepository
+	groups []string
+	err    error
+}
+
+func (r *pricingProjectionRepository) HostPAYGRate(_ context.Context, _ string, group string, _ time.Time) (int64, error) {
+	r.groups = append(r.groups, group)
+	return 125, r.err
+}
+
+func TestHostLabelsOnlyReadVisiblePAYGGroups(t *testing.T) {
+	service, fixture := inventoryProjectionFixture(t)
+	reader := &pricingProjectionRepository{inventoryProjectionRepository: fixture}
+	service.repo = reader
+	proxies := []subscription.Proxy{
+		{ID: "combo", GroupIDs: []string{"active"}},
+		{ID: "hourly", BillingMode: "hourly", PrincipalID: 3, GroupIDs: []string{"converted"}},
+		{ID: "payg-one", BillingMode: "payg", PrincipalID: 2, GroupIDs: []string{"active"}},
+		{ID: "split:one", BillingMode: "payg", PrincipalID: 2, GroupIDs: []string{"active"}},
+	}
+	labels, err := service.hostPriceLabels(context.Background(), "member", proxies)
+	if err != nil || len(labels) != 2 || labels["payg-one"] != "1.25 TXB/GB" || labels["split:one"] != labels["payg-one"] || fixture.accountReads != 0 || !slices.Equal(reader.groups, []string{"active"}) {
+		t.Fatalf("labels=%v account reads=%d rate groups=%v err=%v", labels, fixture.accountReads, reader.groups, err)
+	}
+	reader.err = errors.New("rate lookup failed")
+	if _, err = service.hostPriceLabels(context.Background(), "member", proxies); !errors.Is(err, reader.err) {
+		t.Fatalf("rate storage error was lost: %v", err)
 	}
 }

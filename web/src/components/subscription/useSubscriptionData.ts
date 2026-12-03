@@ -6,7 +6,7 @@ import { cacheIdentityGeneration, hasCacheSession } from '@/api/cache/session'
 
 // Only explicitly opted-in display data can restore a short-lived session snapshot.
 // Credentials and connection scans retain their live-only policy.
-export function useSubscriptionData<T>(fetcher: (signal: AbortSignal) => Promise<T>, interval = 60_000, errorKey = 'subscription.loadFailed', nextInterval?: (value: T | null) => number, cachePath?: string) {
+export function useSubscriptionData<T>(fetcher: (signal: AbortSignal) => Promise<T>, interval = 60_000, errorKey = 'subscription.loadFailed', nextInterval?: (value: T | null) => number, cachePath?: string, retainAfterError?: (previous: T, cause: unknown) => T | null) {
   const value = shallowRef<T | null>(null)
   if (cachePath) restoreRef(cachePath, value, {}, 60_000)
   const loading = shallowRef(value.value == null)
@@ -42,7 +42,11 @@ export function useSubscriptionData<T>(fetcher: (signal: AbortSignal) => Promise
       const result = await fetcher(signal)
       if (latest.isCurrent(token) && !disposed && identity === cacheIdentityGeneration()) { value.value = result; liveReady.value = true }
     } catch (caught) {
-      if (latest.isCurrent(token) && !signal.aborted && !disposed && identity === cacheIdentityGeneration()) { error.value = localizedError(caught, errorKey); liveReady.value = false }
+      if (latest.isCurrent(token) && !signal.aborted && !disposed && identity === cacheIdentityGeneration()) {
+        if (value.value !== null && retainAfterError) value.value = retainAfterError(value.value, caught)
+        error.value = localizedError(caught, errorKey)
+        liveReady.value = false
+      }
     } finally {
       if (latest.isCurrent(token) && !disposed && identity === cacheIdentityGeneration()) {
         loading.value = false
