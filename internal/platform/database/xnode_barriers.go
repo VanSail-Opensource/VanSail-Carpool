@@ -3,9 +3,11 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"slices"
+
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
-	"slices"
 )
 
 func (s *Store) UserByUsername(ctx context.Context, name string) (model.User, error) {
@@ -63,12 +65,12 @@ func (s *Store) retryAttempt_TrackXNodePeriodNodes(ctx context.Context, periods 
 	}
 	defer tx.Rollback()
 	var admitting bool
-	if err = tx.QueryRowContext(ctx, `SELECT removing_at IS NULL AND retired_at IS NULL FROM xnode_nodes WHERE id=$1 FOR KEY SHARE`, node).Scan(&admitting); err != nil {
-		return err
+	nodeErr := tx.QueryRowContext(ctx, `SELECT removing_at IS NULL AND retired_at IS NULL FROM xnode_nodes WHERE id=$1 FOR KEY SHARE`, node).Scan(&admitting)
+	if nodeErr != nil && !errors.Is(nodeErr, sql.ErrNoRows) {
+		return nodeErr
 	}
-	if !admitting {
-		return xnode.ErrConflict
-	}
+	// Lock the node first, but preserve the closure error for a stale
+	// publication even if its proposed participant has already disappeared.
 	var found, open int
 	err = tx.QueryRowContext(ctx, `SELECT COUNT(*), COUNT(*) FILTER (WHERE status='open') FROM (
 		SELECT status FROM xnode_periods WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE
@@ -80,6 +82,12 @@ func (s *Store) retryAttempt_TrackXNodePeriodNodes(ctx context.Context, periods 
 		return xnode.ErrNotFound
 	}
 	if open != found {
+		return xnode.ErrConflict
+	}
+	if nodeErr != nil {
+		return nodeErr
+	}
+	if !admitting {
 		return xnode.ErrConflict
 	}
 	if _, err = tx.ExecContext(ctx, `INSERT INTO xnode_period_nodes(period_id,node_id)

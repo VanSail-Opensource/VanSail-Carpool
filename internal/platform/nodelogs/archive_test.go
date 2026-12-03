@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"io"
 	"os"
@@ -58,9 +59,40 @@ func TestRollingArchiveAfterRestart(t *testing.T) {
 	if err := archive.Download(context.Background(), &download, "n", now); err != nil {
 		t.Fatal(err)
 	}
+	// Deflate can emit small records as literal blocks. Verify the on-disk
+	// member format and checksums independently of the compressor's choices.
 	onDisk, err := os.ReadFile(path)
-	if err != nil || bytes.Contains(onDisk, []byte("restart")) {
-		t.Fatal("raw log text persisted", err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"restart", "latest"} {
+		if len(onDisk) < headerSize {
+			t.Fatal("missing stored report frame")
+		}
+		length := binary.BigEndian.Uint32(onDisk[8:headerSize])
+		onDisk = onDisk[headerSize:]
+		if uint64(length) > uint64(len(onDisk)) {
+			t.Fatal("truncated stored report")
+		}
+		member, err := gzip.NewReader(bytes.NewReader(onDisk[:length]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		payload, err := io.ReadAll(member)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = member.Close(); err != nil {
+			t.Fatal(err)
+		}
+		var report struct{ Entries []struct{ Text string } }
+		if err = json.Unmarshal(payload, &report); err != nil || len(report.Entries) != 1 || report.Entries[0].Text != want {
+			t.Fatalf("invalid stored gzip report %q: %v", want, err)
+		}
+		onDisk = onDisk[length:]
+	}
+	if len(onDisk) != 0 {
+		t.Fatal("unexpected trailing bytes after recovery")
 	}
 	reader, err := gzip.NewReader(&download)
 	if err != nil {
