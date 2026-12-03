@@ -76,3 +76,5 @@ These are hosted fixture measurements, not a production latency guarantee.
 Real TCP, UDP/XUDP, mux, credential rotation and accounting regressions also run
 in the agent Quality workflow; managed routing barriers and cache invalidation
 remain covered by the panel's hosted regressions.
+
+When compiling or validating a saved member route, Carpool projects the endpoint IDs in its choices. Each selected endpoint passes the same entitlement, credential and client-option checks as it does in subscription output. Node-only legacy choices retain the full eligible set on the referenced node so the default stays stable. The member’s endpoint picker still loads the full inventory.

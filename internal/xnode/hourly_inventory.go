@@ -58,6 +58,10 @@ func (s *Service) hourlyInventory(ctx context.Context, owner string, projection 
 			if !endpoint.Enabled || !slices.Contains(projection.endpointGroups(endpoint), p.GroupID) {
 				continue
 			}
+			proxyID := hourlyProxyID(endpoint.ID, p.EnrollmentID)
+			if !projection.selection.includes(endpoint.NodeID, proxyID) {
+				continue
+			}
 			node, e := projection.readNode(ctx, endpoint.NodeID)
 			if e != nil {
 				return nil, e
@@ -79,7 +83,7 @@ func (s *Service) hourlyInventory(ctx context.Context, owner string, projection 
 			if !slices.Contains(proxy.GroupIDs, p.GroupID) {
 				continue
 			}
-			proxy.ID, proxy.PublishedEndpointID = hourlyProxyID(endpoint.ID, p.EnrollmentID), endpoint.ID
+			proxy.ID, proxy.PublishedEndpointID = proxyID, endpoint.ID
 			proxy.PrincipalID, proxy.BillingMode = p.ProxyUserID, "hourly"
 			proxy.GroupIDs = []string{p.GroupID}
 			result = append(result, proxy)

@@ -60,6 +60,11 @@ no reserved or unknown remainder. The wallet debit, immutable receipt and exactl
 consent; a lower price charges the actual lower price. Credit belongs to its UTC
 day and expires at the next midnight; disconnect never refunds unknown bytes.
 
+The hourly policy worker checks each paid enrollment’s parent access flag
+through the unique `xnode_identities.user_id` index on every poll. A missing or
+disabled parent excludes its enrollment immediately. With a generic PostgreSQL
+prepared plan this keeps the identity lookup proportional to paid enrollments.
+
 Implementation entry points:
 
 - `hourly_billing.go`, `hourly_billing_read.go` and

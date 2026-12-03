@@ -25,13 +25,15 @@ func (s *Service) prepareOwnedRouting(ctx context.Context, identity Identity, re
 	if err != nil {
 		return RoutingPlan{}, err
 	}
-	choices = in.choices
-	// Persist endpoint IDs only on a member save. Existing node-only documents
-	// retain their dependency digest and runtime behavior until that save.
-	in, err = s.routingInput(ctx, identity, choices)
-	if err != nil {
-		return RoutingPlan{}, err
+	// Legacy choices acquire stable endpoint IDs on save. Their dependency
+	// digest must then be computed in endpoint mode. Explicit IDs already are.
+	if !stableRoutingChoices(choices) {
+		in, err = s.routingInput(ctx, identity, in.choices)
+		if err != nil {
+			return RoutingPlan{}, err
+		}
 	}
+	choices = in.choices
 	seed, err := ids.Token(32)
 	if err != nil {
 		return RoutingPlan{}, err

@@ -11,6 +11,10 @@ import (
 // Inventory is intentionally independent of wallet eligibility and node
 // transport liveness. Imported clients retain entries through a funding pause.
 func (s *Service) memberInventory(ctx context.Context, user string) ([]subscription.Proxy, bool, error) {
+	return s.memberInventoryWithProjection(ctx, user, newInventoryProjection(s))
+}
+
+func (s *Service) memberInventoryWithProjection(ctx context.Context, user string, projection *inventoryProjection) ([]subscription.Proxy, bool, error) {
 	member, err := s.repo.UserByID(ctx, user)
 	if err != nil || member.OnboardingState != "complete" {
 		return []subscription.Proxy{}, false, err
@@ -26,17 +30,22 @@ func (s *Service) memberInventory(ctx context.Context, user string) ([]subscript
 	if parent.AccessDisabled {
 		return []subscription.Proxy{}, false, nil
 	}
-	projection := newInventoryProjection(s)
 	combo, pending, err := s.comboInventory(ctx, user, projection)
 	if err != nil {
 		return nil, pending, err
 	}
-	payg, err := s.paygInventory(ctx, user, projection)
-	if err != nil {
-		return nil, pending, err
+	if projection.selection.hasMode("payg-") {
+		payg, err := s.paygInventory(ctx, user, projection)
+		if err != nil {
+			return nil, pending, err
+		}
+		combo = append(combo, payg...)
 	}
-	hourly, err := s.hourlyInventory(ctx, user, projection)
-	return append(append(combo, payg...), hourly...), pending, err
+	if projection.selection.hasMode("hourly-") {
+		hourly, err := s.hourlyInventory(ctx, user, projection)
+		return append(combo, hourly...), pending, err
+	}
+	return combo, pending, nil
 }
 
 func paygProxyID(endpoint, group string) string {
@@ -78,7 +87,7 @@ func (s *Service) paygInventory(ctx context.Context, user string, projection *in
 		return nil, err
 	}
 	for _, a := range accounts {
-		if a.Disabled || !payg[a.GroupID] || coverage[a.GroupID] != "" {
+		if a.Disabled || !payg[a.GroupID] || coverage[a.GroupID] != "" || projection.selection != nil && projection.selection[a.NodeID] == nil {
 			continue
 		}
 		i, e := s.repo.XNodeIdentity(ctx, a.ProxyUserID)
@@ -90,6 +99,10 @@ func (s *Service) paygInventory(ctx context.Context, user string, projection *in
 		}
 		for _, endpoint := range endpoints {
 			if !endpoint.Enabled || endpoint.NodeID != a.NodeID || !slices.Contains(projection.endpointGroups(endpoint), a.GroupID) {
+				continue
+			}
+			proxyID := paygProxyID(endpoint.ID, a.GroupID)
+			if !projection.selection.includes(endpoint.NodeID, proxyID) {
 				continue
 			}
 			node, e := projection.readNode(ctx, endpoint.NodeID)
@@ -116,7 +129,7 @@ func (s *Service) paygInventory(ctx context.Context, user string, projection *in
 			proxy.PublishedEndpointID = endpoint.ID
 			proxy.PrincipalID = a.ProxyUserID
 			proxy.BillingMode = "payg"
-			proxy.ID = paygProxyID(endpoint.ID, a.GroupID)
+			proxy.ID = proxyID
 			proxy.GroupIDs = []string{a.GroupID}
 			out = append(out, proxy)
 		}

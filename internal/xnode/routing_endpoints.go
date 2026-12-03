@@ -9,65 +9,65 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
 )
 
-func (s *Service) loadRoutingEndpoints(ctx context.Context, identity Identity, in *routingInput) error {
+func (s *Service) loadRoutingEndpoints(ctx context.Context, identity Identity, in *routingInput, choices []RoutingChoice) error {
 	in.byEndpoint, in.sources, in.targets = map[string]Endpoint{}, map[string]Endpoint{}, map[string]Endpoint{}
 	in.endpointInbounds, in.vertices = map[string]map[string]any{}, map[string]string{}
 	in.available = []RoutingEndpoint{}
 	in.principals = map[string]Identity{}
-	proxies, err := s.MemberProxies(ctx, identity.UserID)
+	projection := newInventoryProjection(s)
+	projection.selection = selectRoutingInventory(choices)
+	projection.routingPrincipals = make(map[int64]Identity)
+	proxies, _, err := s.memberInventoryWithProjection(ctx, identity.UserID, projection)
 	if err != nil {
 		return fmt.Errorf("routing endpoint inventory: %w", err)
 	}
-	allowed := map[string]bool{}
-	for _, proxy := range proxies {
-		allowed[proxy.ID] = true
-	}
-	endpoints, err := s.Endpoints(ctx)
+	published, err := projection.readEndpoints(ctx)
 	if err != nil {
 		return err
 	}
-	published := map[string]Endpoint{}
-	for _, e := range endpoints {
-		published[e.ID] = e
+	byID := make(map[string]Endpoint, len(published))
+	for _, endpoint := range published {
+		byID[endpoint.ID] = endpoint
 	}
-	for _, p := range proxies {
-		if p.PrincipalID == 0 {
-			in.principals[p.ID] = identity
+
+	for _, proxy := range proxies {
+		publishedID := proxy.ID
+		principal := identity
+		if proxy.PrincipalID != 0 {
+			publishedID = proxy.PublishedEndpointID
+			principal = projection.routingPrincipals[proxy.PrincipalID]
+		}
+		endpoint, ok := byID[publishedID]
+		if !ok || !endpoint.Enabled {
 			continue
 		}
-		e, ok := published[p.PublishedEndpointID]
-		if !ok {
+		node, err := projection.readNode(ctx, endpoint.NodeID)
+		if isMissing(err) {
 			continue
 		}
-		e.ID = p.ID
-		endpoints = append(endpoints, e)
-		principal, err := s.repo.XNodeIdentity(ctx, p.PrincipalID)
 		if err != nil {
 			return err
 		}
-		in.principals[p.ID] = principal
-	}
-	sort.Slice(endpoints, func(i, j int) bool { return endpoints[i].ID < endpoints[j].ID })
-	for _, endpoint := range endpoints {
-		if !endpoint.Enabled || !allowed[endpoint.ID] {
+		if node.RetiredAt != nil {
 			continue
 		}
-		owned, err := s.NativeOwner(ctx, endpoint.NodeID)
-		if err != nil {
-			return err
-		}
-		if !owned {
-			continue
-		}
+		endpoint.ID = proxy.ID
+		in.principals[endpoint.ID] = principal
 		in.byEndpoint[endpoint.ID] = endpoint
 		in.vertices[routingVertex(endpoint)] = endpoint.NodeID
-		in.available = append(in.available, routingEndpointView(endpoint, true))
-		if in.endpoints[endpoint.NodeID].ID == "" {
-			in.endpoints[endpoint.NodeID] = endpoint // Preserve the previous deterministic default.
+		if old := in.endpoints[endpoint.NodeID].ID; old == "" || endpoint.ID < old {
+			in.endpoints[endpoint.NodeID] = endpoint
+		}
+		if projection.selection == nil {
+			in.available = append(in.available, routingEndpointView(endpoint, true))
 		}
 	}
+	if projection.selection != nil {
+		return nil
+	}
+	sort.Slice(in.available, func(i, j int) bool { return in.available[i].ID < in.available[j].ID })
 	for id := range in.endpoints {
-		node, err := s.repo.XNodeNode(ctx, id)
+		node, err := projection.readNode(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -132,4 +132,51 @@ func stableRoutingChoices(choices []RoutingChoice) bool {
 		}
 	}
 	return true
+}
+
+// A saved graph needs its own logical endpoints only. An empty endpoint ID
+// marks a legacy node-only choice; every eligible endpoint on that node must
+// compete for the same deterministic default as the full inventory.
+type routingInventorySelection map[string]map[string]bool
+
+func selectRoutingInventory(choices []RoutingChoice) routingInventorySelection {
+	if len(choices) == 0 {
+		return nil
+	} // the member's routing picker needs the full inventory
+	nodes := make(routingInventorySelection)
+	add := func(node, endpoint string) {
+		if nodes[node] == nil {
+			nodes[node] = make(map[string]bool)
+		}
+		nodes[node][endpoint] = true
+	}
+	for _, choice := range choices {
+		add(choice.InboundNodeID, choice.InboundEndpointID)
+		add(choice.OutboundNodeID, choice.OutboundEndpointID)
+	}
+	return nodes
+}
+
+func (selected routingInventorySelection) includes(node, endpoint string) bool {
+	if selected == nil {
+		return true
+	}
+	ids := selected[node]
+	return ids[""] || ids[endpoint]
+}
+
+// PAYG and hourly logical IDs are generated with these prefixes. A graph
+// containing only published combo IDs needs neither paid inventory query.
+func (selected routingInventorySelection) hasMode(prefix string) bool {
+	if selected == nil {
+		return true
+	}
+	for _, ids := range selected {
+		for id := range ids {
+			if id == "" || strings.HasPrefix(id, prefix) {
+				return true
+			}
+		}
+	}
+	return false
 }

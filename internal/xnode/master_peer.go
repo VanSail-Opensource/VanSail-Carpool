@@ -61,6 +61,7 @@ type agentPeer struct {
 	compiled              *compiledState           // protected by syncMu
 	compileFailure        *compileFailure          // protected by syncMu
 	wireState             *preparedWire            // protected by syncMu
+	refreshFunding        bool                     // mu; PAYG job requires fresh authorization, even across a report gap
 	forceAdvance          bool                     // mu; internal requests require a new baseline
 	forceSync             bool                     // protected by mu; coalesced by the existing reconciler
 	failedDigest          string                   // protected by mu

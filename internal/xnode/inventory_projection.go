@@ -11,15 +11,17 @@ import (
 // reuses topology and decoded inbound inputs, never member eligibility, balances
 // or periods. A new read (including a subscription retry) starts from storage.
 type inventoryProjection struct {
-	service         *Service
-	groups          []Group
-	groupsLoaded    bool
-	bindings        map[[2]string][]string
-	endpoints       []Endpoint
-	endpointsLoaded bool
-	nodes           map[string]Node
-	inbounds        map[string]inventoryInbounds
-	credentials     map[[2]string]Credentials
+	selection         routingInventorySelection
+	routingPrincipals map[int64]Identity
+	service           *Service
+	groups            []Group
+	groupsLoaded      bool
+	bindings          map[[2]string][]string
+	endpoints         []Endpoint
+	endpointsLoaded   bool
+	nodes             map[string]Node
+	inbounds          map[string]inventoryInbounds
+	credentials       map[[2]string]Credentials
 }
 
 type inventoryInbounds struct {
@@ -63,6 +65,15 @@ func (p *inventoryProjection) readEndpoints(ctx context.Context) ([]Endpoint, er
 		items, err := p.service.Endpoints(ctx)
 		if err != nil {
 			return nil, err
+		}
+		if p.selection != nil {
+			selected := make([]Endpoint, 0)
+			for _, endpoint := range items {
+				if p.selection[endpoint.NodeID] != nil {
+					selected = append(selected, endpoint)
+				}
+			}
+			items = selected
 		}
 		p.endpoints, p.endpointsLoaded = items, true
 	}
@@ -125,5 +136,9 @@ func (p *inventoryProjection) proxy(ctx context.Context, identity Identity, endp
 	if inbound == nil {
 		return subscription.Proxy{}, ErrInvalid
 	}
-	return projectEndpointProxy(endpoint, credentials, p.endpointGroups(endpoint), inputs.node, inputs.settings, inbound)
+	proxy, err := projectEndpointProxy(endpoint, credentials, p.endpointGroups(endpoint), inputs.node, inputs.settings, inbound)
+	if err == nil && p.routingPrincipals != nil {
+		p.routingPrincipals[identity.ProxyUserID] = identity
+	}
+	return proxy, err
 }

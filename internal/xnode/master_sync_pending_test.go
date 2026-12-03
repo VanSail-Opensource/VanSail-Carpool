@@ -127,3 +127,15 @@ func TestPeriodClosureWaitsForCountryPublicationBeforeNativeBarrier(t *testing.T
 		t.Fatal("pending revocation advanced period closure", repo.periodChecks, repo.advances, repo.queues)
 	}
 }
+
+func TestFundingRefreshRetainedUntilPrerequisitesComplete(t *testing.T) {
+	master, peer, _ := syncPendingFixture()
+	live := master.live[peer.nodeID]
+	live.hello.UpgradePending = true
+	master.live[peer.nodeID] = live
+	master.requestFundingSync(peer)
+	master.syncPeer(context.Background(), peer, master.service.now())
+	if !peer.refreshFunding || peer.forceSync || peer.forceAdvance {
+		t.Fatal("pending funding refresh lost or promoted to a forced baseline")
+	}
+}

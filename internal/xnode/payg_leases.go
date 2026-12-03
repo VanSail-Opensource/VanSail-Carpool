@@ -18,9 +18,14 @@ const maxPAYGAgentClockOffset = 2 * time.Minute
 const paygRenewalInterval = 20 * time.Second
 const paygLeaseLifetime = time.Minute
 
-func paygLeaseUntil(now time.Time, live liveSnapshot) time.Time {
+// A node keeps its renewal slot across reconnects and master restarts. Only
+// the slot moves: a freshly funded lease has the same 40–60s agent-time horizon.
+func paygLeaseUntil(nodeID string, now time.Time, live liveSnapshot) time.Time {
+	digest := sha256.Sum256([]byte(nodeID))
+	slot := binary.BigEndian.Uint32(digest[:4]) % uint32(paygRenewalInterval/time.Second)
+	phase := time.Duration(slot) * time.Second
 	base := paygAgentTime(now, live)
-	return base.Truncate(paygRenewalInterval).Add(paygLeaseLifetime).UTC()
+	return base.Add(-phase).Truncate(paygRenewalInterval).Add(phase + paygLeaseLifetime).UTC()
 }
 
 func paygAgentTime(at time.Time, live liveSnapshot) time.Time {
@@ -83,7 +88,7 @@ func (m *Master) overlayPAYG(ctx context.Context, peer *agentPeer, config wire.C
 		peer.mu.Unlock()
 	}
 	agentNow := paygAgentTime(now, live)
-	until := paygLeaseUntil(now, live)
+	until := paygLeaseUntil(peer.nodeID, now, live)
 	users := make([]wire.User, 0, len(config.Users))
 	hash := sha256.New()
 	var keyMaterial [20]byte

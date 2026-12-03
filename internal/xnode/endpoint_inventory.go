@@ -35,7 +35,7 @@ func (s *Service) comboInventory(ctx context.Context, userID string, projection 
 	}
 	out := []subscription.Proxy{}
 	for _, endpoint := range endpoints {
-		if !endpoint.Enabled || !slices.ContainsFunc(projection.endpointGroups(endpoint), func(group string) bool { return allowed[group] }) {
+		if !endpoint.Enabled || !projection.selection.includes(endpoint.NodeID, endpoint.ID) || !slices.ContainsFunc(projection.endpointGroups(endpoint), func(group string) bool { return allowed[group] }) {
 			continue
 		}
 		node, err := projection.readNode(ctx, endpoint.NodeID)

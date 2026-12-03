@@ -1,6 +1,7 @@
 package xnode
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"testing"
@@ -79,5 +80,48 @@ func TestRoutingTraceRequiresConfiguredEntryHost(t *testing.T) {
 				t.Fatalf("entry: %#v, %v", endpoint, err)
 			}
 		})
+	}
+}
+
+func TestRoutingInventoryPreservesOwnerIDsAndLegacyDefaults(t *testing.T) {
+	s, r := inventoryProjectionFixture(t)
+	read := func(choices []RoutingChoice) routingInput {
+		t.Helper()
+		input := routingInput{endpoints: map[string]Endpoint{}}
+		if err := s.loadRoutingEndpoints(context.Background(), r.identities[1], &input, choices); err != nil {
+			t.Fatal(err)
+		}
+		return input
+	}
+	comboOnly := []RoutingChoice{{InboundNodeID: "node", InboundEndpointID: "endpoint-1", OutboundNodeID: "node", OutboundEndpointID: "endpoint-3"}}
+	if input := read(comboOnly); len(input.byEndpoint) != 0 || r.accountReads != 0 {
+		t.Fatal("combo-only route loaded irrelevant PAYG inventory or bypassed combo eligibility")
+	}
+	full := read(nil)
+	if len(full.available) != 24 {
+		t.Fatalf("picker lost visible mode-scoped endpoints: %d", len(full.available))
+	}
+	payg := paygProxyID("endpoint-1", "payg-b")
+	hourly := hourlyProxyID("endpoint-3", "hourly-enrollment")
+	explicit := []RoutingChoice{{InboundNodeID: "node", InboundEndpointID: payg, OutboundNodeID: "node", OutboundEndpointID: hourly}}
+	narrow := read(explicit)
+	if len(narrow.byEndpoint) != 2 || narrow.principals[payg].ProxyUserID != 3 || narrow.principals[hourly].ProxyUserID != 4 {
+		t.Fatal("selected endpoint identity shifted")
+	}
+	for _, key := range []string{payg, hourly} {
+		if narrow.byEndpoint[key].Name != full.byEndpoint[key].Name || narrow.principals[key].CredentialsCipher != full.principals[key].CredentialsCipher {
+			t.Fatal("selection drift", key)
+		}
+	}
+	legacy := read([]RoutingChoice{{InboundNodeID: "node", OutboundNodeID: "node", OutboundEndpointID: payg}})
+	if len(legacy.byEndpoint) != len(full.byEndpoint) || legacy.endpoints["node"].ID != full.endpoints["node"].ID {
+		t.Fatal("node-only selection changed its deterministic default")
+	}
+	disabled := r.identities[3]
+	disabled.AccessDisabled = true
+	r.identities[3] = disabled
+	denied := read(explicit)
+	if _, found := denied.byEndpoint[payg]; found || len(denied.byEndpoint) != 1 {
+		t.Fatal("explicit ID bypassed owner eligibility")
 	}
 }

@@ -27,7 +27,7 @@ func TestPAYGRenewalPrecedesRoutingMaintenance(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			service, base, _, master := compileCacheFixture(t)
-			now := time.Date(2026, 11, 22, 15, 0, 0, 0, time.UTC)
+			now := time.Date(2026, 11, 22, 15, 0, 10, 0, time.UTC)
 			service.now = func() time.Time { return now }
 			repo := &renewalBeforeRoutingRepository{
 				paygLeaseRepository: &paygLeaseRepository{cacheTestRepository: base},
@@ -37,7 +37,8 @@ func TestPAYGRenewalPrecedesRoutingMaintenance(t *testing.T) {
 			}
 			service.repo = repo
 			caps := []string{"traffic_periods_v1", "traffic_period_barriers_v1", "volatile_connection_controls_v1", "measured_user_rates", "authorization_expiry", "member_outbound_guards", "sampled_activity_v1"}
-			previousUntil := now.Add(10 * time.Second)
+			// An expiring baseline published on the old fleet-wide grid.
+			previousUntil := now.Truncate(paygRenewalInterval).Add(paygRenewalInterval)
 			sockets := make(map[string]*websocket.Conn)
 			for _, node := range repo.nodes {
 				config := wire.Config{
@@ -87,7 +88,8 @@ func TestPAYGRenewalPrecedesRoutingMaintenance(t *testing.T) {
 				if err := wire.Decode(frame.Data, &config); err != nil || len(config.Users) != 1 || config.Users[0].ValidUntil == nil {
 					t.Fatalf("node %s received no PAYG authorization: %+v %v", id, config, err)
 				}
-				if user := config.Users[0]; user.AccountingPeriod != "payg-renewal" || !user.ValidUntil.Equal(now.Add(time.Minute)) || !user.ValidUntil.After(previousUntil) {
+				wantUntil := paygLeaseUntil(id, now, master.live[id])
+				if user := config.Users[0]; user.AccountingPeriod != "payg-renewal" || !user.ValidUntil.Equal(wantUntil) || !user.ValidUntil.After(previousUntil) {
 					t.Fatalf("node %s renewal changed period or deadline: %+v", id, user)
 				}
 			}
