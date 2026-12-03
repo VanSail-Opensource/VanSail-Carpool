@@ -130,7 +130,7 @@
     "meta": "{actor} · {target} · {date}",
     "system": "系统",
     "none": "暂无审计事件",
-    "noneHint": "已接受或已发放的固定期限套餐会显示在这里。"
+    "noneHint": "这里显示已记录的管理操作。如已设置筛选条件，请清除后刷新。"
   },
   "adminSection": {
     "loadingContent": "正在加载内容。",

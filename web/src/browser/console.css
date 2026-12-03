@@ -67,7 +67,7 @@ html[data-experience="browser"].dark:has(.console-rail) {
 .console-nav { display: flex; flex-direction: column; gap: .95rem; flex: 1; min-height: 0; }
 .console-nav__search { width: 100%; flex: none; }
 .console-nav__search input { width: 100%; min-height: 2.75rem; border-radius: .5rem; background: #24483f; color: var(--rail-text); }
-.console-nav__links { flex: 1; min-height: 0; padding: .2rem .25rem .7rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rail-line) transparent; }
+.console-nav__links { flex: 1; min-height: 0; padding: .2rem .25rem .7rem; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rail-line) transparent; }
 .console-nav__group + .console-nav__group { margin-top: .9rem; }
 .console-nav__group-name { margin: 0 0 .35rem; padding: 0 .7rem; font-size: .69rem; font-weight: 650; letter-spacing: .085em; text-transform: uppercase; color: var(--rail-muted); }
 .console-nav__group ul { list-style: none; padding: 0; margin: 0; }
