@@ -57,3 +57,7 @@ Administrators generate a one-use console link in Mini App Settings > Admin
 access. The token is consumed in the browser without sharing Mini App sessions.
 Add new routes to both router and navigation, document their module, and validate
 every state and both themes using Chrome DevTools MCP.
+
+Landing illustrations are sized WebP assets imported by Vite and emitted with
+content hashes. The desktop-only hero is a media-qualified CSS background.
+Below-the-fold images use native lazy loading and asynchronous decoding.

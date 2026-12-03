@@ -9,7 +9,7 @@
 
 @font-face {
   font-family: "Noto Sans SC";
-  src: url("/fonts/NotoSansSC-variable.ttf") format("truetype");
+  src: local("Noto Sans SC"), local("PingFang SC"), local("Microsoft YaHei"), url("/fonts/NotoSansSC-variable.ttf") format("truetype");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
