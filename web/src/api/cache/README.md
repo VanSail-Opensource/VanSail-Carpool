@@ -61,4 +61,4 @@ excluded; dashboard rendering snapshots redact their legacy subscription URL.
 
 - `policy.test.ts` verifies display-only member snapshots, explicit no-store, and excluded credentials. Activity eligibility is always revalidated before actions.
 - Funding-sheet `/balance` responses stay uncached because they can contain pending payment capabilities; Home balance is already present in the redacted dashboard snapshot.
-- Home's statically imported components are warmed with its shared route loader. Activity and Settings also join the idle code queue. No component is mounted and no modal is opened by code preloading.
+- Home, Explore, Activity and Settings load with the member router. Background warming covers Explore's optional panes and secondary destinations without mounting a component or opening a modal.

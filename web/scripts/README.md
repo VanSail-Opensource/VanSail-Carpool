@@ -76,6 +76,8 @@ and visible footer feedback without programmatically scrolling to the error.
 IP read-failure coverage checks both the disabled fieldset property and effective
 disabled states of its descendant controls.
 
+`browser-member-navigation-recovery.mjs` checks offline bottom-tab navigation, in-place secondary-route retry, and explicit document refresh through the real member shell.
+
 `browser-member-recovery.mjs` adds desktop/mobile checks for intro retry,
 agreement revision consent, delayed owner changes, community loading/errors and
 retired invite links using the real onboarding and community components.

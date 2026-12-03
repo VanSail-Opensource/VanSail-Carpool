@@ -28,6 +28,7 @@ const { locale } = useI18n()
 const uiLocale = computed(() => locale.value === 'zh-CN' ? zh_cn : en)
 const retryingRoute = shallowRef(false)
 const routeReady = computed(() => sessionStore.isAuthenticated && !retryingRoute.value && route.matched.length > 0)
+const routeFailure = computed(() => sessionStore.isAuthenticated && !retryingRoute.value && Boolean(recovery?.target.value))
 const captcha = computed(() => sessionStore.session?.captcha?.required ? sessionStore.session.captcha : undefined)
 const activeMember = computed(() => routeReady.value && !captcha.value ? sessionStore.user?.id : undefined)
 const shellRevision = shallowRef(0)
@@ -90,18 +91,22 @@ onUnmounted(() => globalThis.removeEventListener(onboardingRequiredEvent, onOnbo
         @retry="retrySession"
       />
       <CaptchaGate v-else-if="captcha" :key="sessionStore.user?.id" :challenge="captcha" @verified="sessionStore.updateSession" />
-      <RouterView v-else-if="routeReady && immersive" v-slot="{ Component, route: currentRoute }">
+      <RouterView v-else-if="routeReady && immersive && !routeFailure" v-slot="{ Component, route: currentRoute }">
         <component :is="Component" :key="`${sessionStore.user?.id ?? ''}:${currentRoute.fullPath}`" />
       </RouterView>
-      <main v-else-if="recovery?.target.value && sessionStore.isAuthenticated" class="auth-screen" role="alert">
-        <div class="auth-screen__copy"><h1>{{ $t('recovery.routeTitle') }}</h1><p>{{ $t('recovery.routeHint') }}</p></div>
-        <div class="button-row">
-          <UButton :label="$t('common.tryAgain')" @click="recovery.retry" />
-          <UButton color="neutral" variant="outline" :label="$t('nav.home')" @click="router.replace({ path: '/home', force: true }).catch(() => undefined)" />
-        </div>
-      </main>
-      <AppShell v-else :key="shellRevision" :authorized="routeReady">
-        <template #pending><MemberSessionStatus :authenticated="sessionStore.isAuthenticated" /></template>
+      <AppShell v-else :key="shellRevision" :authorized="routeReady && !immersive">
+        <template #notice>
+          <section v-if="routeFailure && recovery" class="member-route-notice" role="alert">
+            <h2>{{ $t('recovery.routeTitle') }}</h2>
+            <p>{{ $t(recovery.canReload.value ? 'recovery.routeReloadHint' : 'recovery.routeHint') }}</p>
+            <div class="button-row">
+              <UButton :loading="recovery.retrying.value" :label="$t('common.tryAgain')" @click="recovery.retry" />
+              <UButton color="neutral" variant="outline" :label="$t('nav.home')" @click="router.push('/home').catch(() => undefined)" />
+              <UButton v-if="recovery.canReload.value" color="neutral" variant="link" :label="$t('recovery.reload')" @click="recovery.reload" />
+            </div>
+          </section>
+        </template>
+        <template #pending><MemberSessionStatus v-if="!routeFailure" :authenticated="sessionStore.isAuthenticated" /></template>
         <RouterView v-slot="{ Component, route: currentRoute }">
           <component :is="Component" :key="currentRoute.meta.actionQuery ? currentRoute.path : currentRoute.fullPath" />
         </RouterView>
@@ -109,3 +114,9 @@ onUnmounted(() => globalThis.removeEventListener(onboardingRequiredEvent, onOnbo
     </AppErrorBoundary>
   </UApp>
 </template>
+
+<style scoped>
+.member-route-notice { position: sticky; top: 0; z-index: 2; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--canvas); }
+.member-route-notice h2 { margin: 0; font-size: 1rem; }
+.member-route-notice p { margin: .5rem 0 .75rem; color: var(--text-muted); }
+</style>
