@@ -99,7 +99,7 @@ func (m *Master) reconcile(ctx context.Context) error {
 func (m *Master) syncNode(ctx context.Context, peer *agentPeer, force bool) error {
 	peer.syncMu.Lock()
 	defer peer.syncMu.Unlock()
-	published, err := m.syncNodeLocked(ctx, peer, force, false)
+	published, err := m.syncNodeLocked(ctx, peer, peerSyncRequest{forceBaseline: force})
 	if err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func (m *Master) syncNode(ctx context.Context, peer *agentPeer, force bool) erro
 
 // Pending prerequisites are benign for background reconciliation, but explicit
 // callers must not proceed to native barriers before the target is published.
-func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, allowReplay bool) (published bool, err error) {
+func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, req peerSyncRequest) (published bool, err error) {
 	m.mu.RLock()
 	hello := m.live[peer.nodeID].hello
 	current := m.peers[peer.nodeID] == peer
@@ -119,7 +119,8 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	if !current || hello.UpgradePending {
 		return false, nil
 	}
-	config, err := m.cachedConfiguration(ctx, peer, force)
+	freshAuthority := req.forceBaseline || req.refreshFunding
+	config, err := m.cachedConfiguration(ctx, peer, freshAuthority)
 	if err != nil {
 		return false, syncFailure("compile", err)
 	}
@@ -134,7 +135,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	if err != nil {
 		return false, syncFailure("access", err)
 	}
-	prepared, err := m.prepareAuthorizationWire(peer, config, hello.Capabilities, force)
+	prepared, err := m.prepareAuthorizationWire(peer, config, hello.Capabilities, freshAuthority)
 	if err != nil {
 		return false, syncFailure("wire", err)
 	}
@@ -156,7 +157,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	if retry {
 		return false, nil
 	}
-	if same && !force {
+	if same && !req.forceBaseline {
 		err = syncFailure("controls", m.syncControls(ctx, peer, controls, oldControls))
 		return err == nil, err
 	}
@@ -165,7 +166,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	for i := range normalized.Users {
 		normalized.Users[i].BlockNew = controls[normalized.Users[i].ID]
 	}
-	if allowReplay && same && maps.Equal(controls, oldControls) && m.canReplayAppliedState(peer, previous, normalized.Telemetry.ReportSeconds) {
+	if req.allowReplay && same && maps.Equal(controls, oldControls) && m.canReplayAppliedState(peer, previous, normalized.Telemetry.ReportSeconds) {
 		return m.replayAppliedState(ctx, peer, normalized, previous)
 	}
 	revision, err := m.service.repo.AdvanceXNodeRevision(ctx, peer.nodeID, previous)

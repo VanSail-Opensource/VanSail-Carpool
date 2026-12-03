@@ -107,11 +107,21 @@ func (s *Service) ReconcilePAYG(ctx context.Context, job model.OutboxJob) error 
 			peer := s.master.peers[account.NodeID]
 			s.master.mu.RUnlock()
 			if peer != nil {
-				s.master.requestSync(peer)
+				s.master.requestFundingSync(peer)
 			}
 		}
 	}
 	return nil
+}
+
+// A committed balance change requires current authorization. The published
+// revision can be retained when both the wire candidate and controls match.
+func (m *Master) requestFundingSync(peer *agentPeer) {
+	peer.mu.Lock()
+	peer.refreshFunding = true
+	peer.mu.Unlock()
+	m.routingWakePending.Store(true)
+	m.wakeState()
 }
 
 func (s *Service) paygCoverage(ctx context.Context, user string) (map[string]string, error) {

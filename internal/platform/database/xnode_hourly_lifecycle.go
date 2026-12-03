@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
@@ -16,7 +17,9 @@ func (s *Store) WithHourlyOwnerLifecycle(ctx context.Context, intent xnode.Hourl
 	if intent.Purge || intent.OwnerID == "" || intent.CurrentGeneration < 0 || intent.ThroughGeneration < 0 || intent.ThroughGeneration > intent.CurrentGeneration || !intent.Resume && intent.EnrollmentID == "" {
 		return nil, false, xnode.ErrInvalid
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
+	// A preparation may lock the owner and insert an enrollment without
+	// updating the owner row. Read current benefits after acquiring that lock.
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return nil, false, err
 	}

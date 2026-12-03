@@ -185,6 +185,10 @@ func (m *Master) queueSync(peer *agentPeer, advance bool) {
 	peer.forceSync = true
 	peer.forceAdvance = peer.forceAdvance || advance
 	peer.mu.Unlock()
+	m.wakeState()
+}
+
+func (m *Master) wakeState() {
 	select {
 	case m.stateWake <- struct{}{}:
 	default:

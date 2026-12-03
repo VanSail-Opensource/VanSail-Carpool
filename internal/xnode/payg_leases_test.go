@@ -57,6 +57,40 @@ func TestEmptyPAYGCompilationDoesNotReadProducts(t *testing.T) {
 	}
 }
 
+func TestPAYGRenewalSlotsKeepTheExistingLeaseHorizon(t *testing.T) {
+	start := time.Date(2026, 11, 22, 15, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		node string
+		slot time.Duration
+	}{{"alpha", 17 * time.Second}, {"bravo", 4 * time.Second}, {"charlie", 8 * time.Second}} {
+		t.Run(tc.node, func(t *testing.T) {
+			boundary := start.Add(tc.slot)
+			// A fresh old-grid baseline may run later than the first phased
+			// grant. Its next renewal arrives before either grant expires.
+			oldUntil := start.Add(paygLeaseLifetime)
+			firstUntil := paygLeaseUntil(tc.node, start, liveSnapshot{})
+			nextUntil := paygLeaseUntil(tc.node, boundary, liveSnapshot{})
+			if !firstUntil.Before(oldUntil) || !boundary.Before(firstUntil) || !nextUntil.After(oldUntil) {
+				t.Fatalf("old baseline %v, first replacement %v, next renewal %v at %v", oldUntil, firstUntil, nextUntil, boundary)
+			}
+			for _, clockOffset := range []time.Duration{0, 7 * time.Second} {
+				for _, elapsed := range []time.Duration{-time.Nanosecond, 0, paygRenewalInterval - time.Nanosecond, paygRenewalInterval} {
+					agentTime := boundary.Add(elapsed)
+					now := agentTime.Add(-clockOffset)
+					live := liveSnapshot{receivedAt: now, report: wire.TelemetryReport{Time: agentTime}}
+					until := paygLeaseUntil(tc.node, now, live)
+					if remaining := until.Sub(agentTime); remaining <= paygLeaseLifetime-paygRenewalInterval || remaining > paygLeaseLifetime {
+						t.Fatalf("at %v with offset %v: remaining authorization %v", elapsed, clockOffset, remaining)
+					}
+					if until.Sub(boundary)%paygRenewalInterval != 0 {
+						t.Fatalf("deadline %v moved off node renewal slot %v", until, boundary)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestPAYGLeasesExpireIndependentlyAndPreserveNativeCandidate(t *testing.T) {
 	service, base, peer, master := compileCacheFixture(t)
 	now := time.Now().UTC()

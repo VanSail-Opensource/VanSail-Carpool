@@ -81,6 +81,12 @@ func (m *Master) syncPeers(ctx context.Context, peers []*agentPeer, now time.Tim
 	return ctx.Err()
 }
 
+type peerSyncRequest struct {
+	forceBaseline  bool
+	allowReplay    bool
+	refreshFunding bool
+}
+
 func (m *Master) syncPeer(ctx context.Context, peer *agentPeer, now time.Time) {
 	// A deployment/recovery already publishing this peer must not consume a
 	// fleet worker while waiting for the same serialization lock.
@@ -89,28 +95,39 @@ func (m *Master) syncPeer(ctx context.Context, peer *agentPeer, now time.Time) {
 	}
 	defer peer.syncMu.Unlock()
 	peer.mu.Lock()
-	force, advance := peer.forceSync, peer.forceAdvance
-	peer.forceSync, peer.forceAdvance = false, false
+	req := peerSyncRequest{
+		forceBaseline: peer.forceSync, allowReplay: !peer.forceAdvance,
+		refreshFunding: peer.refreshFunding,
+	}
+	peer.forceSync, peer.forceAdvance, peer.refreshFunding = false, false, false
 	peer.mu.Unlock()
 	child, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	started := time.Now()
-	if force {
+	if req.forceBaseline {
 		// Reconnect evidence must wake durable routing work, but that SQL work
 		// cannot precede a short authorization lease. The joined pass coalesces it.
 		m.routingWakePending.Store(true)
 	}
+	published := false
 	err := m.confirmFirstSync(child, peer)
 	if err == nil {
 		// Queued prerequisites keep the ordinary reconciliation cadence; only
 		// explicit Sync callers require proof that publication has happened.
-		_, err = m.syncNodeLocked(child, peer, force, !advance)
+		published, err = m.syncNodeLocked(child, peer, req)
+	}
+	if !published && req.refreshFunding {
+		// Retry strict authorization on the next pass, including after a pending
+		// prerequisite. A concurrent wake keeps its own baseline requirements.
+		peer.mu.Lock()
+		peer.refreshFunding = true
+		peer.mu.Unlock()
 	}
 	if err != nil {
-		if force {
+		if req.forceBaseline {
 			peer.mu.Lock()
 			peer.forceSync = true
-			peer.forceAdvance = peer.forceAdvance || advance
+			peer.forceAdvance = peer.forceAdvance || !req.allowReplay
 			peer.mu.Unlock()
 		}
 		if m.logger != nil {

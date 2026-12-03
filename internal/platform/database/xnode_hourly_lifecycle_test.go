@@ -12,7 +12,8 @@ import (
 
 func TestHourlyIdleFenceCannotRestopNewSameGenerationPreparation(t *testing.T) {
 	s, identity, _, p, _ := usageHistoryFixture(t)
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	if _, err := s.db.ExecContext(ctx, `UPDATE purchases SET status='cancelled' WHERE user_id=$1`, identity.UserID); err != nil {
 		t.Fatal(err)
 	}
@@ -39,6 +40,7 @@ func TestHourlyIdleFenceCannotRestopNewSameGenerationPreparation(t *testing.T) {
 		}
 		done <- e
 	}()
+	waitStoreWriteBlocked(t, ctx, s, "SELECT account_generation,account_status,role FROM users")
 	if err = tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
