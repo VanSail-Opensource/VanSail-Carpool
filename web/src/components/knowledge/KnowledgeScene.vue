@@ -7,7 +7,7 @@ import KnowledgeNetworkScene from './KnowledgeNetworkScene.vue'
 import KnowledgeSharingScene from './KnowledgeSharingScene.vue'
 import KnowledgeRulesScene from './KnowledgeRulesScene.vue'
 import KnowledgeWhyScene from './KnowledgeWhyScene.vue'
-import type { KnowledgeLesson } from './knowledgeTopics'
+import type { KnowledgeLesson } from './knowledgeLessonChapters'
 
 defineProps<{ topic: KnowledgeLesson; step: number; phase: number; chapter: number; count: number; reducedMotion: boolean; description: string }>()
 const { t } = useI18n()

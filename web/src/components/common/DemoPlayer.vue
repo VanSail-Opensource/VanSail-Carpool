@@ -36,7 +36,7 @@ function replay(): void { emit('replay'); playback.replay() }
       <div class="demo-player" :class="contentClass" :data-demo-playing="playing" :data-demo-duration="duration" :data-billing-mode="billingMode">
         <div class="demo-player__film">
           <slot :step="step" :phase="phase" :reduced-motion="reducedMotion" :playing="playing" :select-step="playback.selectStep" />
-          <div class="demo-player__story" role="status" aria-live="polite" aria-atomic="true">
+          <div v-memo="[current]" class="demo-player__story" role="status" aria-live="polite" aria-atomic="true">
             <p v-if="current" class="demo-player__caption"><UIcon :name="current.icon" aria-hidden="true" /><span>{{ current.caption ?? current.label }}</span></p>
             <ul v-if="current?.points?.length" class="demo-player__points"><li v-for="point in current.points" :key="point.label"><UIcon :name="point.icon" aria-hidden="true" /><span>{{ point.label }}</span></li></ul>
             <p v-if="current?.detail" class="demo-player__detail">{{ current.detail }}</p>

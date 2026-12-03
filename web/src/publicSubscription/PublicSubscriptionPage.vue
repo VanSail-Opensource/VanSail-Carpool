@@ -7,7 +7,8 @@ import { en, zh_cn } from '@nuxt/ui/locale'
 import { useI18n } from '@/i18n'
 import { formatBytes, formatDate } from '@/utils/format'
 import { createLatestRequest } from '@/utils/latestRequest'
-import { usePublicSubscription, type SubscriptionFormat } from './usePublicSubscription'
+import { usePublicSubscription } from './usePublicSubscription'
+import ClientFormatFields from '@/components/subscription/ClientFormatFields.vue'
 
 const { t, locale, locales, setLocale } = useI18n()
 const props = defineProps<{ token?: string }>()
@@ -15,7 +16,6 @@ const token = props.token ?? globalThis.location.pathname.split('/')[2] ?? ''
 const subscription = usePublicSubscription(token)
 const uiLocale = computed(() => locale.value === 'zh-CN' ? zh_cn : en)
 const languages = computed(() => locales.value.map(value => ({ value, label: t(value === 'en' ? 'app.english' : 'app.simplifiedChinese') })))
-const formats = computed(() => (['base64', 'native', 'xray', 'sing-box', 'clash', 'stash'] as SubscriptionFormat[]).map(value => ({ value, label: t(`publicSubscription.formats.${value}`), disabled: !subscription.metadata.value?.formats[value] })))
 const qrOpen = shallowRef(false)
 const qr = shallowRef<string | null>(null)
 const qrFailed = shallowRef(false)
@@ -48,7 +48,7 @@ onScopeDispose(() => latest.dispose())
           <UAlert v-if="!subscription.failed.value && subscription.metadata.value.ready === false" color="neutral" :title="t('subscription.firstSyncPending')" :description="t('subscription.firstSyncHint')" />
           <UAlert v-else-if="!subscription.failed.value && !subscription.metadata.value.active" color="neutral" variant="soft" :title="t('publicSubscription.noAccess')" />
           <UAlert v-else-if="!subscription.failed.value && !Object.values(subscription.metadata.value.formats).some(Boolean)" color="neutral" variant="soft" :title="t('memberNodes.noFormats')" />
-          <UFormField :label="t('publicSubscription.format')"><USelect v-model="subscription.format.value" :items="formats" :disabled="subscription.failed.value || subscription.metadata.value.ready === false || !subscription.metadata.value.active || !formats.some(item => !item.disabled)" class="w-full" /></UFormField>
+          <ClientFormatFields v-model:format="subscription.format.value" v-model:template="subscription.template.value" :enabled="subscription.metadata.value.formats" :options="subscription.options.value" :disabled="subscription.failed.value || subscription.metadata.value.ready === false || !subscription.metadata.value.active" />
           <SubscriptionFormatDiagnostics :diagnostics="subscription.metadata.value.formatDiagnostics" />
           <SubscriptionTuningDiagnostics :items="subscription.metadata.value.connectionOptions" :format="subscription.format.value" />
           <UInput :model-value="subscription.link.value" readonly :aria-label="t('publicSubscription.url')" class="w-full font-mono" />

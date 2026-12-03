@@ -57,6 +57,18 @@ it('advances within a chapter and resumes from the exact paused frame', async ()
   expect(playback.elapsed.value).toBe(500)
 })
 
+it('keeps wall-clock time while limiting reactive updates on high-refresh displays', async () => {
+  const { playback, advance } = setup()
+  for (let index = 0; index < 4; index++) await advance(8)
+  expect(playback.elapsed.value).toBe(0)
+  await advance(8)
+  expect(playback.elapsed.value).toBe(40)
+  await advance(8)
+  expect(playback.elapsed.value).toBe(40)
+  await advance(40)
+  expect(playback.elapsed.value).toBe(88)
+})
+
 it('restarts from zero on replay and disposes the owned animation frame', async () => {
   const { playback, advance, frames } = setup()
   await advance(750)

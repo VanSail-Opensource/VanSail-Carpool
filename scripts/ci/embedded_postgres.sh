@@ -43,6 +43,7 @@ sql() {
     psql -U postgres -d vansail -v ON_ERROR_STOP=1 -Atc "$1"
 }
 healthy
+bash scripts/ci/retired_cleanup.sh "$container"
 [[ $(docker inspect -f '{{.Config.User}}' "$container") == 10001:10001 ]]
 [[ $(docker inspect -f '{{.HostConfig.Memory}}' "$container") == 1073741824 ]]
 [[ $(sql "SELECT current_setting('shared_buffers')='128MB'

@@ -58,7 +58,7 @@ const rules = [
   [/^web\/src\/views\/Admin/, adminBrowserScopes],
   [/^web\/src\/(?:views\/|router\/|main\.ts|App\.vue)/, memberBrowserScopes],
   [/^web\/locales\/[^/]+\/(?:hourly|settings)\.json$/, ['hourly', 'settings']],
-  [/^web\/locales\/[^/]+\/knowledge(?:-lessons)?\.json$/, ['knowledgebase']],
+  [/^web\/locales\/[^/]+\/knowledge(?:-lessons|-prompts)?\.json$/, ['knowledgebase']],
   [/^web\/locales\/[^/]+\/(?:payg|commerce|squad-profile)\.json$/, ['checkout', 'purchase', 'hourly', 'demonstrations']],
   [/^web\/locales\/[^/]+\/diy(?:-fields)?\.json$/, ['member', 'demonstrations']],
   [/^web\/locales\/[^/]+\/(?:subscription|member(?:-nodes)?|community)\.json$/, ['member']],

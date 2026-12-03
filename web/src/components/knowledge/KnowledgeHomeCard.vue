@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from '@/i18n'
 import { preloadMemberView } from '@/router/memberViews'
-import { preloadKnowledgePlayer } from './knowledgePlayers'
 
 const { t } = useI18n()
 const icons = ['i-ph-wallet-bold', 'i-ph-link-bold', 'i-ph-plugs-connected-bold']
 function warm(): void {
   void preloadMemberView('/knowledgebase')
-  void preloadKnowledgePlayer('subscription')
 }
 </script>
 
 <template>
   <section class="knowledge-home" aria-labelledby="knowledge-home-title">
-    <div class="knowledge-home__copy"><p class="knowledge-home__eyebrow"><UIcon name="i-ph-play-circle-fill" aria-hidden="true" />{{ t('knowledge.homeEyebrow') }}</p><h2 id="knowledge-home-title">{{ t('knowledge.homeTitle') }}</h2><p>{{ t('knowledge.homeNote') }}</p><UButton to="/knowledgebase" icon="i-ph-play-fill" color="primary" variant="soft" :label="t('knowledge.start')" data-haptic="navigate" @pointerenter="warm" @focus="warm" /></div>
+    <div class="knowledge-home__copy"><p class="knowledge-home__eyebrow"><UIcon name="i-ph-play-circle-fill" aria-hidden="true" />{{ t('knowledge.homeEyebrow') }}</p><h2 id="knowledge-home-title">{{ t('knowledge.homeTitle') }}</h2><p>{{ t('knowledge.homeNote') }}</p><UButton to="/knowledgebase" icon="i-ph-book-open-text-bold" color="primary" variant="soft" :label="t('knowledge.start')" data-haptic="navigate" @pointerenter="warm" @focus="warm" /></div>
     <div class="knowledge-home__visual" aria-hidden="true"><span v-for="(icon, index) in icons" :key="icon" :style="{ '--order': index }"><UIcon :name="icon" /></span><i /></div>
   </section>
 </template>

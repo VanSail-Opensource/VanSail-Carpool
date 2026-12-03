@@ -169,6 +169,32 @@ describe('public bearer subscription recovery', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('pins the chosen template per client and drops withdrawn options', async () => {
+    const available = metadata({
+      formats: { clash: true, 'sing-box': true },
+      templateOptions: { clash: [{ id: 'mobile', name: 'Mobile' }], 'sing-box': [{ id: 'desktop', name: 'Desktop' }] },
+    })
+    readMetadata.mockResolvedValueOnce(available).mockResolvedValueOnce({ ...available, templateOptions: {} })
+    const { state } = harness()
+    try {
+      await flushPromises()
+      state.format.value = 'clash'
+      state.template.value = 'mobile'
+      expect(new URL(state.link.value).searchParams.get('template')).toBe('mobile')
+      state.format.value = 'sing-box'
+      expect(new URL(state.link.value).searchParams.has('template')).toBe(false)
+      state.template.value = 'desktop'
+      expect(new URL(state.importLink.value).searchParams.get('url')).toBe(state.link.value)
+      state.format.value = 'clash'
+      expect(state.template.value).toBe('mobile')
+      await state.load()
+      expect(new URL(state.link.value).searchParams.has('template')).toBe(false)
+    } finally {
+      localStorage.removeItem('carpool.template.clash')
+      localStorage.removeItem('carpool.template.sing-box')
+    }
+  })
+
   it('discards copy feedback when the selected link changes and later changes back', async () => {
     readMetadata.mockResolvedValue(metadata())
     let finish!: (value: boolean) => void

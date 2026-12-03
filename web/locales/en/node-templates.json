@@ -1,5 +1,7 @@
 {
   "nodeTemplates": {
+    "memberSelectable": "Show in client template picker",
+    "memberSelectableHint": "Anyone with an active subscription can choose this template.",
     "action": "Response action",
     "browserPage": "Browser page",
     "emptyHTTP": "Empty HTTP response",

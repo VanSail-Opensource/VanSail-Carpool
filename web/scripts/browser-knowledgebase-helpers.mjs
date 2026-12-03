@@ -79,8 +79,17 @@ export async function inspectTransport(page, step, fraction) {
   assert.ok(Math.abs(view.rangeDelta) <= 3, `slider range does not match the selected chapter: ${JSON.stringify(view)}`)
 }
 
+export async function showPrompt(page, id) {
+  const topic = card(page, id)
+  const toggle = topic.locator('.knowledge-card__toggle')
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
+  await topic.locator('.knowledge-prompt__text').waitFor()
+  return topic
+}
+
 export async function open(page, id) {
-  const trigger = card(page, id).getByRole('button')
+  const topic = await showPrompt(page, id)
+  const trigger = topic.locator('.knowledge-card__watch')
   await trigger.click()
   await player(page).waitFor()
   await visual(page).waitFor()

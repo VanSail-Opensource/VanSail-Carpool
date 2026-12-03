@@ -20,7 +20,7 @@ and coupon components below remain in those supported flows.
 - `BillingDemo.vue` opens from the current mode's icon-led demonstration button.
   It composes `TrafficBillingScene.vue` or `HourlyBillingScene.vue` as a persistent
   mock interface with animated, semantic two-dimensional usage graphs, driven by the
-  player's continuous animation-frame clock. Nine traffic and ten hourly chapters each last 3.2 seconds. The pure
+  player's visibility-aware clock. Animated scene updates are capped at 30 per second even on high-refresh screens; captions and chapter controls update when their content changes. Nine traffic and ten hourly chapters each last 3.2 seconds. The pure
   synthetic presentation functions in `billingDemo.ts` interpolate usage while
   keeping wallet debits discrete at their purchase boundaries. The shared
   `useIllustrationPlayback` owns seek, pause/resume, replay, chapter selection,

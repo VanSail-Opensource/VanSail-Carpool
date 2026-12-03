@@ -1,64 +1,53 @@
 {
   "knowledge": {
-    "title": "使用教程与知识库",
+    "title": "AI 教程提示词",
     "navTitle": "使用教程",
-    "subtitle": "看懂，动手，让 TX 更合你心意。",
-    "watch": "播放教程",
+    "subtitle": "用提示词逐步完成连接、计费和路由设置。",
+    "watch": "观看演示",
     "loadingGuide": "正在加载《{title}》…",
     "loadFailed": "此指南暂时无法加载。请重试；若仍无法打开，可重新加载页面。",
     "start": "打开新手教程",
-    "homeTitle": "新手教程，从这里开始",
-    "homeNote": "初次使用 TX？先看连接教程，再了解计费、路由和更多玩法。",
+    "homeTitle": "开始使用 VanSail Carpool",
+    "homeNote": "初次使用 TX？复制提示词，让 AI 带你完成设置，也可以观看计费演示。",
     "homeEyebrow": "初次使用 TX · 教程入口",
     "sources": "参考资料",
-    "duration": "{seconds}秒",
-    "topicCount": "{count} 个快速教程",
     "more": "全部教程",
     "topics": {
       "subscription": {
         "title": "开启第一次连接",
-        "subtitle": "从首次充值，到首次连接",
-        "points": {"first": "充值并选择计费方式", "second": "下载客户端，导入订阅", "third": "选择节点，开始连接"}
+        "subtitle": "从首次充值，到首次连接"
       },
       "networks": {
         "title": "三种网络，各有所长",
-        "subtitle": "中国优化、国际网络与宽带",
-        "points": {"first": "中国方向优质入口", "second": "跨地区互联", "third": "选择当地运营商出口"}
+        "subtitle": "中国优化、国际网络与宽带"
       },
       "payment": {
         "title": "稳定币，正确到账",
-        "subtitle": "币种、手续费与精确金额",
-        "points": {"first": "币种与网络一致", "second": "核对实际到账金额", "third": "计入被扣手续费"}
+        "subtitle": "币种、手续费与精确金额"
       },
       "sharing": {
         "title": "有边界的宽带共享",
-        "subtitle": "了解人数与使用规范如何发挥作用",
-        "points": {"first": "共享 IP 很常见", "second": "节点独立公网 IP", "third": "限定人数，规范使用"}
+        "subtitle": "了解人数与使用规范如何发挥作用"
       },
       "rules": {
         "title": "共同维护好线路",
-        "subtitle": "欢迎日常使用，拒绝资源滥用。",
-        "points": {"first": "浏览、影音、办公、创作", "second": "禁止爬虫、BT 与转借", "third": "协议识别与连接数限制"}
+        "subtitle": "欢迎日常使用，拒绝资源滥用。"
       },
       "why": {
         "title": "为什么选择 TX？",
-        "subtitle": "灵活使用，服务背后有人负责。",
-        "points": {"first": "按小时或流量付费", "second": "自主研发与持续维护", "third": "重视隐私，直接支持"}
+        "subtitle": "灵活使用，服务背后有人负责。"
       },
       "hourly": {
         "title": "按小时付费",
-        "subtitle": "直观看懂小时计费",
-        "points": {"first": "选择车队", "second": "了解费用如何产生", "third": "自主控制使用"}
+        "subtitle": "直观看懂小时计费"
       },
       "traffic": {
         "title": "按流量付费",
-        "subtitle": "跟随数据，看懂流量计费",
-        "points": {"first": "选择出口", "second": "了解流量如何计算", "third": "看懂流量额度"}
+        "subtitle": "跟随数据，看懂流量计费"
       },
       "routing": {
         "title": "构建自己的路由",
-        "subtitle": "动态演示入口、规则与出口",
-        "points": {"first": "选择入口", "second": "匹配路由规则", "third": "选择合适出口"}
+        "subtitle": "动态演示入口、规则与出口"
       }
     },
     "labels": {
@@ -161,7 +150,6 @@
       "clientDownload": "下载客户端",
       "nodeSelected": "已选择节点",
       "privateLink": "你的私密链接",
-      "startHere": "从这里开始",
       "exchangeFee": "提现手续费",
       "save": "保存",
       "saved": "已保存",

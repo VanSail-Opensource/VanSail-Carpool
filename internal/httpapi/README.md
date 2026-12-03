@@ -437,3 +437,5 @@ edge, so inspect it at the origin when verifying deployment.
 The release build precompresses JS and CSS over 1 KiB. The static handler
 negotiates gzip with `Vary: Accept-Encoding` and serves the original bytes to
 clients that decline gzip.
+`static_cache.go` applies cache lifetimes after the file server resolves the
+response status. `static_encoding.go` selects precompressed representations.

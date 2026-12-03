@@ -72,7 +72,7 @@ for selectable nodes, keyboard activation and exact route-instance highlighting.
 through durable member receipts; failed loads cannot save defaults. Graph predicate
 analysis and traces come from the same backend matcher as native compilation.
 
-`SubscriptionFormats.vue` retains availability diagnostics alongside the automatic subscription link. Empty diagnostics leave no card or reserved desktop column; loading and recoverable errors retain their visible feedback.
+`SubscriptionFormats.vue` retains availability diagnostics alongside the automatic subscription link. Active members can select a client format and copy its configuration. Loading and recoverable errors retain their visible feedback.
 
 
 If preview is unavailable, the tree keeps individual configured edges and template
@@ -84,9 +84,10 @@ receipt polling with the owner result endpoint. Retry after a status-read error
 only refreshes the result; uncertain/partial operations never auto-repeat traffic.
 Draft changes and untraced/inactive routes cannot start a test.
 
-`SubscriptionFormats.vue` now retains availability/incomplete/error diagnostics
-only. Mini App subscription actions use the existing automatic link; public-page
-format selection and explicit-format URLs remain available.
+The automatic link continues to negotiate the client format. `MemberClientLink.vue`
+and the public page share the format and published-template controls in
+`ClientFormatFields.vue`. Each client retains its last selected public template ID
+on this device. Downloads pin that choice in the link; account defaults omit it.
 
 `SubscriptionTuningDiagnostics.vue` shows omitted client options in Mini App availability and the public page. Custom routing is composed by DIY Center; `useMemberRouting.ts` accepts an external draft/save owner while preserving the existing routing API.
 Compatibility omissions are grouped by their actual output client/format, each
@@ -118,3 +119,6 @@ Host-name writes capture the host ID and submitted draft. Replacing the row or
 disposing it invalidates previous name/copy feedback and closes obsolete dialogs.
 `HostLinkRow.test.ts` covers a late success or failure while a replacement host's
 draft is open. Busy name edits cannot be dismissed or resubmitted.
+
+`useClientTemplate.ts` remembers the selected published template for each
+client format on the current device.

@@ -1,5 +1,7 @@
 {
   "nodeTemplates": {
+    "memberSelectable": "在客户端模板选单中显示",
+    "memberSelectableHint": "拥有有效订阅的用户可以选择此模板。",
     "action": "响应动作",
     "browserPage": "浏览器页面",
     "emptyHTTP": "空 HTTP 响应",

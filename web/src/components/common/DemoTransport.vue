@@ -3,7 +3,7 @@ import { useI18n } from '@/i18n'
 
 defineProps<{ chapters: readonly { icon: string; label: string }[]; step: number; progress: number; elapsed: number; duration: number; playing: boolean; reducedMotion: boolean }>()
 const emit = defineEmits<{ select: [step: number]; seek: [progress: number]; toggle: []; replay: [] }>()
-const { t } = useI18n()
+const { locale, t } = useI18n()
 function clock(milliseconds: number): string {
   const seconds = Math.floor(milliseconds / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -19,7 +19,7 @@ function seek(value: number | undefined) { if (value !== undefined) emit('seek',
       <span class="demo-transport__clock" aria-hidden="true">{{ clock(elapsed) }}<span> / {{ clock(duration) }}</span></span>
       <UButton square color="neutral" variant="ghost" icon="i-ph-arrow-counter-clockwise-bold" :aria-label="t('payg.demo.replay')" :title="t('payg.demo.replay')" @click="emit('replay')" />
     </div>
-    <nav class="demo-transport__chapters" :aria-label="t('payg.demo.steps')">
+    <nav v-memo="[chapters, step, locale]" class="demo-transport__chapters" :aria-label="t('payg.demo.steps')">
       <UButton v-for="(chapter, index) in chapters" :key="chapter.label" square color="neutral" variant="ghost" :icon="chapter.icon" :aria-label="chapter.label" :title="chapter.label" :aria-current="index === step ? 'step' : undefined" :class="{ 'is-current': index === step, 'is-complete': index < step }" :data-demo-step="index" @click="emit('select', index)" />
     </nav>
   </div>

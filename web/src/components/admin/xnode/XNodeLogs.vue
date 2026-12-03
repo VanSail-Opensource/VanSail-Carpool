@@ -20,10 +20,11 @@ function scroll() { const element = viewport.value; if (element) following.value
       <div class="grid gap-3 min-w-0">
         <div class="flex items-center justify-between gap-3 flex-wrap">
           <UBadge v-if="state.snapshot.value" :color="state.snapshot.value.stale ? 'warning' : 'success'" variant="subtle">{{ t(state.snapshot.value.stale ? 'xnode.stale' : 'xnode.online') }}</UBadge>
-          <div class="flex items-center gap-2"><USwitch v-model="state.paused.value" :label="t('xnode.pauseLogs')" /><UButton variant="ghost" color="neutral" icon="i-ph-arrow-clockwise" :aria-label="t('common.refresh')" :loading="state.loading.value" @click="state.refresh" /></div>
+          <div class="flex flex-wrap items-center gap-2"><UButton color="neutral" variant="outline" icon="i-ph-download-simple" :label="t('xnode.downloadLogs')" :loading="state.downloading.value" @click="state.download" /><USwitch v-model="state.paused.value" :label="t('xnode.pauseLogs')" /><UButton variant="ghost" color="neutral" icon="i-ph-arrow-clockwise" :aria-label="t('common.refresh')" :loading="state.loading.value" @click="state.refresh" /></div>
         </div>
         <LoadingPlaceholder v-if="state.loading.value && !state.snapshot.value" :rows="5" />
         <UAlert v-if="state.error.value" color="warning" :title="state.error.value" />
+        <UAlert v-if="state.downloadError.value" color="warning" :title="state.downloadError.value" />
         <p v-if="state.snapshot.value?.dropped !== '0' && state.snapshot.value" class="text-xs text-muted">{{ t('xnode.droppedLogs', { count: state.snapshot.value.dropped }) }}</p>
         <pre v-if="state.text.value" ref="viewport" class="node-logs" tabindex="0" :aria-label="t('xnode.logs')" @scroll.passive="scroll">{{ state.text.value }}</pre>
         <p v-else-if="!state.loading.value && !state.error.value" class="text-muted">{{ t('xnode.noLogs') }}</p>

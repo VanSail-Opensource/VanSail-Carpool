@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from '@/i18n'
 import DemoPlayer from '@/components/common/DemoPlayer.vue'
 import KnowledgeScene from './KnowledgeScene.vue'
-import { lessonChapters, lessonIntervals, type KnowledgeLesson } from './knowledgeTopics'
+import { lessonChapters, lessonIntervals, type KnowledgeLesson } from './knowledgeLessonChapters'
 import { knowledgeSources } from './knowledgeSources'
 
 const open = defineModel<boolean>('open', { required: true })

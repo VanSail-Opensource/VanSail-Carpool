@@ -71,7 +71,7 @@ export async function knowledgebaseRenderingScenarios(scenario, size) {
     await page.route('**/src/components/knowledge/KnowledgePlayer.vue*', async route => { await gate; await route.continue() })
     try {
       const requested = page.waitForRequest(request => request.url().includes('/src/components/knowledge/KnowledgePlayer.vue'))
-      const pending = card(page, 'subscription').getByRole('button')
+      const pending = card(page, 'subscription').locator('.knowledge-card__watch')
       await pending.click()
       await requested
       assert.equal(await pending.getAttribute('aria-busy'), 'true', 'delayed guide did not announce loading')

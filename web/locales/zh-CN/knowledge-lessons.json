@@ -83,7 +83,7 @@
         "quality": {"caption": "服务背后，有人负责", "detail": "我们维护服务，并排查收到的质量问题。", "points": {"first": "持续维护", "second": "问题排查", "third": "提供支持"}},
         "diagnose": {"caption": "让问题更容易定位", "detail": "反馈时附上节点、时间、客户端及受影响服务。", "points": {"first": "节点与时间", "second": "客户端", "third": "受影响服务"}},
         "recover": {"caption": "遇到问题，直接求助", "detail": "网络可能故障，目标服务也可能限制访问；我们会协助排查。", "points": {"first": "网络问题", "second": "平台限制", "third": "支持排查"}},
-        "privacy": {"caption": "连接观察为临时数据", "detail": "实时连接观察不会作为浏览历史留存。", "points": {"first": "连接观察", "second": "临时处理", "third": "不留存浏览历史"}},
+        "privacy": {"caption": "面板会保留哪些数据", "detail": "实时连接观察是临时数据。管理员可在面板收到 X-Node 日志后的 144 小时内下载日志。", "points": {"first": "实时连接", "second": "节点日志", "third": "144 小时下载期"}},
         "records": {"caption": "账务记录，边界清晰", "detail": "必要的账号、付款及流量计费记录仍会保留。", "points": {"first": "账号记录", "second": "付款记录", "third": "流量计费"}},
         "support": {"caption": "一条私信，开始获得帮助", "detail": "设置、付款或访问有问题，直接私信机器人。", "points": {"first": "设置与访问", "second": "付款问题", "third": "私信机器人"}}
       }
