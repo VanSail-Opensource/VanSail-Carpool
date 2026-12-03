@@ -73,17 +73,7 @@
     "refundHint": "所选退款金额将退回 TXB 余额，此套餐权益将被取消。",
     "issueRefund": "发起退款",
     "records": "历史与操作",
-    "recordsHint": "支付、退款、Emby 账号和开放的上游操作。",
-    "emby": "Emby 账号",
-    "embyFacts": "{libraries} 个禁用媒体库 / 更新于 {date}",
-    "embyStatus": {
-      "queued": "排队中",
-      "provisioning": "配置中",
-      "active": "活跃",
-      "failed": "失败",
-      "pending_review": "等待审核"
-    },
-    "noEmby": "没有 Emby 账号",
+    "recordsHint": "支付、退款和待处理的上游操作。",
     "payments": "支付",
     "paymentStatus": {
       "creating": "创建中",

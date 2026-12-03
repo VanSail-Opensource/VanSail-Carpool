@@ -4,7 +4,7 @@
 
 You are working on **VanSail Carpool**, a premium-dark Telegram Mini App and an
 independent browser admin console backed by a Go server. The **X-Node** control
-plane is authoritative for proxy state; **Emby** integration is queued. Imported
+plane is authoritative for proxy state. Imported
 accounting is immutable historical evidence.
 
 This file is the repository contract for every coding agent, including
@@ -21,7 +21,7 @@ Related documentation:
 - [Module index](docs/modules/README.md) — boundaries, invariants, and test
   expectations.
 - [OpenAPI contract](api/openapi.yaml) — the machine-readable HTTP contract.
-- [`reference/`](reference/) — authoritative X-Node and Emby documentation.
+- [`reference/`](reference/) — authoritative X-Node documentation.
 
 ---
 
@@ -238,7 +238,7 @@ first. Use AutoAnimate when it meaningfully simplifies list/layout transitions.
 
 #### Member education
 
-All Knowledgebase, Explore billing, and DIY routing guides share
+The Explore billing and DIY routing guides share
 `web/src/components/common/DemoPlayer.vue`. Reuse its single visibility-aware
 clock, transport, focus restoration, native Back ownership, and reduced-motion
 chapters; do not add independent timers or autoplay loops. Scenes take `step`,
@@ -252,8 +252,9 @@ into short, single-purpose beats; keep captions, icon points and essential detai
 brief and visible inside the film without a separate disclosure. Reduced motion
 must show complete, meaningful static chapter poses. Demonstrations must never make real requests or mutate
 account state. Keep lesson sources and provider claims reviewable; never promise
-that IP reputation or third-party acceptance is guaranteed. See
-`web/src/components/knowledge/README.md` to add a lesson.
+that IP reputation or third-party acceptance is guaranteed. AI assisted control
+shows a single localized starter prompt. Additional assistant guides are served
+as Markdown through the authenticated documentation API.
 
 ---
 
@@ -290,13 +291,8 @@ not unnecessarily mirror external service datasets locally.
 
 ## 8. Upstream integrations
 
-The primary upstream projects are:
-
-- **X-Node** — authenticated master WebSocket and pinned public
-  protocol/native configuration packages.
-- **Emby**.
-
-Their API documentation is under [`reference/`](reference/). Treat it as
+**X-Node** provides the authenticated master WebSocket and pinned public
+protocol and native configuration packages. Its API documentation is under [`reference/`](reference/). Treat it as
 authoritative.
 
 ### 8.1 API compliance
@@ -312,7 +308,7 @@ locally.
 
 All outbound backend calls to upstream/external services must pass through the
 project's request/job queue before execution. Backend code must not directly
-invoke Emby or other queued upstream integrations from arbitrary handlers or
+invoke queued upstream integrations from arbitrary handlers or
 business modules.
 
 ```text

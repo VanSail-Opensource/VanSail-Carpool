@@ -13,7 +13,6 @@ const router = createRouter({
     { path: '/payment-result', name: 'payment-result', component: () => import('@/views/PaymentResultView.vue'), meta: { public: true, payment: true } },
     { path: '/admin', redirect: '/admin/overview' },
     { path: '/admin/overview', name: 'admin-overview', component: () => import('./OperationsOverview.vue'), meta: { console: true, adminSection: 'overview' } },
-    { path: '/admin/emby', redirect: '/admin/users' },
     { path: '/admin/entitlements', redirect: '/admin/users' },
     { path: '/admin/pm', redirect: '/admin/users' },
     { path: '/admin/pricing', component: () => import('@/views/AdminPricingView.vue'), meta: { console: true, adminSection: 'pricing', pricingMode: 'overview' } },

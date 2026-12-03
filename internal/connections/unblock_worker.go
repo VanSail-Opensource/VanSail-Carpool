@@ -13,11 +13,11 @@ import (
 type UnblockWorker struct {
 	repository BlockWorkerRepository
 	remote     BlockRemote
-	secrets    SecretBox
+	secrets    TargetOpener
 	now        func() time.Time
 }
 
-func NewUnblockWorker(repository BlockWorkerRepository, remote BlockRemote, secrets SecretBox) *UnblockWorker {
+func NewUnblockWorker(repository BlockWorkerRepository, remote BlockRemote, secrets TargetOpener) *UnblockWorker {
 	return &UnblockWorker{repository: repository, remote: remote, secrets: secrets, now: time.Now}
 }
 

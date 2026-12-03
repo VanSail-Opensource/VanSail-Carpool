@@ -24,7 +24,7 @@ describe('ComingSoonLinks navigation', () => {
     const wrapper = mount(ComingSoonLinks, { props: { hasValidCombo: true }, global: { plugins: [pinia, router] } })
     const launchURL = window.location.href
     const actions = wrapper.findAll('.home-around__link')
-    const destinations = ['/knowledgebase', '/affiliates', '/community', '/emby']
+    const destinations = ['/ai-assisted-control', '/affiliates', '/community']
 
     expect(actions).toHaveLength(destinations.length)
     for (const [index, destination] of destinations.entries()) {
@@ -38,7 +38,7 @@ describe('ComingSoonLinks navigation', () => {
     wrapper.unmount()
   })
 
-  it('keeps the Tutorials entrance without granting paid community tools', () => {
+  it('keeps AI assisted control available without granting paid community tools', () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
@@ -47,7 +47,7 @@ describe('ComingSoonLinks navigation', () => {
 
     expect(wrapper.find('.home-around').exists()).toBe(true)
     expect(wrapper.findAll('.home-around__link')).toHaveLength(1)
-    expect(wrapper.text()).toContain('Tutorials')
+    expect(wrapper.text()).toContain('AI assisted control')
     wrapper.unmount()
   })
 })

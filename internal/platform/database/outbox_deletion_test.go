@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/providerops"
 )
 
@@ -84,44 +83,6 @@ func TestDeleteOutboxKeepsFinancialAndCleanupLanesButAllowsSettledArtifacts(t *t
 		}
 		if err := store.DeleteOutboxJob(ctx, id, owner.ID); err != nil {
 			t.Fatal("legacy completed artifact cannot be removed", kind, err)
-		}
-	}
-}
-
-func TestLegacyEmbyRetrySurvivesManualAndAutomaticJobCleanup(t *testing.T) {
-	t.Parallel()
-	ctx, store := context.Background(), newTestStore(t)
-	now, old := time.Now().UTC(), time.Now().UTC().Add(-10*24*time.Hour)
-	owner := createTestAdmin(t, store, 497711)
-	if _, err := store.AdjustBalance(ctx, owner.ID, 1000, "legacy-recovery-seed", "seed", old); err != nil {
-		t.Fatal(err)
-	}
-	account, _, err := store.QueueEmbySetup(ctx, emby.QueueSetupInput{ID: "legacy-recovery", UserID: owner.ID,
-		BaseUsername: "497711", SetupPriceTXBMinor: 275, PasswordCiphertext: "encrypted-password", PasswordContext: "account-context"}, old)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.DB().ExecContext(ctx, `UPDATE emby_accounts SET create_attempted=1,status='pending_review' WHERE id=$1`, account.ID); err != nil {
-		t.Fatal(err)
-	}
-	var jobID string
-	if err := store.DB().QueryRowContext(ctx, `UPDATE outbox_jobs SET status='failed',attempts=10,updated_at=$1 WHERE kind='emby_provision_account' RETURNING id`, stamp(old)).Scan(&jobID); err != nil {
-		t.Fatal(err)
-	}
-	for range 2 {
-		if err := store.DeleteOutboxJob(ctx, jobID, owner.ID); !errors.Is(err, ErrConflict) {
-			t.Fatal("legacy charged setup lost its explicit retry", err)
-		}
-		if _, err := store.CompactAndPrune(ctx, now.Add(-7*24*time.Hour), now.Add(-24*time.Hour), now); err != nil {
-			t.Fatal(err)
-		}
-		var retained int
-		if err := store.DB().QueryRowContext(ctx, `SELECT count(*) FROM outbox_jobs WHERE id=$1`, jobID).Scan(&retained); err != nil || retained != 1 {
-			t.Fatal("maintenance erased uncertain setup job", retained, err)
-		}
-		balance, err := store.Balance(ctx, owner.ID)
-		if err != nil || balance.Minor != "725" {
-			t.Fatal("cleanup changed an uncertain setup charge", balance, err)
 		}
 	}
 }

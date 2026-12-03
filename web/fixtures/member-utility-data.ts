@@ -1,4 +1,4 @@
-import type { AffiliateOverview, AffiliateReferralPage, EmbyOverview } from '@/api/features'
+import type { AffiliateOverview, AffiliateReferralPage } from '@/api/features'
 import type { Money, Session } from '@/api/types'
 import type { UserPreferences } from '@/api/preferences'
 
@@ -7,16 +7,6 @@ export const utilityMoney = (minor: string): Money => ({ currency: 'TXB', minor,
 export function memberUtilityData(params: URLSearchParams) {
   const empty = params.has('empty')
   const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
-  const emby: EmbyOverview = {
-    configured: !params.has('unconfigured'), setupPrice: utilityMoney('1800'),
-    ratings: [{ name: 'PG', value: 7 }, { name: 'PG-13', value: 13 }, { name: 'R', value: 17 }],
-    libraries: empty ? [] : [
-      { id: 'cinema', name: 'Cinema · World Collection' },
-      { id: 'documentary', name: 'Documentaries · Science and Nature' },
-      { id: 'archive', name: 'InternationalCinemaArchive2026RestoredExtendedEditions' },
-    ],
-    account: empty ? null : { id: 'constructed-emby', username: 'sail_traveler', status: 'active', maxParentalRating: 13, disabledLibraryIds: ['archive'], retryable: false, updatedAt: at(0) },
-  }
   const affiliates: AffiliateOverview = {
     ...(empty ? {} : { inviteLink: 'https://t.me/constructed_carpool_bot?start=invite_preview_only' }),
     totalCommission: utilityMoney(empty ? '0' : '123450'), registeredCount: empty ? 0 : 12,
@@ -44,5 +34,5 @@ export function memberUtilityData(params: URLSearchParams) {
     includeNodePrices: true, showReferralUsername: true,
     notifications: { combos: true, traffic: true, money: true, activity: true, account: true },
   }
-  return { emby, affiliates, referrals, session, preferences }
+  return { affiliates, referrals, session, preferences }
 }

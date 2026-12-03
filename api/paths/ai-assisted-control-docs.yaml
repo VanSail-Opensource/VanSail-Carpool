@@ -1,0 +1,36 @@
+index:
+  get:
+    tags: [AI assisted control]
+    operationId: listAIAssistedControlDocuments
+    summary: Discover the member and API guides packaged in this release
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200':
+        description: Ordered document index.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items: { type: array, items: { $ref: '../openapi.yaml#/components/schemas/AIAssistedControlDocInfo' } }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+document:
+  get:
+    tags: [AI assisted control]
+    operationId: getAIAssistedControlDocument
+    summary: Read a guide by its index slug
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - { name: slug, in: path, required: true, schema: { type: string } }
+    responses:
+      '200':
+        description: Complete guide as Markdown.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AIAssistedControlDoc' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }

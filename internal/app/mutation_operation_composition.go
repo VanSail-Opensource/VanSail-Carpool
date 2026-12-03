@@ -5,12 +5,11 @@ import (
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/admin"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/catalog"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/providerops"
 )
 
 func registerMutationOperationHandlers(dispatcher *providerops.Dispatcher, catalogService *catalog.Service,
-	embyOperations *emby.OperationService, adminService *admin.Service) error {
+	adminService *admin.Service) error {
 	adminWorker, err := admin.NewMutationWorker(adminService)
 	if err != nil {
 		return err
@@ -20,10 +19,6 @@ func registerMutationOperationHandlers(dispatcher *providerops.Dispatcher, catal
 		handler providerops.Handler
 	}{
 		{providerops.KindSubscriptionRevoke, catalogService},
-		{providerops.KindEmbySetup, embyOperations},
-		{providerops.KindEmbyPreferences, embyOperations},
-		{providerops.KindEmbyPassword, embyOperations},
-		{providerops.KindEmbyProvisionRetry, embyOperations},
 		{providerops.KindOutboxRetry, adminWorker},
 		{providerops.KindPaymentRefund, adminWorker},
 	}

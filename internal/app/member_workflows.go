@@ -5,7 +5,6 @@ import (
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/admin"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/connections"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 	platformoutbox "github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/outbox"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
@@ -24,10 +23,9 @@ func newMemberWorkflows(store *database.Store, proxy proxyProvider, vault *secre
 	if err != nil {
 		return memberWorkflowServices{}, nil, nil, nil, err
 	}
-	secrets := emby.NewSecretBox(vault)
 	services := memberWorkflowServices{
 		connections: connections.NewService(store, proxy, signer),
-		drops:       connections.NewDropService(store, secrets),
+		drops:       connections.NewDropService(store, vault),
 		purchases:   purchaseops.NewService(store, proxy),
 	}
 	dispatcher := providerops.NewDispatcher(store)
@@ -37,10 +35,10 @@ func newMemberWorkflows(store *database.Store, proxy proxyProvider, vault *secre
 			return memberWorkflowServices{}, nil, nil, nil, fmt.Errorf("register %s: %w", kind, err)
 		}
 	}
-	if err := dispatcher.Register(connections.UnblockOperationKind, connections.NewUnblockWorker(store, proxy, secrets)); err != nil {
+	if err := dispatcher.Register(connections.UnblockOperationKind, connections.NewUnblockWorker(store, proxy, vault)); err != nil {
 		return memberWorkflowServices{}, nil, nil, nil, fmt.Errorf("register connection unblock: %w", err)
 	}
-	return services, connections.NewWorker(store, proxy), connections.NewExpiryWorker(store, proxy, secrets), dispatcher, nil
+	return services, connections.NewWorker(store, proxy), connections.NewExpiryWorker(store, proxy, vault), dispatcher, nil
 }
 
 func registerAdminOperationHandlers(dispatcher *providerops.Dispatcher, store *database.Store, proxy proxyProvider) error {

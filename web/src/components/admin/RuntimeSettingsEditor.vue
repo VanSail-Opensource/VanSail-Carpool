@@ -18,9 +18,9 @@ const grouped = computed(() => {
   }
   return groups
 })
-const categories = computed(() => [...new Set([...grouped.value.keys(), 'emby'])].map(value => ({ value, label: categoryLabel(value) })))
+const categories = computed(() => [...grouped.value.keys()].map(value => ({ value, label: categoryLabel(value) })))
 const category = computed({
-  get: () => categories.value.some(item => item.value === selected.value) ? selected.value : categories.value[0]?.value ?? 'emby',
+  get: () => categories.value.some(item => item.value === selected.value) ? selected.value : categories.value[0]?.value ?? '',
   set: (value: string) => { selected.value = value },
 })
 const matches = (value: string) => value.toLowerCase().includes(term.value)
@@ -30,10 +30,6 @@ const visibleGroups = computed(() => Array.from(grouped.value, ([group, fields])
     : group === category.value ? fields : []
   return [group, visible] as const
 }).filter(([, fields]) => fields.length))
-const showConnection = computed(() => term.value
-  ? ['emby.base_url', 'emby.api_token', t('adminEmbyConnection.title'), t('adminSettings.settingLabels.emby_base_url'), t('adminSettings.settingLabels.emby_api_token')].some(matches)
-  : category.value === 'emby')
-
 function settingLabel(setting: AdminSetting): string {
   const key = `adminSettings.settingLabels.${setting.key.replace(/\./g, '_')}`
   const translated = t(key)
@@ -66,7 +62,7 @@ function isBoolean(setting: AdminSetting): boolean {
   <div class="runtime-editor">
     <UInput v-model="search" class="runtime-editor__search" type="search" icon="i-ph-magnifying-glass" :aria-label="t('adminSettings.findField')" :placeholder="t('adminSettings.findField')" @keydown.esc="search = ''" />
     <div class="settings-layout" :class="{ 'settings-layout--search': term }">
-      <nav v-if="!term" class="settings-categories" :aria-label="t('adminWorkspace.configuration')">
+      <nav v-if="!term && categories.length" class="settings-categories" :aria-label="t('adminWorkspace.configuration')">
         <h3>{{ t('adminWorkspace.configuration') }}</h3>
         <div class="settings-categories__list">
           <UButton v-for="item in categories" :key="item.value" color="neutral" variant="ghost" :aria-pressed="category === item.value" :label="item.label" @click="category = item.value" />
@@ -74,8 +70,7 @@ function isBoolean(setting: AdminSetting): boolean {
         <USelect v-model="category" class="settings-categories__select" :items="categories" :aria-label="t('adminWorkspace.configuration')" />
       </nav>
       <form id="admin-runtime-settings" class="settings-workspace" @submit.prevent="emit('save')">
-        <div v-show="showConnection"><slot /></div>
-        <p v-if="term && !visibleGroups.length && !showConnection" role="status">{{ t('adminSettings.noFields') }}</p>
+        <p v-if="!visibleGroups.length" role="status">{{ t(term ? 'adminSettings.noFields' : 'adminSettings.noRuntimeSettings') }}</p>
         <fieldset v-for="[group, fields] in visibleGroups" :key="group" class="settings-workspace__fields">
           <legend>{{ categoryLabel(String(group)) }}</legend>
           <UFormField v-for="setting in fields" :key="setting.key" :name="setting.key" :label="settingLabel(setting)" :description="isSensitive(setting) ? t('adminSettings.secretHint') : settingHelp(setting)" :hint="setting.configured ? t('common.configured') : undefined">

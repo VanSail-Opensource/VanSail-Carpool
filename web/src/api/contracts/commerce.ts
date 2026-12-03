@@ -1,34 +1,5 @@
 import type { Money, PaymentProvider, RFC3339 } from '../types'
 
-export interface EmbyLibrary {
-  id: string
-  name: string
-}
-
-export interface EmbyRating {
-  name: string
-  value: number
-}
-
-export interface EmbyAccount {
-  id: string
-  username: string
-  status: 'queued' | 'provisioning' | 'active' | 'failed' | 'pending_review'
-  maxParentalRating: number | null
-  disabledLibraryIds: string[]
-  retryable: boolean
-  errorMessage?: string
-  updatedAt: RFC3339
-}
-
-export interface EmbyOverview {
-  configured: boolean
-  setupPrice: Money
-  ratings: EmbyRating[]
-  libraries: EmbyLibrary[]
-  account: EmbyAccount | null
-}
-
 export interface FeaturePaymentMethod {
   id: string
   provider: PaymentProvider

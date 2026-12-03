@@ -1,35 +1,46 @@
 <script setup lang="ts">
-import { selectFieldText } from '@/utils/browserClipboard'
-import { computed, watch } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { useI18n } from '@/i18n'
-import type { KnowledgeTopicId } from './knowledgeTopics'
+import { selectFieldText } from '@/utils/browserClipboard'
 
-const props = defineProps<{ topic: KnowledgeTopicId }>()
 const { t } = useI18n()
-const prompt = computed(() => t(`knowledgePrompts.prompts.${props.topic}`) + '\n\n' + t('knowledgePrompts.promptInstructions'))
+const prompt = computed(() => t('knowledge.bootstrap', { origin: globalThis.window.location.origin }))
+const preview = useTemplateRef('preview')
+const field = useTemplateRef('field')
 const { copied, failed, copy, reset } = useClipboard()
 watch(prompt, reset, { flush: 'sync' })
+
+async function copyPrompt() {
+  if (await copy(prompt.value) || !preview.value || !field.value) return
+  preview.value.open = true
+  field.value.textareaRef?.focus()
+  field.value.textareaRef?.select()
+}
 </script>
 
 <template>
-  <div class="knowledge-prompt">
-    <UTextarea
-      v-if="failed" class="w-full min-w-0" :rows="5" readonly autofocus
-      :aria-label="t('knowledgePrompts.copyPrompt')" :model-value="prompt" @focus="selectFieldText"
-    />
-    <p v-else class="knowledge-prompt__text">{{ prompt }}</p>
-    <UButton
-      color="primary" variant="soft" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'"
-      :label="t('knowledgePrompts.copyPrompt')" @click="copy(prompt)"
-    />
-    <p class="knowledge-prompt__status" role="status">{{ failed ? t('knowledgePrompts.copyManually') : copied ? t('knowledgePrompts.promptCopied') : '' }}</p>
-  </div>
+  <section class="knowledge-prompt" aria-labelledby="control-starter">
+    <h2 id="control-starter">{{ t('knowledge.starter') }}</h2>
+    <p>{{ t('knowledge.starterHint') }}</p>
+    <div class="control-actions">
+      <UButton
+        type="button" color="primary" variant="soft" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'"
+        :label="t('knowledge.copyPrompt')" @click="copyPrompt"
+      />
+      <span class="control-message" role="status">{{ failed ? t('knowledge.manualCopy') : copied ? t('knowledge.promptCopied') : '' }}</span>
+    </div>
+    <details ref="preview">
+      <summary>{{ t('knowledge.preview') }}</summary>
+      <UTextarea
+        ref="field" class="w-full" :ui="{ base: 'prompt-text' }" :model-value="prompt" :rows="8" readonly :aria-label="t('knowledge.starter')"
+        spellcheck="false" @focus="selectFieldText"
+      />
+    </details>
+  </section>
 </template>
 
 <style scoped>
-.knowledge-prompt { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; padding: 1rem; border-radius: var(--radius-control); background: var(--surface-raised); }
-.knowledge-prompt__text { width: 100%; margin: 0 0 .25rem; color: var(--text); font-size: .9rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
-.knowledge-prompt :deep(button) { min-height: 44px; }
-.knowledge-prompt__status { margin: 0; color: var(--text-muted); font-size: .8rem; }
+.knowledge-prompt summary { display: list-item; width: fit-content; align-content: center; cursor: pointer; color: var(--text-muted); font-size: .85rem; }
+.knowledge-prompt :deep(.prompt-text) { display: block; width: 100%; resize: vertical; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: var(--radius-control); padding: .8rem; font: inherit; font-size: .88rem; line-height: 1.55; white-space: pre-wrap; user-select: text; }
 </style>

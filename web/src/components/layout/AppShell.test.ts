@@ -80,7 +80,6 @@ describe('AppShell accessibility', () => {
         { path: '/balance', component: { template: '<div />' } },
         { path: '/activity', component: { template: '<div />' } },
         { path: '/connections', component: { template: '<div />' } },
-        { path: '/emby', component: { template: '<div />' } },
         { path: '/settings/admin-access', component: { template: '<div />' } },
       ],
     })
@@ -180,11 +179,11 @@ describe('AppShell accessibility', () => {
     expect(home?.children?.some(item => item.label === 'nav.addSquads')).toBe(false)
   })
 
-  it('keeps Knowledgebase available while restricting optional Around TX tools', () => {
+  it('keeps AI assisted control available while restricting optional Around TX tools', () => {
     const withoutCombo = desktopNavigationItems(key => key, false)
     const withCombo = desktopNavigationItems(key => key, false, true)
 
-    expect(withoutCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/knowledgebase'])
-    expect(withCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/knowledgebase', '/affiliates', '/community', '/emby'])
+    expect(withoutCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control'])
+    expect(withCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control', '/affiliates', '/community'])
   })
 })

@@ -58,6 +58,7 @@
     "activity_group_message_windows",
     "activity_lucky_prizes",
     "admin_api_tokens",
+    "ai_assisted_tokens",
     "affiliate_config_versions",
     "audit_events",
     "backup_runs",
@@ -66,7 +67,6 @@
     "connection_scans",
     "coupon_grants",
     "database_admin_reviews",
-    "emby_accounts",
     "ledger_entries",
     "onboarding_content",
     "panel_entry_verification",
@@ -104,7 +104,6 @@
     "coupon_redemptions",
     "coupon_uses",
     "courtesy_credits",
-    "emby_account_disabled_folders",
     "maintenance_runs",
     "node_compensation_events",
     "pricing_cost_metadata",
@@ -1383,6 +1382,67 @@
           "name": "revoked_at",
           "type": "text",
           "notNull": false,
+          "default": null,
+          "primaryKey": 0
+        }
+      ]
+    },
+    {
+      "name": "ai_assisted_tokens",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "primaryKey": 1
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "primaryKey": 0
+        },
+        {
+          "name": "account_generation",
+          "type": "bigint",
+          "notNull": true,
+          "default": null,
+          "primaryKey": 0
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "notNull": true,
+          "default": null,
+          "primaryKey": 0
+        },
+        {
+          "name": "token_hash",
+          "type": "bytea",
+          "notNull": true,
+          "default": null,
+          "primaryKey": 0
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
+          "default": null,
+          "primaryKey": 0
+        },
+        {
+          "name": "renewed_at",
+          "type": "timestamp with time zone",
+          "notNull": false,
+          "default": null,
+          "primaryKey": 0
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "notNull": true,
           "default": null,
           "primaryKey": 0
         }
@@ -2851,163 +2911,6 @@
           "type": "text",
           "notNull": true,
           "default": null,
-          "primaryKey": 0
-        }
-      ]
-    },
-    {
-      "name": "emby_account_disabled_folders",
-      "columns": [
-        {
-          "name": "account_id",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 1
-        },
-        {
-          "name": "folder_id",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 2
-        }
-      ]
-    },
-    {
-      "name": "emby_accounts",
-      "columns": [
-        {
-          "name": "id",
-          "type": "text",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 1
-        },
-        {
-          "name": "user_id",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "base_username",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "remote_user_id",
-          "type": "text",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "remote_username",
-          "type": "text",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "candidate_username",
-          "type": "text",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "status",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "setup_price_txb_minor",
-          "type": "bigint",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "setup_attempt",
-          "type": "bigint",
-          "notNull": true,
-          "default": "1",
-          "primaryKey": 0
-        },
-        {
-          "name": "password_ciphertext",
-          "type": "text",
-          "notNull": true,
-          "default": "''",
-          "primaryKey": 0
-        },
-        {
-          "name": "password_context",
-          "type": "text",
-          "notNull": true,
-          "default": "''",
-          "primaryKey": 0
-        },
-        {
-          "name": "max_parental_rating",
-          "type": "bigint",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "create_attempted",
-          "type": "bigint",
-          "notNull": true,
-          "default": "0",
-          "primaryKey": 0
-        },
-        {
-          "name": "last_error",
-          "type": "text",
-          "notNull": true,
-          "default": "''",
-          "primaryKey": 0
-        },
-        {
-          "name": "provisioned_at",
-          "type": "text",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "refunded_at",
-          "type": "text",
-          "notNull": false,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "created_at",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "updated_at",
-          "type": "text",
-          "notNull": true,
-          "default": null,
-          "primaryKey": 0
-        },
-        {
-          "name": "pending_preferences_json",
-          "type": "text",
-          "notNull": true,
-          "default": "'{}'",
           "primaryKey": 0
         }
       ]
@@ -10907,8 +10810,6 @@
     "coupon_uses_coupon_user_idx",
     "courtesy_credits_created_idx",
     "database_admin_reviews_expiry_idx",
-    "emby_accounts_status_idx",
-    "emby_setup_open_operation_idx",
     "firewall_bans_detecting_ip_active",
     "hourly_credit_agent_issue",
     "hourly_credit_outstanding_node",
@@ -11031,7 +10932,9 @@
     "xnode_usage_node",
     "xnode_usage_coverage_node",
     "account_cleanup_checks_due",
-    "account_cleanup_evidence_owner"
+    "account_cleanup_evidence_owner",
+    "ai_assisted_tokens_owner",
+    "ai_assisted_tokens_expiry"
   ],
   "triggers": [
     "account_onboarding_update",
@@ -11153,6 +11056,7 @@
     "pricing_offer_calibration_lock",
     "pricing_quote_calibration_lock",
     "pricing_offer_calibration_changed",
-    "pricing_quote_calibration_changed"
+    "pricing_quote_calibration_changed",
+    "ai_assisted_tokens_account_change"
   ]
 }

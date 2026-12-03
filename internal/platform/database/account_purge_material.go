@@ -19,7 +19,6 @@ func purgeAccountMaterialTx(ctx context.Context, tx *sql.Tx, id string, now time
 	}{
 		{`DELETE FROM telegram_pm_payloads WHERE operation_id IN (SELECT id FROM provider_operations WHERE actor_user_id=$1 OR owner_user_id=$2)`, []any{id, id}},
 		{`DELETE FROM telegram_pm_conversations WHERE user_id=$1`, []any{id}},
-		{`DELETE FROM emby_accounts WHERE user_id=$1`, []any{id}},
 		{`DELETE FROM user_notification_events WHERE user_id=$1`, []any{id}},
 		{`DELETE FROM user_preferences WHERE user_id=$1`, []any{id}},
 		{`DELETE FROM user_host_names WHERE user_id=$1`, []any{id}},

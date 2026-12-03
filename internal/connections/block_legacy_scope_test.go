@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
 )
@@ -63,7 +62,7 @@ func TestLegacyIPTargetRetainsCurrentOwnerScopedNativeRelease(t *testing.T) {
 			}
 			repo := &legacyBlockRepository{blockWorkerRepo: base, aliases: []secret.ConnectionIPOwnerAlias{alias}}
 			remote := &legacyScopedRemote{refuse: test.refuse}
-			worker := NewUnblockWorker(repo, remote, emby.NewSecretBox(vault))
+			worker := NewUnblockWorker(repo, remote, vault)
 			err = worker.HandleProviderOperation(context.Background(), repo.operation, model.OutboxJob{})
 			if test.foreign {
 				if err == nil || repo.deleted || remote.scoped != 0 {

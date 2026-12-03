@@ -3,9 +3,9 @@ import { featuresApi } from '@/api/features'
 import { ApiError } from '@/api/http'
 import type { User } from '@/api/types'
 
-// Used only by the constructed member shell. No real invites or Emby writes.
+// Used only by the constructed member shell. Invite requests stay inside the fixture.
 export function installAroundTxFixture(params: URLSearchParams, user: () => User) {
-  const trace = { affiliateReads: 0, communityReads: 0, embyReads: 0 }
+  const trace = { affiliateReads: 0, communityReads: 0 }
   const pause = async () => {
     if (params.has('around-slow')) await new Promise(resolve => setTimeout(resolve, Number(params.get('around-slow')) || 1500))
     if (params.has('around-error')) throw new ApiError(503, { code: 'UNAVAILABLE', message: '' })
@@ -30,18 +30,7 @@ export function installAroundTxFixture(params: URLSearchParams, user: () => User
     trace.communityReads++; await pause()
     return { user: { ...user(), groupJoined: true, channelJoined: true }, activeCombo: true, groupJoined: true, channelJoined: true }
   }
-  featuresApi.getEmby = async () => {
-    trace.embyReads++; await pause()
-    return {
-      configured: true, setupPrice: { currency: 'TXB', minor: '100', display: '1.00 TXB' },
-      ratings: [], libraries: [],
-      account: { id: 'fixture-emby', username: 'fixture_member', status: 'active', maxParentalRating: null, disabledLibraryIds: [], retryable: false, updatedAt: new Date().toISOString() },
-    }
-  }
   const rejectWrite = async () => { throw new ApiError(503, { code: 'UNAVAILABLE', message: '' }) }
   api.createCommunityInvite = rejectWrite
-  featuresApi.setupEmby = rejectWrite
-  featuresApi.updateEmbyPreferences = rejectWrite
-  featuresApi.changeEmbyPassword = rejectWrite
   Object.assign(window, { __aroundTxAudit: trace })
 }

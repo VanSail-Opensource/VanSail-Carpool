@@ -7,21 +7,15 @@ import (
 	"time"
 )
 
-func TestCatalogEmbyAndPricingMutationsRecheckCurrentActorEligibility(t *testing.T) {
+func TestCatalogAndPricingMutationsRecheckCurrentActorEligibility(t *testing.T) {
 	t.Parallel()
 	ctx, store := context.Background(), newTestStore(t)
 	actor := createTestUser(t, store, 89103)
 	combo := saveTestCombo(t, store, "Before", 100, 30)
-	initial, err := store.EmbyConnection(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
 	policy, err := store.PricingPolicy(ctx, "combo", combo.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	pair := EmbyConnectionRecord{BaseURL: Setting{Key: EmbyURLSetting, Value: "sealed-url", Encrypted: true},
-		Token: Setting{Key: EmbyTokenSetting, Value: "sealed-token", Encrypted: true}}
 	for _, state := range []struct {
 		name, role, status string
 		blocked            int
@@ -43,9 +37,6 @@ func TestCatalogEmbyAndPricingMutationsRecheckCurrentActorEligibility(t *testing
 			if _, err := store.SaveAdminSquadProduct(ctx, actor.ID, SquadProductInput{GroupID: "squad", UpstreamPresent: true, Visible: true}); !errors.Is(err, ErrConflict) {
 				t.Fatal("ineligible actor changed squad", err)
 			}
-			if err := store.SaveEmbyConnection(ctx, initial.Version(), pair, actor.ID); !errors.Is(err, ErrConflict) {
-				t.Fatal("ineligible actor changed Emby connection", err)
-			}
 			if _, err := store.SavePricingPolicy(ctx, actor.ID, "pricing policy change", policy, time.Now()); !errors.Is(err, ErrConflict) {
 				t.Fatal("ineligible actor changed pricing policy", err)
 			}
@@ -57,10 +48,6 @@ func TestCatalogEmbyAndPricingMutationsRecheckCurrentActorEligibility(t *testing
 	}
 	if _, err := store.SquadProductByGroupID(ctx, "squad"); !errors.Is(err, ErrNotFound) {
 		t.Fatal("rejected actor created override", err)
-	}
-	current, err := store.EmbyConnection(ctx)
-	if err != nil || current.Version() != initial.Version() {
-		t.Fatal("rejected actor changed connection", err)
 	}
 	currentPolicy, err := store.PricingPolicy(ctx, "combo", combo.ID)
 	if err != nil || currentPolicy.Version != policy.Version || currentPolicy.LastApprovedVersion != policy.LastApprovedVersion {

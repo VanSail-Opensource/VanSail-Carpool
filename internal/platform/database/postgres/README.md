@@ -1,5 +1,7 @@
 # PostgreSQL persistence
 
+`retire_emby_upgrade_test.go` exercises the populated retirement migration, including historical charges and queued retries.
+
 Schema 44 adds forward-only combo/hourly raw minute observations, explicit
 history-start/coverage projections and enrollment compile-revision invalidation.
 Actual clock boundaries use TIMESTAMPTZ. Historical legacy period generations
@@ -126,12 +128,6 @@ financial/operational evidence. `recovery_payment_test.go` covers exact scope,
 key, envelope and historical-proof boundaries;
 `recovery_payment_integration_test.go` exercises the complete read-only snapshot
 against isolated hosted PostgreSQL and checks retained records remain unchanged.
-
-`recovery_emby_test.go` verifies the retained encrypted Emby command targets in
-outbox jobs using their original owner, kind and request fingerprint. Wrong-owner
-ciphertexts are refused without rewriting evidence or exposing passwords. The
-verification is kind-specific: unrelated plaintext refund command targets remain
-valid and are not mistaken for encrypted envelopes.
 
 Schema 49 conservatively clears historical member first-sync timestamps once.
 New confirmation binds compiled owner generation, accounting period and both

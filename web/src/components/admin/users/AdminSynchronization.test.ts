@@ -76,7 +76,7 @@ describe('administrator native synchronization display', () => {
     const { user, balance } = summary(status)
     const detail: AdminUserDetail = {
       user: { ...user }, balance: { ...balance }, synchronization: { status },
-      activeCombo: null, entitlements: [], embyAccounts: [], payments: [],
+      activeCombo: null, entitlements: [], payments: [],
       refunds: [], operations: [], ipBlocks: [], couponWallet: [],
       affiliateHistory: { items: [], page: 1, pageSize: 5, total: 0, totalPages: 0 },
       temporaryBan: null, pmConversation: null,

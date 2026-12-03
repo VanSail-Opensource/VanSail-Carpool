@@ -20,7 +20,7 @@ func TestProviderQueueConfiguration(t *testing.T) {
 		wantCapacity int
 		wantPace     time.Duration
 	}{
-		{name: "Emby", queue: queues.emby, wantCapacity: embyQueueCapacity, wantPace: embyPace},
+		{name: "Payment", queue: queues.payment, wantCapacity: paymentQueueCapacity, wantPace: paymentPace},
 		{name: "Telegram", queue: queues.telegram, wantCapacity: telegramQueueCapacity, wantPace: telegramPace},
 		{name: "Turnstile", queue: queues.turnstile, wantCapacity: 32, wantPace: 100 * time.Millisecond},
 	}
@@ -61,17 +61,17 @@ func TestProviderQueuesUseIndependentWorkers(t *testing.T) {
 	}()
 	<-telegramStarted
 
-	embyDone := make(chan error, 1)
+	paymentDone := make(chan error, 1)
 	go func() {
-		embyDone <- upstreamqueue.Execute(context.Background(), queues.emby, func(context.Context) error { return nil })
+		paymentDone <- upstreamqueue.Execute(context.Background(), queues.payment, func(context.Context) error { return nil })
 	}()
 	select {
-	case err := <-embyDone:
+	case err := <-paymentDone:
 		if err != nil {
-			t.Fatalf("Emby call failed: %v", err)
+			t.Fatalf("Payment call failed: %v", err)
 		}
 	case <-time.After(time.Second):
-		t.Fatal("Emby worker was blocked by Telegram")
+		t.Fatal("Payment worker was blocked by Telegram")
 	}
 
 	cancel()

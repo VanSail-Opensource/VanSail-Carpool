@@ -1,5 +1,7 @@
 # Schema shards
 
+`ai-assisted-control.yaml` defines the one-time code, grant metadata, one-time secret response and packaged Markdown document shapes.
+
 `xnode-endpoints.yaml` separates editable/incomplete endpoint drafts, derived
 native metadata, applicable administrator field descriptors and credential-free
 client compatibility previews. `xnode-endpoint-options.yaml` is generated from
@@ -53,7 +55,7 @@ financial evidence.
 - `schemas-04.yaml`: `StatisticSlice`, `AdminStatistics`, `Dashboard`, `LedgerKind`, `LedgerEntry`, `PageInfo`, `LedgerPage`, `PaymentMethodID`, `PaymentOrderMethodID`, `PaymentProvider`, `PaymentStatus`, `PaymentOrderRequest`
 - `schemas-05.yaml`: `PaymentOrder`, activity games, instant-only member `LuckyDraw` previews, typed draw reward fields, and resolved `ActivityResult`
 - `schemas-06.yaml`: `GroupMessageRewardStatus`, `ActivityOverview`, activity requests/settings, mode-specific `LuckyDrawPrize` and `LuckyDrawWrite`, `LuckyDrawAdmin`, `LuckyDrawForecast`, and coupon kinds
-- `schemas-09.yaml`: `EmbyOverview`, `EmbyPreferencesRequest`, `EmbySetupRequest`, `EmbyPasswordRequest`, `EmbyAccountList`, `AdminSetting`, `AdminSettingCreate`, `AdminSettingUpdate`, `AdminUserSummary`, `AdminUserPage`, `BalanceAdjustmentRequest`, `ReasonRequest`, `EntitlementPage`, `AdminEntitlement`
+- `schemas-09.yaml`: `AdminSetting`, `AdminSettingCreate`, `AdminSettingUpdate`, `AdminUserSummary`, `AdminUserPage`, `BalanceAdjustmentRequest`, `ReasonRequest`, `EntitlementPage`, `AdminEntitlement`
 - `schemas-10.yaml`: `PaymentReturnStatus`, `PaymentPage`, `AdminPaymentOrder`, `RefundRequest`, `Refund`, `RefundPage`, `DatabaseColumn`, `DatabaseTable`, `DatabaseTableList`, `DatabaseBlobValue`, `DatabaseValue`, `DatabaseKey`, `DatabaseValues`, `DatabaseRow`, `DatabaseRowPage`, `DatabaseFilterOperator`
 - `schemas-11.yaml`: `DatabaseFilter`, `DatabaseQueryRequest`, `DatabaseMutationAction`, `DatabaseMutationReviewRequest`, `DatabaseMutationApplyRequest`, `DatabaseMutationReview`, `DatabaseMutationResult`, `BackupRun`, `JobStatus`, `Job`, `JobPage`
 - `schemas-12.yaml`: `AuditEvent`, `AuditPage`, `TelegramUpdate`, `FlexibleDecimal`, `BEPusdtNotification`, `BEPusdtUnsignedNotification`, `HealthStatus`, `RuntimeReadiness`
@@ -79,7 +81,6 @@ financial evidence.
 - `ip-lookup-report.yaml` defines compact merged facts, source provenance, refusal evidence, nullable MaxMind fields and owner-scoped receipts with the requested IP and cache match.
 `ip-lookup-live.yaml` defines source timestamps/status, bounded BGP paths/topology, ASN metrics, nullable contextual scores, block counts, PTR records, and Cloudflare traffic windows.
 - `ip-lookup-progress.yaml` describes derived check progress and typed live stream events.
-
 
 
 - `usdt.yaml`: Typed built-in USDT administration, quota, scan and review contracts; nullable network currency switches retain legacy inheritance in OpenAPI 3.1.
@@ -113,7 +114,7 @@ Member preferences expose default-on `paygEnabled` and a sparse `paygSquads` map
 
 - `pricing-refinements.yaml`: Typed decisions, personal predictions, calibration and paginated user prices.
 
-`schemas-07.yaml` owns coupons and wallet grants; `schemas-08.yaml` owns Emby account shapes.
+`schemas-07.yaml` owns coupons and wallet grants.
 
 XNodeGroup includes optional read-only memberCount/canDelete eligibility on administration reads.
 
@@ -131,7 +132,6 @@ The optional global setting field preserves older full-document writers.
 
 `ip-lookup-enhanced.yaml` now contains only the identity-free exact-address shared progress response. Inventory, probe and subnet schemas are retired; reputation and network context remain typed separately.
 
-`emby-connection.yaml` defines the write-only encrypted integration connection view and version-checked write, with explicit URL/token length limits and no secret readback.
 
 `hourly-policy.yaml`, `hourly-commerce.yaml`, and `hourly-view.yaml` define exact decimal-string accounting units, independent offers, nullable paid boundaries, explicit extra-credit consent, and owner-scoped eligibility projections.
 

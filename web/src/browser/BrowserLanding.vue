@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '@/i18n'
 import BrowserPreferences from './BrowserPreferences.vue'
+import LandingMemberGuide from './LandingMemberGuide.vue'
 import { adminEntranceDestination } from './navigation'
 import { useBrowserSession } from './session'
 
@@ -14,12 +15,6 @@ const member = computed(() => session.state?.kind === 'member' ? session.state.u
 const memberName = computed(() => member.value?.firstName || member.value?.telegramUsername || t('nav.member'))
 const miniAppUrl = computed(() => session.config?.miniAppUrl || (session.state && 'miniAppUrl' in session.state ? session.state.miniAppUrl : ''))
 const entryNotice = computed(() => session.error || (session.state && !miniAppUrl.value ? t('browser.landing.unavailable') : ''))
-const services = [
-  { name: 'connectivity', icon: 'i-ph-globe-bold' },
-  { name: 'streaming', icon: 'i-ph-monitor-play-bold' },
-  { name: 'wallet', icon: 'i-ph-wallet-bold' },
-] as const
-
 // Focus and visibility refresh can establish an admin session in an already open tab.
 watch(() => session.isAdmin, isAdmin => {
   if (isAdmin && route.name === 'browser-entry') {
@@ -77,15 +72,7 @@ watch([member, miniAppUrl], ([user, url], _previous, onCleanup) => {
         <img class="landing-coast" src="./images/footer-connectivity.webp" alt="" width="1440" height="901" fetchpriority="high" />
       </section>
 
-      <section v-if="!member" class="landing-guide" aria-labelledby="landing-services-title">
-        <h2 id="landing-services-title">{{ t('browser.landing.services') }}</h2>
-        <dl class="landing-directory">
-          <div v-for="service in services" :key="service.name" class="landing-service">
-            <dt><UIcon :name="service.icon" aria-hidden="true" />{{ t(`browser.landing.${service.name}`) }}</dt>
-            <dd>{{ t(`browser.landing.${service.name}Hint`) }}</dd>
-          </div>
-        </dl>
-      </section>
+      <LandingMemberGuide v-if="!member" />
     </main>
   </div>
 </template>

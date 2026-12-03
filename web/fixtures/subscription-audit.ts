@@ -109,7 +109,6 @@ preferencesApi.get = async () => {
   return { paygEnabled: true, paygSquads: {}, activeCombo: true, showAroundTx: params.has('around') || mode === 'navigation', showActivity: mode === 'navigation' || params.has('activity'), includeNodePrices: true, showReferralUsername: true, notifications: { combos: true, traffic: true, money: true, activity: true, account: true } }
 }
 displayCurrencyApi.get = async () => ({ currency: 'TXB', rates: null }) as never
-;(window as Window & { __subscriptionAuditSetup?: () => void }).__subscriptionAuditSetup?.()
 usePreferencesStore(pinia).bind('audit-member')
 const router = shell ? (await import('@/router')).createMemberRouter() : createRouter({ history: createWebHistory(), routes: [
   { path: '/fixtures/subscription-audit.html', component: SubscriptionAudit },

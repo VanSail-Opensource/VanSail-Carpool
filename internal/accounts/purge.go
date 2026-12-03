@@ -29,7 +29,6 @@ type PurgeWorker struct {
 	Native     interface {
 		CloseAccountPeriods(context.Context, model.AccountPurge, string) error
 	}
-	DeleteEmby func(context.Context, string) error
 }
 
 // HandleOutbox resumes only the generation selected by its durable job.
@@ -62,9 +61,6 @@ func (w *PurgeWorker) HandleOutbox(ctx context.Context, job model.OutboxJob) err
 	if target.Busy {
 		return &outbox.WaitError{Reason: "account_purge_mutations_pending", After: time.Minute}
 	}
-	if target.EmbyUncertain {
-		return &outbox.ReviewError{Reason: "account purge has an uncertain Emby creation"}
-	}
 	dependency, err := w.Repository.AccountPurgeDependency(ctx, target.UserID, target.Generation, time.Now().UTC())
 	if err != nil || dependency != "" {
 		if dependency == "" {
@@ -74,17 +70,6 @@ func (w *PurgeWorker) HandleOutbox(ctx context.Context, job model.OutboxJob) err
 	}
 	bounded, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	if target.RemoteEmbyID != "" {
-		if err = w.guard(bounded, target); err != nil {
-			return err
-		}
-		remoteCtx, remoteCancel := context.WithTimeout(bounded, 3*time.Second)
-		err = w.DeleteEmby(remoteCtx, target.RemoteEmbyID)
-		remoteCancel()
-		if err != nil {
-			return &outbox.WaitError{Reason: "account_purge_emby_delete_pending", Cause: err, After: time.Minute}
-		}
-	}
 	if err = w.guard(bounded, target); err != nil {
 		return err
 	}

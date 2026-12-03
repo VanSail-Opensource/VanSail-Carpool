@@ -2,13 +2,11 @@ package admin
 
 import (
 	"context"
-	"errors"
 	"sort"
 	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/affiliates"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/coupons"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 )
@@ -19,7 +17,6 @@ type UserWorkflowRepository interface {
 	AdminUserSynchronization(context.Context, string) (database.AdminUserSynchronization, error)
 	Balance(context.Context, string) (model.Money, error)
 	ListPurchases(context.Context, string) ([]model.Purchase, error)
-	EmbyAccountForUser(context.Context, string) (emby.Account, error)
 	ListPaymentOrders(context.Context, string, int) ([]model.PaymentOrder, error)
 	ListRefundsForUser(context.Context, string, int) ([]model.Refund, error)
 	ListAdminOperationsForUser(context.Context, string, int) ([]model.OperationReceipt, error)
@@ -50,7 +47,6 @@ type UserDetail struct {
 	Synchronization  UserSynchronization
 	ActiveCombo      *model.Purchase
 	Entitlements     []model.Purchase
-	EmbyAccounts     []emby.Account
 	Payments         []model.PaymentOrder
 	Refunds          []model.Refund
 	Operations       []model.OperationReceipt
@@ -86,7 +82,7 @@ func (s *UserWorkflows) UserDetail(ctx context.Context, userID string) (UserDeta
 	if err != nil {
 		return UserDetail{}, err
 	}
-	detail := UserDetail{User: user, EmbyAccounts: []emby.Account{}, CouponWallet: []coupons.Grant{}, AffiliateHistory: affiliates.ReferralPage{Items: []affiliates.Referral{}}}
+	detail := UserDetail{User: user, CouponWallet: []coupons.Grant{}, AffiliateHistory: affiliates.ReferralPage{Items: []affiliates.Referral{}}}
 	if detail.Synchronization, err = s.repository.AdminUserSynchronization(ctx, user.ID); err != nil {
 		return UserDetail{}, err
 	}
@@ -107,12 +103,6 @@ func (s *UserWorkflows) UserDetail(ctx context.Context, userID string) (UserDeta
 			detail.ActiveCombo = &copy
 			break
 		}
-	}
-	account, accountErr := s.repository.EmbyAccountForUser(ctx, userID)
-	if accountErr == nil {
-		detail.EmbyAccounts = append(detail.EmbyAccounts, account)
-	} else if !errors.Is(accountErr, emby.ErrNotFound) && !errors.Is(accountErr, database.ErrNotFound) {
-		return UserDetail{}, accountErr
 	}
 	if detail.Payments, err = s.repository.ListPaymentOrders(ctx, userID, 200); err != nil {
 		return UserDetail{}, err

@@ -78,7 +78,9 @@ jobs:
           build-args: |
             VERSION=${{ steps.meta.outputs.version }}
             COMMIT=${{ github.sha }}
-          cache-from: type=gha,scope=tx-carpool-${{ matrix.arch }}
+          cache-from: |
+            type=gha,scope=tx-carpool-${{ matrix.arch }}
+            ${{ matrix.arch == 'amd64' && 'type=gha,scope=tx-carpool' || '' }}
           cache-to: type=gha,mode=max,scope=tx-carpool-${{ matrix.arch }}
           provenance: true
           sbom: true

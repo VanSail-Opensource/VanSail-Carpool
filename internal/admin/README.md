@@ -14,7 +14,6 @@ Audited administrative operations for catalog data, settings, balances, refunds,
   terminal-payment courtesy credits, atomic entitlement cancellations, and backup requests.
   Payment refunds and outbox retries use the durable mutation queue.
 - `settings.go` defines editable settings, encrypted storage access, masked payment profiles, safe listing, and readiness checks.
-- `settings_emby.go` uses the existing versioned connection-pair transaction for both encrypted values and the redacted administrator audit. `settings_emby_test.go` covers retargeting with a fresh token, stale drafts, and propagation of the atomic audit result without a second write.
 - `payment_profiles.go` validates, encrypts, and resolves provider-account profiles. Retained order references protect account identity and credentials from retargeting or deletion.
 - `payment_profile_channels.go` discovers BEPUSDT currency/network rails through the queued readiness probe and disables profiles whose probe fails.
 - `payment_profile_readiness.go` checks every enabled provider account, deduplicates readiness diagnostics, and reports unavailable profile storage without falling back to legacy settings. `payment_profile_readiness_test.go` covers disabled or ready first accounts hiding later broken accounts.
@@ -23,7 +22,7 @@ Audited administrative operations for catalog data, settings, balances, refunds,
 - `mutation_worker.go` dispatches administrator mutation commands from the shared provider-operation lane.
 - `mutation_lifecycle.go` marks administrator operation items and receipts through one bounded lifecycle.
 - `refund_worker.go` reconciles Telegram Stars outcomes before applying one local payment refund.
-- `user_profiles.go` builds the user aggregate from identity, balance, active and queued entitlements, Emby, payments, refunds, and open operations.
+- `user_profiles.go` builds the user aggregate from identity, balance, active and queued entitlements, payments, refunds, and open operations.
 - `user_command_types.go` defines the complete entitlement, combo replacement, and minute-normalized bulk-extension command inputs.
 - `user_command_validation.go` normalizes IDs and squads and fingerprints idempotent administrator commands.
 - `user_entitlement_commands.go` validates full edits and exactly-once refunds;
@@ -91,8 +90,6 @@ claiming an item attempt. Transient local reads remain retryable, as do owner
 read failures in restriction workers; they cannot become definitive provider
 failures. `user_worker_preflight_test.go` verifies recovery with one subsequent
 mutation and no premature receipt completion.
-
-`settings_emby.go` owns the write-only Emby connection interface, fresh-token retarget validation, encrypted pair updates, redacted auditing and validated runtime snapshots. Generic writes reject both connection keys. `settings_emby_test.go` covers retargeting, stale drafts, token rotation and unavailable atomic storage. Extend the dedicated interface when adding coupled Emby credentials.
 
 `hourly_policy.go` exposes validated encrypted policy snapshots and CAS writes;
 generic settings cannot bypass that interface. `hourly_offers.go` configures

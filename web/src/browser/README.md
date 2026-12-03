@@ -51,7 +51,7 @@ the Telegram SDK or load member shell/theme assets.
   Text-control sizing excludes hidden fields; button sizing applies to actions
   and comboboxes, leaving switch/checkbox roles and Nuxt UI internals untouched.
   Rules use the experience root so portalled dialogs follow the same policy.
-- `landing.css` lays out the Telegram entrance, its native admin-access disclosure and the bilingual service directory. Protected admin deep links expand the disclosure when the router returns an anonymous visitor to the entrance. A restored admin session opens the requested protected console route or Settings in the current tab. `BrowserLanding.test.ts` covers this handoff and rejects invalid return destinations. Members retain their delayed redirect, and a missing configured URL exposes a retry.
+- `landing.css` lays out the Telegram entrance, its native admin-access disclosure, the bilingual onboarding steps and Hong Kong operator information in `LandingMemberGuide.vue`. Protected admin deep links expand the disclosure when the router returns an anonymous visitor to the entrance. A restored admin session opens the requested protected console route or Settings in the current tab. `BrowserLanding.test.ts` covers this handoff and rejects invalid return destinations. Members retain their delayed redirect, and a missing configured URL exposes a retry.
 
 Browser cookies/signatures have their own scope. Snapshots include experience
 and identity. No global member/admin preload runs here. Mutations retain audited

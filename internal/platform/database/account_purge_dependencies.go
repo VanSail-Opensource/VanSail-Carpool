@@ -10,10 +10,7 @@ import (
 // which never entered execution can be superseded without reconciliation.
 const unattemptedAccountOperation = `p.status='queued' AND p.attempts=0 AND p.attempt_started_at IS NULL
  AND COALESCE(p.provider_reference,'')='' AND NOT EXISTS(SELECT 1 FROM provider_operation_items i
- WHERE i.operation_id=p.id AND (i.status<>'queued' OR i.attempt_started_at IS NOT NULL OR COALESCE(i.provider_reference,'')<>''))
- AND NOT (p.kind='emby_setup' AND EXISTS(SELECT 1 FROM emby_accounts a
- WHERE a.user_id=COALESCE(NULLIF(p.owner_user_id,''),p.actor_user_id)
- AND (a.create_attempted=1 OR COALESCE(a.remote_user_id,'')<>'')))`
+ WHERE i.operation_id=p.id AND (i.status<>'queued' OR i.attempt_started_at IS NOT NULL OR COALESCE(i.provider_reference,'')<>''))`
 
 type accountPurgeReader interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
@@ -32,11 +29,6 @@ func accountPurgeDependency(ctx context.Context, reader accountPurgeReader, user
  AND NOT (`+unattemptedAccountOperation+`))`, user).Scan(&pending)
 	if err != nil || pending {
 		return "account_purge_provider_outcome_pending", err
-	}
-	err = reader.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM emby_accounts WHERE user_id=$1
- AND create_attempted=1 AND COALESCE(remote_user_id,'')='' AND status<>'failed')`, user).Scan(&pending)
-	if err != nil || pending {
-		return "account_purge_emby_creation_pending", err
 	}
 	err = reader.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM payment_orders WHERE user_id=$1
  AND status IN('creating','pending') AND (status='creating' OR expires_at='' OR expires_at::timestamptz>$2))`, user, at.UTC()).Scan(&pending)

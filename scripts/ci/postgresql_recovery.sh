@@ -9,16 +9,21 @@ container=$(docker compose ps -q postgres)
 image=$(docker inspect --format '{{.Config.Image}}' "$container")
 repo=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/pgbackrest"}}{{.Name}}{{end}}{{end}}' "$container")
 config=$(realpath deploy/postgres/secrets/pgbackrest_config)
+docker compose exec -T --user postgres postgres psql -v ON_ERROR_STOP=1 -d vansail <<'SQL'
+CREATE TABLE recovery_canary(id bigint PRIMARY KEY);
+INSERT INTO recovery_canary VALUES(1);
+INSERT INTO users(id,telegram_id,created_at,updated_at)
+VALUES ('ci-restore-ai-owner',91870415,vansail_now(),vansail_now());
+INSERT INTO ai_assisted_tokens(id,user_id,account_generation,name,token_hash,created_at,expires_at)
+SELECT 'ci-restore-ai-grant',id,account_generation,'Recovery canary',decode(repeat('ab',32),'hex'),now(),now()+INTERVAL '24 hours'
+FROM users WHERE id='ci-restore-ai-owner';
+SQL
 evidence=$(docker compose exec -T postgres sh -c '
   password=$(cat /run/secrets/migration_password)
   export DB_DRIVER=postgres DATABASE_URL="postgres://vansail_migration:$password@127.0.0.1/vansail?sslmode=disable"
   CONFIG_MASTER_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= /tmp/db-schema fingerprint
 ' | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha256"])')
 
-docker compose exec -T --user postgres postgres psql -v ON_ERROR_STOP=1 -d vansail <<'SQL'
-CREATE TABLE recovery_canary(id bigint PRIMARY KEY);
-INSERT INTO recovery_canary VALUES(1);
-SQL
 docker compose exec -T --user postgres postgres pgbackrest --config=/run/secrets/pgbackrest_config --stanza=vansail stanza-create
 docker compose exec -T --user postgres postgres pgbackrest --config=/run/secrets/pgbackrest_config --stanza=vansail check
 docker compose exec -T --user postgres postgres pgbackrest --config=/run/secrets/pgbackrest_config --stanza=vansail --type=full backup
@@ -26,9 +31,20 @@ docker compose exec -T --user postgres postgres psql -v ON_ERROR_STOP=1 -d vansa
 INSERT INTO recovery_canary VALUES(2);
 SELECT pg_create_restore_point('vansail_verified_recovery');
 INSERT INTO recovery_canary VALUES(3);
+DELETE FROM ai_assisted_tokens WHERE id='ci-restore-ai-grant';
 SELECT pg_switch_wal();
 SQL
 docker compose exec -T --user postgres postgres pgbackrest --config=/run/secrets/pgbackrest_config --stanza=vansail check
+
+restored_schema_command() {
+  local restored_container=$1 subcommand=$2
+  docker exec -i "$restored_container" sh -ec '
+    password=$(cat)
+    export DB_DRIVER=postgres DATABASE_URL="postgres://vansail_migration:$password@127.0.0.1/vansail?sslmode=disable"
+    export CONFIG_MASTER_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    exec /tmp/db-schema "$1"
+  ' sh "$subcommand" < deploy/postgres/secrets/migration_password
+}
 
 restore_one() {
   local kind=$1 expected=$2
@@ -59,12 +75,15 @@ restore_one() {
   actual=$(docker exec --user postgres "$name" psql -At -d vansail -c "SELECT string_agg(id::text,',' ORDER BY id) FROM recovery_canary")
   if [[ $actual != "$expected" ]]; then echo "Recovery target differs: $kind $actual" >&2; return 1; fi
   docker cp "$RUNNER_TEMP/db-schema" "$name:/tmp/db-schema"
-  docker exec -e DB_DRIVER=postgres \
-    -e "DATABASE_URL=postgres://vansail_migration:$(cat deploy/postgres/secrets/migration_password)@127.0.0.1/vansail?sslmode=disable" \
-    -e CONFIG_MASTER_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-    "$name" /tmp/db-schema fingerprint > "$RUNNER_TEMP/${kind}-recovery.json"
+  restored_schema_command "$name" fingerprint > "$RUNNER_TEMP/${kind}-recovery.json"
   actual_hash=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$RUNNER_TEMP/${kind}-recovery.json")
   [[ "$actual_hash" == "$evidence" ]] || { echo 'Restored authoritative records differ' >&2; return 1; }
+  local grants_before grants_after
+  grants_before=$(docker exec --user postgres "$name" psql -At -d vansail -c "SELECT COUNT(*) FROM ai_assisted_tokens WHERE id='ci-restore-ai-grant'")
+  [[ "$grants_before" == 1 ]] || { echo "Missing restored AI grant in $kind fixture" >&2; return 1; }
+  restored_schema_command "$name" invalidate-restored-ai-tokens
+  grants_after=$(docker exec --user postgres "$name" psql -At -d vansail -c 'SELECT COUNT(*) FROM ai_assisted_tokens')
+  [[ "$grants_after" == 0 ]] || { echo "Restored AI grants survived invalidation" >&2; return 1; }
   docker stop "$name" >/dev/null
   docker rm "$name" >/dev/null
   docker volume rm "$volume" >/dev/null

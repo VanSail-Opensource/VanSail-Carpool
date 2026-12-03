@@ -61,6 +61,7 @@ jobs:
               - 'Dockerfile'
               - 'docker-compose.example.yml'
               - 'docs/plans/postgresql/**'
+              - 'docs/ai-assisted-control/**'
               - 'scripts/ci/**'
               - 'cmd/**'
               - 'internal/**'
@@ -96,7 +97,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         working-directory: web
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Generate API types
         id: api_generate
         working-directory: web
@@ -166,7 +167,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install dependencies
         working-directory: web
-        run: npm ci
+        run: npm ci --no-audit --no-fund
       - name: Install pinned Chromium
         working-directory: web
         run: npx playwright install --with-deps chromium

@@ -48,8 +48,6 @@ func settingCategory(key string) string {
 		return "rates"
 	case strings.HasPrefix(key, "billing."):
 		return "payments"
-	case strings.HasPrefix(key, "emby."):
-		return "emby"
 	case strings.HasPrefix(key, "activity."):
 		return "activity"
 	case strings.HasPrefix(key, "renewal."):

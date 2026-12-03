@@ -45,9 +45,6 @@ var settingDefinitions = map[string]SettingDefinition{
 	"billing.bepusdt.methods":                {Validate: billing.ValidateBEPusdtMethods},
 	"billing.bepusdt.ack":                    {Validate: validateAck},
 	"billing.stars.enabled":                  {Validate: validateBoolean},
-	"emby.base_url":                          {Secret: true, Validate: validateHTTPSURL},
-	"emby.api_token":                         {Secret: true, Validate: nonempty},
-	"emby.setup_price_txb":                   {Validate: validateNonnegativeTXB},
 	"activity.timezone":                      {Validate: validateTimezone},
 	"activity.daily_reward_min_txb":          {Validate: validateNonnegativeTXB},
 	"activity.daily_reward_max_txb":          {Validate: validateNonnegativeTXB},
@@ -115,9 +112,6 @@ func (s *SettingsService) Put(ctx context.Context, actorID, key, value string) e
 func (s *SettingsService) put(ctx context.Context, actorID, key, value string) error {
 	if strings.HasPrefix(key, "activity.") {
 		return errors.New("activity settings require the dedicated atomic interface")
-	}
-	if key == database.EmbyURLSetting || key == database.EmbyTokenSetting {
-		return errors.New("Emby connection settings require the dedicated atomic interface")
 	}
 	if strings.HasPrefix(key, "ip_lookup.") {
 		return errors.New("IP Lookup settings require the dedicated atomic interface")

@@ -29,8 +29,8 @@ export async function adminSettingsRecoveryScenarios(scenario, size) {
     assert.deepEqual(await page.evaluate(() => globalThis.__stablecoinAudit.dismissals), Array.from({ length: 2 }, () => ({ id: 'purged-transfer', reason: 'Constructed evidence review' })))
   })
   for (const outcome of ['success', 'failure']) {
-    await scenario(size, 'admin-settings-retired-read-' + outcome, 'emby-connection-audit.html?cached-refresh', async (page, capture) => {
-      await page.waitForFunction(() => globalThis.__embyConnectionAudit.pendingReads === 3)
+    await scenario(size, 'admin-settings-retired-read-' + outcome, 'settings-sections-audit.html?cached-refresh', async (page, capture) => {
+      await page.waitForFunction(() => globalThis.__settingsSectionsAudit.pendingReads === 3)
       await page.getByRole('tab', { name: 'Payment profiles', exact: true }).click()
       await page.locator('#billing-minimum-txb').fill('2.00')
       await page.getByRole('button', { name: 'Details', exact: true }).click()
@@ -44,7 +44,7 @@ export async function adminSettingsRecoveryScenarios(scenario, size) {
       await capture('reviewed')
       await page.getByRole('button', { name: 'Save settings', exact: true }).click()
       await page.getByText('Settings saved', { exact: true }).waitFor()
-      await page.evaluate(fail => globalThis.__embyConnectionAudit.releaseReads(fail), outcome === 'failure')
+      await page.evaluate(fail => globalThis.__settingsSectionsAudit.releaseReads(fail), outcome === 'failure')
       assert.equal(await page.locator('#daily-reward-minimum').inputValue(), '3.00')
       assert.equal(await page.locator('#daily-reward-maximum').inputValue(), '4.00')
       await page.getByRole('tab', { name: 'Payment profiles', exact: true }).click()
@@ -52,7 +52,7 @@ export async function adminSettingsRecoveryScenarios(scenario, size) {
       assert.equal(await page.locator('#billing-maximum-txb').inputValue(), '100.00')
       assert.equal(await page.getByText('Reviewed provider', { exact: true }).count(), 1)
       assert.equal(await page.getByText('Admin data could not be loaded.', { exact: true }).count(), 0)
-      const state = await page.evaluate(() => globalThis.__embyConnectionAudit)
+      const state = await page.evaluate(() => globalThis.__settingsSectionsAudit)
       assert.deepEqual(state.amountWrites, [{ minimum: '200', maximum: '10000' }])
       assert.equal(state.profileWrites.length, 1)
       assert.equal(state.profileWrites[0].providerName, 'Reviewed provider')
@@ -61,8 +61,8 @@ export async function adminSettingsRecoveryScenarios(scenario, size) {
       assert.equal(state.activityWrites[0].dailyRewardMaxTxb, '4.00')
     })
   }
-  await scenario(size, 'admin-profile-delete-retired-read', 'emby-connection-audit.html?cached-refresh', async (page, capture) => {
-    await page.waitForFunction(() => globalThis.__embyConnectionAudit.pendingReads === 3)
+  await scenario(size, 'admin-profile-delete-retired-read', 'settings-sections-audit.html?cached-refresh', async (page, capture) => {
+    await page.waitForFunction(() => globalThis.__settingsSectionsAudit.pendingReads === 3)
     await page.getByRole('tab', { name: 'Payment profiles', exact: true }).click()
     await page.getByRole('button', { name: 'Delete payment profile', exact: true }).click()
     const dialog = page.getByRole('dialog')
@@ -70,9 +70,9 @@ export async function adminSettingsRecoveryScenarios(scenario, size) {
     await dialog.getByRole('button', { name: 'Delete profile', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
     await page.getByText('Payment profile deleted.', { exact: true }).waitFor()
-    await page.evaluate(() => globalThis.__embyConnectionAudit.releaseReads())
+    await page.evaluate(() => globalThis.__settingsSectionsAudit.releaseReads())
     assert.equal(await page.getByText('Constructed provider', { exact: true }).count(), 0)
     assert.equal(await page.getByRole('button', { name: 'Delete payment profile', exact: true }).count(), 0)
-    assert.deepEqual(await page.evaluate(() => globalThis.__embyConnectionAudit.profileDeletes), ['constructed-profile'])
+    assert.deepEqual(await page.evaluate(() => globalThis.__settingsSectionsAudit.profileDeletes), ['constructed-profile'])
   })
 }

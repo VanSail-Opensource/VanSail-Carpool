@@ -8,8 +8,7 @@
   }
 
   .page--statistics,
-  .page--activity,
-  .page--emby { max-width: 1180px; }
+  .page--activity { max-width: 1180px; }
 
   .affiliate-page { max-width: 1120px; }
   .page--home .home-footer { display: none; }

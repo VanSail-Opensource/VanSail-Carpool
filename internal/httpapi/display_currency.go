@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"context"
+	"errors"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"net/http"
 	"strings"
 
@@ -54,6 +56,10 @@ func (s *Server) updateDisplayCurrency(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	updated, err := s.deps.Store.SetDisplayCurrency(r.Context(), user.ID, string(target))
+	if errors.Is(err, aiassisted.ErrCredential) {
+		s.aiAssistedFailure(w, r, err)
+		return
+	}
 	if err != nil {
 		s.writeError(w, r, http.StatusInternalServerError, "DISPLAY_CURRENCY_SAVE_FAILED", "The display currency could not be saved.")
 		return

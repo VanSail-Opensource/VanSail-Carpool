@@ -102,7 +102,7 @@ window.fetch = async (input, init) => {
     return json({
       user: { id: '99101', displayName: 'Marina', telegramId: '99101', role: 'member', createdAt: iso(-86_400_000), updatedAt: iso(0) },
       balance: money('2500'), synchronization: { status: 'synchronized', remoteUserId: null, lastError: null },
-      activeCombo: items[0], entitlements: items, embyAccounts: [], payments: [], refunds: [], operations: [], ipBlocks: [], couponWallet: [],
+      activeCombo: items[0], entitlements: items, payments: [], refunds: [], operations: [], ipBlocks: [], couponWallet: [],
       affiliateHistory: { items: [], page: { nextCursor: null } }, temporaryBan: null, pmConversation: null,
     })
   }

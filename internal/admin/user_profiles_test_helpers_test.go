@@ -6,7 +6,6 @@ import (
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/affiliates"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/coupons"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 )
@@ -15,8 +14,6 @@ type userWorkflowRepositoryStub struct {
 	user               model.User
 	balance            model.Money
 	purchases          []model.Purchase
-	account            emby.Account
-	accountErr         error
 	payments           []model.PaymentOrder
 	refunds            []model.Refund
 	operations         []model.OperationReceipt
@@ -40,10 +37,6 @@ func (r *userWorkflowRepositoryStub) Balance(context.Context, string) (model.Mon
 
 func (r *userWorkflowRepositoryStub) ListPurchases(context.Context, string) ([]model.Purchase, error) {
 	return append([]model.Purchase(nil), r.purchases...), nil
-}
-
-func (r *userWorkflowRepositoryStub) EmbyAccountForUser(context.Context, string) (emby.Account, error) {
-	return r.account, r.accountErr
 }
 
 func (r *userWorkflowRepositoryStub) ListPaymentOrders(context.Context, string, int) ([]model.PaymentOrder, error) {

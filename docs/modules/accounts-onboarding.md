@@ -39,5 +39,5 @@ Invite creation/approval failures leave local membership false. Signature rotati
 - Repository tests cover current agreement progression, exact revision acceptance, closed-account refusal and credential/PAYG queue atomicity without a combo debit.
 - Telegram fake-server tests cover invite expiry, wrong-user requests, duplicate join events, partial membership, and canonical recheck.
 - Native and compatibility tests cover exact identity ownership, ambiguous/mismatched principals, missing-reference repair, retained paid access and failure without destructive identity mutation.
-- Recovery integration tests assert identity, balance, ledger, purchase, Activity, and Emby records remain attached to the same local user.
+- Recovery integration tests assert identity, balance, ledger, purchase, and Activity records remain attached to the same local user.
 - Handler tests verify cookie flags, session expiry, resumable transitions, recovery reason, temporary upstream mapping, administrator bootstrap, and redacted logs.

@@ -1,5 +1,7 @@
 # Frontend API
 
+`aiAssistedControl.ts` uses signed member requests to issue a one-time code, list token metadata and revoke individual tokens. All three requests bypass response snapshots and the HTTP cache.
+
 `xnode.ts` exposes typed configuration deletion through the existing signed
 administrator DELETE route. A 204 response has no body; 404 and protected-use
 409 failures retain the row through the workspace error path.
@@ -98,13 +100,12 @@ retired multiplier, resolver and active-IP telemetry inputs.
 
 - `pricingReads.ts`: Bounds concurrent optional analytical dataset reads to three, with abortable admission; commerce requests keep their independent transport.
 
-`features.ts` owns typed activity, coupon, Emby, affiliate, onboarding, and administration requests.
+`features.ts` owns typed activity, coupon, affiliate, onboarding, and administration requests.
 
 `xnode.ts` exposes group deletion and derived admin eligibility without caching membership.
 
 `memberConnections.ts` owns private observation paging and single-IP grants.
 
-`embyConnection.ts` uses generated OpenAPI types for the atomic write-only administrator connection resource. It sends both fields and the expected version together; no credentials appear in read responses.
 
 `hourly.ts` uses generated OpenAPI schemas for owner-only hourly enrollment, explicit extra-credit consent, and independent browser administrator policy/offer CAS requests. Large integer units remain decimal strings.
 

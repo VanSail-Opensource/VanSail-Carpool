@@ -73,17 +73,7 @@
     "refundHint": "The selected refund amount will be credited to TXB and this entitlement will be cancelled.",
     "issueRefund": "Issue refund",
     "records": "History and operations",
-    "recordsHint": "Payments, refunds, Emby accounts, and open provider operations.",
-    "emby": "Emby accounts",
-    "embyFacts": "{libraries} disabled libraries / updated {date}",
-    "embyStatus": {
-      "queued": "Queued",
-      "provisioning": "Provisioning",
-      "active": "Active",
-      "failed": "Failed",
-      "pending_review": "Pending review"
-    },
-    "noEmby": "No Emby accounts",
+    "recordsHint": "Payments, refunds, and open provider operations.",
     "payments": "Payments",
     "paymentStatus": {
       "creating": "Creating",

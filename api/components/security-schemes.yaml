@@ -39,3 +39,8 @@ requestSignature:
   in: header
   name: X-TXC-Signature
   description: Lowercase hexadecimal HMAC-SHA256 over method, escaped path and raw query, timestamp, nonce, and exact body digest.
+
+aiAssistedToken:
+  type: http
+  scheme: bearer
+  description: Temporary member grant issued by OTP exchange. Accepted only by the AI assisted control API, with read/write access limited to the owner's exposed operations. Each secret expires within 24 hours of issuance or rotation.

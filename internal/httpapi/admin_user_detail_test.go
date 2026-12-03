@@ -20,9 +20,6 @@ func TestMapAdminUserDetailRestoresOwnerIDsOnNestedRecords(t *testing.T) {
 		len(response.Payments) != 1 || response.Payments[0].UserID != "user-1" {
 		t.Fatalf("mapped detail = %+v", response)
 	}
-	if response.EmbyAccounts == nil {
-		t.Fatal("Emby accounts must serialize as an array")
-	}
 	if response.IPBlocks == nil {
 		t.Fatal("IP blocks must serialize as an array")
 	}

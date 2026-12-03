@@ -1,6 +1,6 @@
 # Route views
 
-- `KnowledgebaseView.vue` delegates to the shared, localized visual lesson catalog.
+- `KnowledgebaseView.vue` opens AI assisted control and keys its pairing and token management state by the signed-in account.
 
 - `ActivityView.vue` delegates to games, check-in, draws, and activity history.
 - `AdminView.vue` resolves and lazy-loads the selected administrative section. In settings, the `settingsTab` and `category` query parameters preserve the selected editor in shared links.
@@ -8,7 +8,6 @@
 - `CatalogView.vue` delegates to Charge by traffic and Charge by hour. Existing fixed-term renewal remains in Home benefits.
 - `ConnectionsView.vue` delegates to the member connection scan and selected-IP unlink workflow.
 - `CommunityView.vue` is the thin Community route view for entitlement-gated Telegram group and channel access.
-- `EmbyView.vue` delegates to Emby setup and preference management.
 - `EntryView.vue` is the empty initial view whose destination is selected by the member route guard.
 - `HomeView.vue` delegates to the member dashboard, including balance funding.
 - `OnboardingView.vue` hosts the resumable intro and agreement flow.
@@ -29,6 +28,6 @@
 
 ## Member visual consistency
 
-Every member route uses the shared graphite/cyan tokens and member font stack. Home retains its balance-first hierarchy; Explore owns its billing-mode selector and tutorials; Subscription, Connections, Activity, Community, Emby, Affiliate Centre, IP Lookup, Settings and DIY share restrained heading geometry. Onboarding, session entry and payment returns inherit the same base controls and status colours. Long data values wrap within shrinkable tracks. Community and IP Lookup leave the main landmark to AppShell; Settings and the one-use admin-access entrance reserve the shell navigation clearance on phones. Hosted PR-specific `member-design` scenarios capture real page components with synthetic data at desktop/mobile sizes.
+Every member route uses the shared graphite/cyan tokens and member font stack. Home retains its balance-first hierarchy; Explore owns its billing-mode selector and tutorials; Subscription, Connections, Activity, Community, Affiliate Centre, IP Lookup, Settings and DIY share restrained heading geometry. Onboarding, session entry and payment returns inherit the same base controls and status colours. Long data values wrap within shrinkable tracks. Community and IP Lookup leave the main landmark to AppShell; Settings and the one-use admin-access entrance reserve the shell navigation clearance on phones. Hosted PR-specific `member-design` scenarios capture real page components with synthetic data at desktop/mobile sizes.
 
-Home, Explore, Activity, Affiliate Centre, Emby, Connections and IP Lookup announce initial loads. Home retains its balance and offers a retry if a refresh fails. Connections lets members clear an empty search in place.
+Home, Explore, Activity, Affiliate Centre, Connections and IP Lookup announce initial loads. Home retains its balance and offers a retry if a refresh fails. Connections lets members clear an empty search in place.

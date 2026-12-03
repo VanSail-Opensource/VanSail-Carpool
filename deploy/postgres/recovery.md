@@ -68,7 +68,17 @@ until recovery is accepted.
    PITR, compare evidence captured at the selected point, then reconcile effects
    after it. Verify balances/ledger, sessions, encrypted settings, cursors,
    periods, usage and outbox state before starting application workers.
-5. Reconcile uncertain provider effects with their supported APIs. Reconcile
+5. After verifying the recovery evidence, run
+   `db-schema invalidate-restored-ai-tokens` against the **restored database**
+   using its migration-role connection. A physical backup, earlier WAL target or
+   raw disk snapshot can contain grants the member later revoked or renewed.
+   The command clears all restored AI assisted control tokens. It requires a
+   promoted database and holds the same exclusive ownership lock as the panel.
+   Older schemas without the token table pass this step automatically.
+   Keep ingress closed until the command succeeds. Members can then issue a new
+   one-time code in the Mini App. Ordinary application and database restarts
+   preserve active delegations.
+6. Reconcile uncertain provider effects with their supported APIs. Reconcile
    surviving unacknowledged traffic under its original agent/boot/report identities
    and the restored cursors, using the existing authenticated commit-before-ACK
    path. Preserve and reconcile legacy durable traffic journals and the separate
@@ -92,8 +102,9 @@ settled financial facts to hide a gap. The pinned settlement policy uses survivi
 committed usage and can accept underbilling or larger refunds after traffic loss.
 
 Logical `.dump` exports are administrative snapshots produced by `pg_dump` and
-listed through the existing backup API. They exclude pg_stat_statements, which
-contains monitoring data and requires administrator extension ownership. Restore
+listed through the existing backup API. They omit AI assisted token rows and
+the pg_stat_statements extension, which contains monitoring data and requires
+administrator extension ownership. Restore
 with PostgreSQL 18 `pg_restore --exit-on-error --no-owner --no-acl` as the migration
 role into a separate empty database owned by that role. As recovery administrator,
 create pg_stat_statements and restore the application's schema USAGE, table DML,
@@ -106,7 +117,8 @@ separate operational evidence.
 Hosted CI runs `scripts/ci/postgresql_recovery.sh` with synthetic financial,
 session, encrypted configuration and X-Node journal fixtures. It restores an
 encrypted physical backup into two fresh isolated volumes and verifies both base
-recovery and a named PITR target, comparing every original table hash. The same
+recovery and a named PITR target, verifying the authoritative hashes and clearing
+a restored delegation on each target. The same
 pipeline restores an administrative logical export. Live recovery readiness
 still requires the selected production storage and recovery bundle.
 

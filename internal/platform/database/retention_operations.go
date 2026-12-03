@@ -52,7 +52,7 @@ func pruneProviderOperationsTx(ctx context.Context, tx *sql.Tx, cutoff, now time
  (SELECT p.id FROM provider_operations p WHERE `+unattemptedAccountOperation+`)`); err != nil {
 		return fmt.Errorf("retain attempted provider operations: %w", err)
 	}
-	if err := compensateStaleOperationDebitsTx(ctx, tx, now); err != nil {
+	if err := compensateStaleTrafficResetsTx(ctx, tx, now); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE payment_orders SET status='failed',provider_payload='{}',payment_url=NULL,

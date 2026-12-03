@@ -3,7 +3,8 @@
 `embedded_postgres.sh` rehearses the actual production image with no external
 network, read-only root, unprivileged user and a 1 GiB cgroup. It verifies embedded
 PostgreSQL health, tuning/durability, restricted schema/application roles, fresh
-activation, data surviving shutdown/restart, Go memory reservation, and whole
+activation, byte-for-byte copies of the shipped AI assisted control Markdown,
+data surviving shutdown/restart, Go memory reservation, and whole
 container termination when PostgreSQL dies. Dedicated disposable named volumes
 are cleaned up only after the container is removed.
 
@@ -40,6 +41,7 @@ publication. Backend changes in canceled or failed runs remain in the next diff
 and must pass before publication. The read-only GitHub Actions API uses the
 workflow token; unavailable history or API errors run all gates. Release tags
 also run all gates. Pull requests retain filtering against their base branch.
+The embedded API guides under `docs/ai-assisted-control/` are backend inputs.
 The workflow files and `scripts/ci` affect both quality gates; extend their path
 filters when adding another shared CI input.
 The aggregate gate follows the actual shard result, including failures, rather
@@ -58,3 +60,13 @@ image publication. Local automated suites remain prohibited.
 
 Hosted Go fixtures use isolated PostgreSQL databases for runtime, populated
 upgrade and metadata contracts. The package selection manifest is saved for review.
+
+
+The PostgreSQL foundation gate runs migration/recovery drills alongside three
+independent business-contract partitions. `start_postgres.sh` boots the same
+PostgreSQL 18 Compose stack, verifies its roles and initializes encrypted WAL
+on each runner. `contract_partition.py` lists the compiled database binary's
+tests, examples and fuzz seeds and gives each sorted entry to exactly one
+partition. Each partition clones a migrated template on its own server and
+keeps the two-test concurrency limit. The existing infrastructure status
+requires all three partitions and the recovery job to succeed.

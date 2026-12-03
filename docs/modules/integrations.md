@@ -2,9 +2,9 @@
 
 ## Boundary rule
 
-Each integration package translates a documented external protocol into a small application-facing interface. Domain services own interfaces and business decisions; adapters own URLs, authentication, signing, transport timeouts, response decoding, and provider-specific errors. Every method that can block accepts `context.Context`. HTTP clients have explicit timeouts and bounded response bodies. Application adapters submit every X-Node and Emby call to a bounded, paced, context-owned FIFO queue before constructing or invoking the provider client; cancellation and shutdown release blocked callers.
+Each integration package translates a documented external protocol into a small application-facing interface. Domain services own interfaces and business decisions; adapters own URLs, authentication, signing, transport timeouts, response decoding, and provider-specific errors. Every method that can block accepts `context.Context`. HTTP clients have explicit timeouts and bounded response bodies. Telegram and payment adapters submit outbound calls through bounded provider queues. Cancellation and shutdown release waiting callers.
 
-The implementation is split into focused transport, mapping, and lifecycle files without changing the public adapter interfaces. The maintained adapter contracts define the supported methods, paths, queries, bodies and headers; no browser code calls either provider directly. Bundled upstream material has its own version and provenance. Retired PHP examples and the imported Emby OpenAPI document are historical references, not executable integration code or permission to contact their sample servers.
+The implementation is split into focused transport, mapping, and lifecycle files without changing the public adapter interfaces. The maintained adapter contracts define the supported methods, paths, queries, bodies and headers. The browser exchanges provider data through the panel. Bundled upstream material has its own version and provenance. The retained PHP examples document historical payment contracts.
 
 ## Telegram
 
@@ -16,7 +16,7 @@ The adapter exposes raw Telegram IDs as integers internally but API boundaries s
 
 The panel owns encrypted desired configurations, native principals and exact accounting. The authenticated master WebSocket is the sole proxy control plane. Public protocol, native validation and release-trust packages use the source pinned in `go.mod`, documented under `reference/Upstream/X-Node`. Signed-release verification evidence is recorded separately for its specific release; a source pin alone does not verify a deployed binary. There is no legacy REST control surface. `internal/xnode/README.md` documents compilation, command execution, traffic acknowledgment and capability negotiation.
 
-Native commands use the existing durable receipts and per-node execution queue. Waiting for commands runs outside the outbound transport queue so traffic acknowledgments remain responsive. Replay retains the original operation identity, and uncertain external mutations require reconciliation before another attempt. Emby and other queued provider integrations continue through their existing executors.
+Native commands use the existing durable receipts and per-node execution queue. Waiting for commands runs outside the outbound transport queue so traffic acknowledgments remain responsive. Replay retains the original operation identity, and uncertain external mutations require reconciliation before another attempt.
 
 Traffic multipliers are retired: deprecated node metadata stays constant `1`, and all newly accepted reports after the atomic database cutover use 1x, including offline backlog. Previously committed weighted usage, historical rates, rounding carry and financial evidence remain authoritative. The database migration fences the previous runtime and drains traffic writers before establishing each next-sequence boundary; see `internal/platform/database/README.md`. PAYG and hourly prices remain separate.
 
@@ -36,15 +36,9 @@ The adapter persists fiat payable amount/currency, `trade_id`, crypto `actual_am
 
 The bundled BEPusdt references differ on acknowledgement text: the general API document says `success`, while the endpoint-specific v1.19 notification document specifies HTTP 200 and `ok` for paid status. The adapter therefore keeps an administrator-configurable `ok`/`success` response, defaulting to `ok`, with fixtures for both. User cancellation calls the documented signed `/api/v1/order/cancel-transaction` endpoint when a direct transaction has a trade ID; a later authoritative paid notification still wins the race and credits once.
 
-## Emby
-
-The Emby adapter uses an encrypted base URL/token and sends `X-Emby-Token` only to that configured origin. The base URL may include the documented `/emby` prefix; appended paths preserve it. User identifiers must be canonical 32-hex or hyphenated GUID values. It calls the bundled user, password, policy, library, and parental-rating endpoints with bounded responses and typed status errors. Candidate creation is reconciled only by the exact locally persisted name after ambiguous transport failure.
-
-Policy updates never forward a browser document. The adapter fetches the complete current user policy and writes the domain's hardened overlay, preserving remote-access and unrelated fields while disabling hidden-login exposure, remote control, transcoding/remux/conversion, and downloads. Password byte slices are never logged or included in provider error bodies.
-
 ## Failure and verification
 
 - Non-2xx status, malformed JSON, provider-declared error, unexpected content type, oversized body, timeout, or cancelled context becomes a typed/redacted error.
 - Retried requests use stable local order or user identifiers so delayed callbacks and reconciliation can target the original durable record.
 - Adapter tests use `httptest.Server` and assert exact paths, methods, headers, query/body fields, signatures, fixed-decimal preservation, timeouts, redaction, and typed errors.
-- Contract fixtures cover every enabled EZPay/BEPusdt rail, both BEPusdt callback/ack variants, cancellation races, Emby policy enforcement, native traffic replay and command uncertainty, current reference responses, and missing/extra fields. Unknown JSON fields are tolerated only where upstream compatibility requires it; required identifiers and amounts remain strict.
+- Contract fixtures cover every enabled EZPay/BEPusdt rail, both BEPusdt callback/ack variants, cancellation races, native traffic replay and command uncertainty, current reference responses, and missing/extra fields. Unknown JSON fields are tolerated only where upstream compatibility requires it; required identifiers and amounts remain strict.

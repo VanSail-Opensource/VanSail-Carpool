@@ -1,5 +1,7 @@
 # Path item shards
 
+`ai-assisted-control-auth.yaml` describes Mini App grant management and token exchange/renewal. `ai-assisted-control-member.yaml` lists each delegated account operation. `ai-assisted-control-docs.yaml` publishes the guide index and Markdown reads.
+
 `api-v1-admin-xnode-configurations-id.yaml` retains administrator-only native
 configuration deletion: 204 for removal, 404 for a missing document and 409 while
 any current or historical node still references it.
@@ -71,10 +73,6 @@ boundaries. Shared browser routes declare the session-scope selector explicitly.
 - `api-v1-payments-orders.yaml`: `/api/v1/payments/orders`, idempotent durable checkout creation
 - `api-v1-payments-orders-id.yaml`: `/api/v1/payments/orders/{id}`
 - `api-v1-payments-orders-id-cancel.yaml`: `/api/v1/payments/orders/{id}/cancel`, idempotent durable provider cancellation
-- `api-v1-emby-account.yaml`: `/api/v1/emby/account`
-- `api-v1-emby-setup.yaml`: `/api/v1/emby/setup`
-- `api-v1-emby-preferences.yaml`: `/api/v1/emby/preferences`
-- `api-v1-emby-password.yaml`: `/api/v1/emby/password`
 - `api-v1-activity.yaml`: `/api/v1/activity`
 - `api-v1-activity-check-ins.yaml`: `/api/v1/activity/check-ins`
 - `api-v1-activity-bets.yaml`: `/api/v1/activity/bets`
@@ -94,8 +92,6 @@ boundaries. Shared browser routes declare the session-scope selector explicitly.
 - `api-v1-admin-lucky-draw-id-forecast.yaml`: `/api/v1/admin/lucky-draw/{id}/forecast`
 - `api-v1-admin-coupons.yaml`: `/api/v1/admin/coupons`
 - `api-v1-admin-coupons-id.yaml`: `/api/v1/admin/coupons/{id}`
-- `api-v1-admin-emby-accounts.yaml`: `/api/v1/admin/emby-accounts`
-- `api-v1-admin-emby-accounts-id-retry.yaml`: `/api/v1/admin/emby-accounts/{id}/retry`
 - `api-v1-admin-settings.yaml`: `/api/v1/admin/settings`
 - `api-v1-admin-settings-key.yaml`: `/api/v1/admin/settings/{key}`
 - `api-v1-admin-payment-profiles.yaml`: `/api/v1/admin/payment-profiles`
@@ -279,7 +275,6 @@ retain their existing validated endpoint and write scope.
 
 `api-v1-admin-xnode-nodes-id-removal.yaml` queues removal. `api-v1-payg-history.yaml` returns owner history. `api-v1-subscription-connections-leases.yaml` grants a single IP.
 
-`api-v1-admin-emby-connection.yaml` maps `/api/v1/admin/emby-connection` to its administrator GET/PUT contract. Changing the URL requires a fresh token; generic settings endpoints reject the connection keys.
 
 `api-v1-hourly.yaml`, `api-v1-hourly-activate.yaml`, `api-v1-hourly-enrollments-id-disable.yaml`, and `api-v1-hourly-extra-traffic.yaml` expose owner-only hourly controls. `api-v1-admin-hourly-policy.yaml`, `api-v1-admin-hourly-offers.yaml`, and `api-v1-admin-hourly-offers-groupId.yaml` require resource-specific X-Node scopes and CAS versions.
 

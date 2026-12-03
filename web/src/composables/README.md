@@ -41,7 +41,6 @@ separate. Action quotes and permission decisions still await the backend.
 - `useClipboard.ts` provides safe clipboard feedback.
 
 - `useDashboard.ts` loads owner-scoped dashboard summaries, revalidates purchase boundaries and resumes durable subscription-revocation receipts. Usage Breakdown owns detailed traffic.
-- `useEmby.ts` manages Emby setup and preferences.
 
 - `useIntroSequence.ts` drives the onboarding intro sequence.
 - `useIntroSequence.test.ts` covers intro timing and completion.
@@ -115,9 +114,7 @@ disposal and successful updates followed by read failure.
 Administrator list mutations admit one action at a time, retire earlier reads,
 and stop follow-up refreshes after their page is disposed. A confirmed write
 remains successful if only its refresh fails. `useAdminSection.test.ts` covers
-these boundaries. Emby snapshots retain only the newest read, and disposed Emby
-and coupon views cannot publish a previous owner's result or start new writes.
-`useEmby.test.ts` and `useCouponRedemption.test.ts` cover delayed responses.
+these boundaries. `useCouponRedemption.test.ts` covers delayed responses after a coupon view is disposed.
 
 `useTelegramBackButton.test.ts` verifies stacked back-button owners, reactive visibility and final native button cleanup.
 

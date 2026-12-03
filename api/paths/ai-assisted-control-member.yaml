@@ -1,0 +1,188 @@
+balance:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetBalance
+    summary: Read the owner’s available TXB balance
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200':
+        description: Current balance only.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [balance]
+              properties: { balance: { $ref: '../openapi.yaml#/components/schemas/Money' } }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+ledger:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedListLedger
+    summary: Read the owner’s ledger
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - { $ref: '../openapi.yaml#/components/parameters/Cursor' }
+      - { $ref: '../openapi.yaml#/components/parameters/PageSize' }
+    responses:
+      '200': { $ref: './api-v1-ledger.yaml#/get/responses/200' }
+      '400': { $ref: './api-v1-ledger.yaml#/get/responses/400' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '500': { $ref: './api-v1-ledger.yaml#/get/responses/500' }
+
+purchases:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedListPurchases
+    summary: Read the owner’s fixed-term purchase history
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-purchases.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+catalog:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetCatalog
+    summary: Read the catalog visible to this member
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-catalog.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+hourly:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetHourly
+    summary: Read hourly rates, paid access and allowance
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-hourly.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+payg:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetPAYG
+    summary: Read the member’s traffic-priced squads and spending
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-payg.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+usage:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetUsage
+    summary: Read recorded usage and costs for this account
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-usage-breakdown.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+preferences:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetPreferences
+    summary: Read member preferences and current eligibility
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-me-preferences.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+  patch:
+    tags: [AI assisted control]
+    operationId: aiAssistedUpdatePreferences
+    summary: Update the supplied member preferences
+    security: [{ aiAssistedToken: [] }]
+    requestBody: { $ref: './api-v1-me-preferences.yaml#/patch/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-me-preferences.yaml#/patch/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
+displayCurrency:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetDisplayCurrency
+    summary: Read the display currency and conversion rates
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-me-display-currency.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedSetDisplayCurrency
+    summary: Set the member’s display currency
+    security: [{ aiAssistedToken: [] }]
+    requestBody: { $ref: './api-v1-me-display-currency.yaml#/put/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-me-display-currency.yaml#/put/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
+routing:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetRouting
+    summary: Read the member’s routing choices and available paths
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-xnode-routing.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedSaveRouting
+    summary: Queue a revision-checked update to the member’s routing plan
+    security: [{ aiAssistedToken: [] }]
+    parameters: [{ $ref: '../openapi.yaml#/components/parameters/IdempotencyKey' }]
+    requestBody: { $ref: './api-v1-xnode-routing.yaml#/put/requestBody' }
+    responses:
+      '202': { $ref: './api-v1-xnode-routing.yaml#/put/responses/202' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+
+preview:
+  post:
+    tags: [AI assisted control]
+    operationId: aiAssistedPreviewRouting
+    summary: Preview the member’s requested routing choices
+    security: [{ aiAssistedToken: [] }]
+    requestBody: { $ref: './api-v1-xnode-routing-preview.yaml#/post/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-xnode-routing-preview.yaml#/post/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+
+operation:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetOperation
+    summary: Read a routing operation receipt for this member
+    security: [{ aiAssistedToken: [] }]
+    parameters: [{ $ref: '../openapi.yaml#/components/parameters/ResourceID' }]
+    responses:
+      '200': { $ref: './api-v1-operations-id.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }

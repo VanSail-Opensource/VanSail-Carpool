@@ -56,17 +56,6 @@
     "applyFilters": "应用筛选",
     "filtersFailed": "套餐和节点组筛选暂时不可用，仍可继续搜索用户。"
   },
-  "adminEmby": {
-    "title": "Emby 账户",
-    "copy": "查看开通状态并安全重试。",
-    "loadFailed": "无法加载 Emby 账户。",
-    "retryFailed": "开通重试失败。",
-    "summary": "分级 {rating} · {count} 个已屏蔽媒体库 · 更新于 {date}",
-    "retry": "安全重试",
-    "retrying": "正在重试",
-    "none": "暂无 Emby 账户",
-    "noneHint": "成员设置记录会显示在这里。"
-  },
   "adminSquad": {
     "activationRequired": "需要激活码",
     "activationRequiredHint": "保持此区域可见，但新购买前需要输入激活码。",

@@ -20,11 +20,11 @@ type ExpiryRepository interface {
 type ExpiryWorker struct {
 	repository ExpiryRepository
 	remote     BlockRemote
-	secrets    SecretBox
+	secrets    TargetOpener
 	now        func() time.Time
 }
 
-func NewExpiryWorker(repository ExpiryRepository, remote BlockRemote, secrets SecretBox) *ExpiryWorker {
+func NewExpiryWorker(repository ExpiryRepository, remote BlockRemote, secrets TargetOpener) *ExpiryWorker {
 	return &ExpiryWorker{repository: repository, remote: remote, secrets: secrets, now: time.Now}
 }
 
