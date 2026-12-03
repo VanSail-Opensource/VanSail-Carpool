@@ -14,12 +14,16 @@ const format = computed({
   set: (value: SubscriptionFormat) => { preferred.value = value },
 })
 const { options, template } = useClientTemplate(() => props.metadata, () => format.value)
-const url = computed(() => clientDownloadURL(props.metadata.downloadUrl || props.metadata.url, format.value, template.value))
+const url = computed(() => {
+  const base = props.metadata.downloadUrl || props.metadata.url
+  return base ? clientDownloadURL(base, format.value, template.value) : ''
+})
 const { copied, copy, reset } = useClipboard()
 const copyFailed = shallowRef(false)
 watch(url, () => { reset(); copyFailed.value = false }, { flush: 'sync' })
 async function copyLink() {
   const value = url.value
+  if (!value) return
   const success = await copy(value)
   if (value === url.value) copyFailed.value = !success
 }
@@ -29,7 +33,7 @@ async function copyLink() {
   <div class="grid min-w-0 gap-3">
     <h2>{{ t('publicSubscription.clientConfiguration') }}</h2>
     <ClientFormatFields v-model:format="format" v-model:template="template" :enabled="metadata.formats" :options="options" />
-    <UButton class="justify-self-start" color="neutral" variant="outline" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy'" :label="t(copied ? 'common.copied' : 'publicSubscription.copyClient')" @click="copyLink" />
+    <UButton class="justify-self-start" color="neutral" variant="outline" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy'" :label="t(copied ? 'common.copied' : 'publicSubscription.copyClient')" :disabled="!url" @click="copyLink" />
     <template v-if="copyFailed">
       <p role="alert" class="text-sm text-muted">{{ t('publicSubscription.copyFailed') }}</p>
       <UInput :model-value="url" readonly :aria-label="t('publicSubscription.url')" class="w-full font-mono" />

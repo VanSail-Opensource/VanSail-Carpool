@@ -3,10 +3,10 @@ package app
 import (
 	"context"
 	"errors"
+
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
-	"strconv"
 )
 
 func (a proxyProvider) LoadUnifiedSubscription(ctx context.Context, user model.User, links bool) (subscription.MemberSubscription, error) {
@@ -18,7 +18,7 @@ func (a proxyProvider) LoadUnifiedSubscription(ctx context.Context, user model.U
 		if err != nil {
 			return subscription.MemberSubscription{}, err
 		}
-		return a.LoadMemberSubscription(ctx, strconv.FormatInt(identity.ProxyUserID, 10), nil, links)
+		return a.loadIdentitySubscription(ctx, identity, nil, links)
 	})
 }
 
@@ -26,7 +26,7 @@ func (a proxyProvider) LoadSubscriptionForMember(ctx context.Context, user model
 	return a.readAuthenticatedSubscription(ctx, user, func() (subscription.MemberSubscription, error) {
 		identity, err := a.native.IdentityForUser(ctx, user.ID)
 		if err == nil {
-			return a.LoadMemberSubscription(ctx, strconv.FormatInt(identity.ProxyUserID, 10), enabled, links)
+			return a.loadIdentitySubscription(ctx, identity, enabled, links)
 		}
 		if !errors.Is(err, xnode.ErrNotFound) {
 			return subscription.MemberSubscription{}, err
@@ -40,21 +40,21 @@ func (a proxyProvider) LoadMemberSubscription(ctx context.Context, id string, en
 	if err != nil {
 		return subscription.MemberSubscription{}, err
 	}
+	return a.loadIdentitySubscription(ctx, identity, enabled, links)
+}
+
+func (a proxyProvider) loadIdentitySubscription(ctx context.Context, identity xnode.Identity, enabled []string, links bool) (subscription.MemberSubscription, error) {
 	return xnode.ReadSubscription(ctx, a.native, identity, func(current xnode.Identity) (subscription.MemberSubscription, error) {
 		return a.readMemberSubscription(ctx, current, enabled, links)
 	})
 }
 
 func (a proxyProvider) readMemberSubscription(ctx context.Context, identity xnode.Identity, enabled []string, links bool) (subscription.MemberSubscription, error) {
-	readiness, err := a.native.SubscriptionReadiness(ctx, identity)
+	proxies, readiness, err := a.native.MemberSubscriptionInventory(ctx, identity)
 	if err != nil {
 		return subscription.MemberSubscription{}, err
 	}
 	links = links && readiness.Ready
-	proxies, err := a.native.MemberProxies(ctx, identity.UserID)
-	if err != nil {
-		return subscription.MemberSubscription{}, err
-	}
 	if enabled == nil {
 		seen := map[string]bool{}
 		for _, proxy := range proxies {
@@ -72,8 +72,7 @@ func (a proxyProvider) readMemberSubscription(ctx context.Context, identity xnod
 			return subscription.MemberSubscription{}, err
 		}
 	}
-	result := subscription.MemberSubscription{Hosts: []subscription.SubscriptionHost{}}
-	result = projectMemberSubscription(proxies, enabled, links)
+	result := projectMemberSubscription(proxies, enabled, links)
 	result.Ready, result.FirstSyncedAt = readiness.Ready, readiness.FirstSyncedAt
 
 	if links {

@@ -14,7 +14,7 @@ import HostLinkRow from './HostLinkRow.vue'
 import { useSubscriptionData } from './useSubscriptionData'
 import SubscriptionFormats from './SubscriptionFormats.vue'
 
-const { value: subscription, loading, error, refresh } = useSubscriptionData(subscriptionApi.subscription, 60_000, 'subscription.loadFailed', value => value?.ready === false ? 2000 : 60_000)
+const { value: subscription, loading, error, refresh } = useSubscriptionData(subscriptionApi.subscription, 60_000, 'subscription.loadFailed', value => value?.ready === false ? 2000 : 60_000, undefined, () => null)
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
