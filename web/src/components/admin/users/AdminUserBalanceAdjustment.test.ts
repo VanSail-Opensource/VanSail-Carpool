@@ -10,13 +10,16 @@ describe('administrator balance adjustment recovery', () => {
     let finish!: (value: Awaited<ReturnType<typeof api.adjustBalance>>) => void
     const adjust = vi.spyOn(api, 'adjustBalance').mockReturnValue(new Promise(resolve => { finish = resolve }))
     const wrapper = mount(AdminUserBalanceAdjustment, {
-      props: { userId: 'member-1' },
+      props: { userId: 'member-1', memberName: 'Marina', balance: '25.00 TXB' },
       global: { stubs: {
-        Slideover: { props: ['open'], template: '<section v-if="open"><slot name="body" /></section>' },
+        Slideover: { props: ['open', 'title'], template: '<section v-if="open"><h2>{{ title }}</h2><slot name="body" /></section>' },
         FormField: { template: '<div><slot /></div>' }, InlineNotice: true,
       } },
     })
     await wrapper.get('button').trigger('click')
+    expect(wrapper.get('h2').text()).toContain('Marina')
+    expect(wrapper.get('.adjustment-context').text()).toContain('member-1')
+    expect(wrapper.get('.adjustment-context').text()).toContain('25.00 TXB')
     await wrapper.get('#profile-balance-adjustment').setValue('12.50')
     await wrapper.get('input[maxlength="300"]').setValue('Reviewed adjustment')
     await wrapper.findAll('.row-actions button')[0]!.trigger('click')

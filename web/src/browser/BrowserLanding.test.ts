@@ -10,15 +10,15 @@ vi.mock('./session', () => ({ useBrowserSession: () => session }))
 describe('an administrator signing in from another tab', () => {
   it.each([
     ['/admin/users/member?tab=history#billing', '/admin/users/member?tab=history#billing'],
-    ['/admin/access#token=unused', '/admin/settings'],
-    ['//other.example/admin/users', '/admin/settings'],
+    ['/admin/access#token=unused', '/admin/overview'],
+    ['//other.example/admin/users', '/admin/overview'],
   ])('resumes a refreshed session from the entrance with returnTo=%s', async (returnTo, expected) => {
     const placeholder = { render: () => null }
     const router = createRouter({ history: createMemoryHistory(), routes: [
       { path: '/', name: 'browser-entry', component: placeholder },
       { path: '/admin/users/:id', component: placeholder, meta: { console: true } },
       { path: '/admin/access', component: placeholder, meta: { public: true } },
-      { path: '/admin/settings', component: placeholder, meta: { console: true } },
+      { path: '/admin/overview', component: placeholder, meta: { console: true } },
     ] })
     session.isAdmin = false
     await router.push({ path: '/', query: { returnTo } })

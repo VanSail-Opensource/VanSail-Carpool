@@ -99,7 +99,7 @@ func (s *Service) Link(ctx context.Context, user model.User, returnTo string) (s
 		return "", time.Time{}, ErrUnauthorized
 	}
 	if returnTo == "" {
-		returnTo = "/admin/settings"
+		returnTo = "/admin/overview"
 	}
 	if !ValidDestination(returnTo) {
 		return "", time.Time{}, errors.New("invalid administrator destination")

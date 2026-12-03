@@ -1,5 +1,28 @@
 {
   "browser": {
+    "overview": {
+      "title": "Operations overview",
+      "fleet": "Node availability",
+      "inventory": "Total nodes",
+      "offline": "Offline",
+      "noNodes": "No nodes are registered.",
+      "more": "+{count} more",
+      "manageNodes": "Manage nodes",
+      "tasks": "Operator tasks",
+      "member": "Find a member",
+      "memberHint": "Open a profile to review access, balance, and usage.",
+      "offers": "Manage the catalog",
+      "offersHint": "Edit fixed-term plans, squads, availability, and prices.",
+      "payments": "Configure payments",
+      "paymentsHint": "Manage payment providers and account top-up limits.",
+      "pricing": "Review pricing operations",
+      "pricingHint": "Inspect pricing runs and interventions.",
+      "recent": "Failed jobs",
+      "noJobs": "No failed jobs.",
+      "reviewJobs": "Review jobs",
+      "attempts": "Attempts: {count}",
+      "allJobs": "All statuses"
+    },
     "routeLoadFailed": "The requested page could not be loaded.",
     "tools": "Maintenance",
     "table": {

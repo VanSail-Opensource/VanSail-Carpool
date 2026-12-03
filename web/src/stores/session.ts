@@ -1,7 +1,8 @@
-import { computed, shallowRef } from 'vue'
+import { computed, onScopeDispose, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 
 import { api, ApiError } from '@/api/client'
+import { registerMemberExpiryHandler } from '@/api/http'
 import { setCacheSession } from '@/api/cache/session'
 import { preloadSession, stopSessionPreload } from '@/api/cache/preload'
 import { preloadMemberViews, stopMemberViewPreload } from '@/router/memberViews'
@@ -18,6 +19,7 @@ export const useSessionStore = defineStore('session', () => {
   const errorCode = shallowRef<string | null>(null)
   let revision = 0
   let pending: Promise<void> | null = null
+  let lastRecovery: { userID: string; started: number } | undefined
 
   const user = computed(() => session.value?.user ?? null)
   const isAuthenticated = computed(() => session.value !== null)
@@ -102,6 +104,27 @@ export const useSessionStore = defineStore('session', () => {
     status.value = 'idle'
     error.value = null
     errorCode.value = null
+  }
+
+  if (!isBrowserExperience()) {
+    const unregister = registerMemberExpiryHandler(cause => {
+      const userID = user.value?.id
+      if (!userID || status.value !== 'ready') return
+      const now = Date.now()
+      const repeated = lastRecovery?.userID === userID && now - lastRecovery.started < 60_000
+      // Retire all outstanding reads before probing the cookie or exchanging
+      // Telegram launch data. The remounted view issues its own fresh reads.
+      clear()
+      if (repeated) {
+        status.value = 'error'
+        error.value = localizedError(cause, 'auth.authenticationFailed')
+        errorCode.value = cause.code
+        return
+      }
+      lastRecovery = { userID, started: now }
+      void bootstrap()
+    })
+    onScopeDispose(unregister)
   }
 
   return {

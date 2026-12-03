@@ -16,11 +16,11 @@
 - `useAdminUserHourly.ts` owns the hourly projection load with abort/generation guards, the quoted policy version and idempotent disable queuing.
 - `AdminUserHistory.vue` presents tabbed Emby, payment, refund, and durable-operation tables, with refund and courtesy-credit actions only for that profile's eligible payment records.
 - `AdminUserIPBlocks.vue` presents active member-created blocks and exposes only the administrator unblock action.
-- `AdminUserOverview.vue` presents identity, balance, synchronization, and the active combo.
+- `AdminUserOverview.vue` presents selectable account identifiers, wallet action, synchronization status, current fixed-term plan, and timestamps.
 - `AdminUserPM.vue` moves PM controls, topic navigation, repair, delivery history, and read status into the selected profile.
 - `AdminUserPM.test.ts` preserves ambiguous moderation errors and replay keys, keeps queued receipt polling mounted, and permits explicit repair after a known pending-review result. Accepted moderation and terminal results request a quiet parent refresh, preserving the receipt owner while updating committed flags.
 - `AdminUserCouponActions.vue` grants or historically discards active purchase-discount wallet coupons.
-- `AdminUserSearchFilters.vue` supplies browser popover state, combo, and squad facets with AND/OR composition.
+- `AdminUserSearchFilters.vue` supplies state, combo, and squad facets with AND/OR composition. Reopening it restores the applied filters, so dismissing an unsubmitted change leaves the directory intact.
 - `AdminUserAccountContext.vue` presents successful affiliate history without duplicating member facts.
 - `AdminUserProfilePage.vue` composes the aggregate user workflow, its focused dialogs, and the administrator hourly projection.
 - `AdminUserIPBlocks.test.ts` verifies that administrator profiles expose unblock without a block control.
@@ -31,8 +31,7 @@
 - Table cells and native overlays keep the profile stable during mutation review.
 `useAdminRefundQuote.ts` loads server refund suggestions without overwriting manual edits or changed entitlement contexts. `useAdminRefundQuote.test.ts` covers defaults, failed loads, retries and stale responses.
 
-The profile uses accessible tabs for entitlement, pricing, metrics, history, and
-account workspaces. Only the selected workspace mounts its data-heavy content;
+The profile uses accessible tabs for access, pricing, traffic, payment and operation records, messages and referrals, and account controls. A validated `workspace` query preserves the selected tab across refreshes and offers shareable member-specific links. The balance adjustment dialog identifies its account and current balance before the operator submits a signed amount. Only the selected workspace mounts its data-heavy content;
 the tab list scrolls horizontally when necessary on small screens.
 `AdminUserOverview.vue` supplies independent browser identity and metric geometry;
 it does not rely on Mini App styles. Native browser navigation opens PM topics.

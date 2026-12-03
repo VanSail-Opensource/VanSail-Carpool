@@ -15,7 +15,7 @@ const { t } = useI18n()
 const identity = useSessionStore()
 const session = useBrowserSession()
 const drawerOpen = shallowRef(false)
-const section = computed(() => String(route.params.section || route.meta.adminSection || 'settings'))
+const section = computed(() => String(route.params.section || route.meta.adminSection || 'overview'))
 const group = computed(() => adminGroups.find(value => value.sections.some(item => item.value === section.value)))
 const current = computed(() => group.value?.sections.find(item => item.value === section.value))
 const sectionTitle = computed(() => t(current.value?.labelKey ?? 'browser.console'))
@@ -47,7 +47,7 @@ async function logout(): Promise<void> {
       :ui="{ root: 'console-rail', content: 'console-rail console-rail--mobile', header: 'browser-sidebar-header', body: 'browser-sidebar-body', footer: 'browser-sidebar-footer' }"
     >
       <template #header="{ collapsed }">
-        <RouterLink class="browser-wordmark" to="/admin/settings" :aria-label="t('app.name')">
+        <RouterLink class="browser-wordmark" to="/admin/overview" :aria-label="t('app.name')">
           <span class="browser-brand-icon"><UIcon name="i-ph-intersect-square-bold" aria-hidden="true" /></span>
           <span v-if="!collapsed">{{ t('app.name') }}<small>{{ t('browser.console') }}</small></span>
         </RouterLink>
@@ -81,9 +81,9 @@ async function logout(): Promise<void> {
       </template>
       <template #body>
         <main id="main-content" ref="mainContent" tabindex="-1" :aria-label="detailTitle || sectionTitle">
-          <h1 v-if="section !== 'statistics'" class="sr-only">{{ detailTitle || sectionTitle }}</h1>
+          <h1 v-if="section !== 'statistics' && section !== 'overview'" class="sr-only">{{ detailTitle || sectionTitle }}</h1>
           <UAlert v-if="session.error" color="warning" variant="soft" :title="session.error" class="mb-4" />
-          <div class="console-sheet"><slot /></div>
+          <div :class="section === 'overview' ? 'console-home' : 'console-sheet'"><slot /></div>
         </main>
       </template>
     </UDashboardPanel>

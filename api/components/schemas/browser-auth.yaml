@@ -18,7 +18,7 @@
     "properties": {
       "returnTo": {
         "type": "string",
-        "description": "Local /admin destination; defaults to /admin/settings."
+        "description": "Local /admin destination; defaults to /admin/overview."
       }
     }
   },

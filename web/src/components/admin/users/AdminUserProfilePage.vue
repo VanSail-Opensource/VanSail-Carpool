@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue'
 
+import { useRoute, useRouter } from 'vue-router'
+import { adminUserName } from './adminUserFormat'
 import UserPricingAnalysis from '../pricing/UserPricingAnalysis.vue'
 import { usdtApi } from '@/api/usdt'
 import AdminPaymentCreditDialog from './AdminPaymentCreditDialog.vue'
@@ -31,14 +33,25 @@ import { useAdminUserProfile } from './useAdminUserProfile'
 const props = defineProps<{ userId: string }>()
 const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const profile = useAdminUserProfile(toRef(props, 'userId'))
 const tabs = computed(() => [
-  { value: 'entitlements', slot: 'entitlements' as const, label: t('adminUserProfile.entitlements') },
+  { value: 'entitlements', slot: 'entitlements' as const, label: t('memberDirectory.access') },
   { value: 'pricing', slot: 'pricing' as const, label: t('userPrices.title') },
   { value: 'metrics', slot: 'metrics' as const, label: t('adminNative.title') },
-  { value: 'history', slot: 'history' as const, label: t('adminUserProfile.records') },
-  { value: 'account', slot: 'account' as const, label: t('adminUserProfile.actionsAndContext') },
+  { value: 'history', slot: 'history' as const, label: t('memberDirectory.billing') },
+  { value: 'support', slot: 'support' as const, label: t('memberDirectory.support') },
+  { value: 'account', slot: 'account' as const, label: t('memberDirectory.account') },
 ])
+const workspace = computed({
+  get: () => tabs.value.find(tab => tab.value === route.query.workspace)?.value ?? 'entitlements',
+  set: (value: string) => {
+    if (tabs.value.some(tab => tab.value === value)) {
+      void router.replace({ path: route.path, query: { ...route.query, workspace: value === 'entitlements' ? undefined : value }, hash: route.hash }).catch(() => undefined)
+    }
+  },
+})
 const editing = shallowRef<AdminEntitlement | null>(null)
 const refunding = shallowRef<AdminEntitlement | null>(null)
 const manualOpen = shallowRef(false)
@@ -169,7 +182,7 @@ async function resolveOperation(payload: { resolution: OperationResolution; reas
 function refresh(): void {
   profile.clearActionError()
   manualMessage.value = null
-  void profile.load()
+  void profile.load(Boolean(profile.detail.value))
 }
 
 function openIPUnblock(block: AdminUserDetail['ipBlocks'][number]): void {
@@ -190,7 +203,7 @@ async function unblockIP(): Promise<void> {
 
 watch(() => unblockOperation.receipt.value, (receipt) => {
   if (!receipt || !unblockOperation.terminal.value) return
-  void profile.load()
+  void profile.load(Boolean(profile.detail.value))
   if (receipt.status === 'succeeded') unblockingIP.value = null
 })
 </script>
@@ -198,38 +211,49 @@ watch(() => unblockOperation.receipt.value, (receipt) => {
 <template>
   <section class="admin-panel admin-profile">
     <div class="admin-profile-toolbar">
-      <UButton color="neutral" variant="outline" :to="`/admin/users/${encodeURIComponent(userId)}/pricing`" :label="t('pricing.title')" />
       <UButton color="neutral" variant="ghost" icon="i-ph-arrow-left" :label="t('adminUserProfile.backToUsers')" @click="emit('back')" />
-      <UButton color="neutral" variant="outline" icon="i-ph-arrow-clockwise" :label="t('common.refresh')" :loading="profile.loading.value" @click="refresh" />
+      <UButton color="neutral" variant="outline" icon="i-ph-arrow-clockwise" :label="t('common.refresh')" :loading="profile.loading.value || profile.refreshing.value" :disabled="busy" @click="refresh" />
     </div>
     <InlineNotice v-if="profile.conflict.value" tone="warning" :title="t('adminUserProfile.conflictTitle')">{{ t('adminUserProfile.conflict') }}</InlineNotice>
-    <InlineNotice v-else-if="profile.error.value" tone="warning">{{ profile.error.value }}</InlineNotice>
+    <InlineNotice v-else-if="profile.error.value" tone="warning">
+      {{ profile.error.value }}
+      <span v-if="profile.loadError.value && profile.detail.value">{{ t('memberDirectory.stale') }}</span>
+    </InlineNotice>
     <InlineNotice v-if="courtesyMessage" tone="success">{{ courtesyMessage }}</InlineNotice>
     <InlineNotice v-if="manualMessage" tone="success">{{ manualMessage }}</InlineNotice>
     <InlineNotice v-if="queuedOperation" tone="success">{{ t('adminUserProfile.operationQueued', { id: queuedOperation.id }) }}</InlineNotice>
-    <div v-if="profile.loading.value" class="admin-loading" :aria-label="t('adminUserProfile.loading')">
+    <div v-if="profile.loading.value" class="admin-loading" role="status">
+      <span class="sr-only">{{ t('adminUserProfile.loading') }}</span>
       <USkeleton class="h-24" /><USkeleton class="h-48" /><USkeleton class="h-36" />
     </div>
     <template v-else-if="profile.detail.value">
-      <AdminUserOverview :detail="profile.detail.value" />
-      <AdminUserBalanceAdjustment :user-id="userId" @changed="refresh" />
-      <UTabs :items="tabs" default-value="entitlements" color="neutral" variant="link" class="min-w-0 w-full" :ui="{ list: 'overflow-x-auto', trigger: 'shrink-0' }">
+      <AdminUserOverview :detail="profile.detail.value">
+        <template #balance-action>
+          <AdminUserBalanceAdjustment :user-id="userId" :member-name="adminUserName(profile.detail.value)" :balance="formatMoney(profile.detail.value.balance)" @changed="refresh" />
+        </template>
+      </AdminUserOverview>
+      <UTabs v-model="workspace" :items="tabs" color="neutral" variant="link" class="min-w-0 w-full" :ui="{ list: 'overflow-x-auto', trigger: 'shrink-0' }">
         <template #entitlements><AdminUserEntitlements :items="profile.detail.value.entitlements" :busy="busy" @add="openManualGrant" @edit="openEditor" @refund="openRefund" /><AdminUserHourly :user-id="userId" /></template>
-        <template #pricing><UserPricingAnalysis :key="userId" :user-id="userId" /></template>
+        <template #pricing>
+          <UButton color="neutral" variant="outline" icon="i-ph-chart-line" :to="`/admin/users/${encodeURIComponent(userId)}/pricing`" :label="t('pricing.title')" />
+          <UserPricingAnalysis :key="userId" :user-id="userId" />
+        </template>
         <template #metrics><AdminUserMetrics :user-id="userId" /></template>
         <template #history><AdminUserHistory :detail="profile.detail.value" :busy="busy" @resolve="resolving = $event" @refund-payment="openPaymentRefund" @credit-payment="openPaymentCredit" /></template>
+        <template #support>
+          <AdminUserPM :conversation="profile.detail.value.pmConversation" @changed="profile.load(true)" />
+          <AdminUserAccountContext :detail="profile.detail.value" />
+        </template>
         <template #account>
           <div class="admin-workspace-grid">
             <AdminUserProviderActions :user-id="userId" :detail="profile.detail.value" @changed="refresh" @queued="queueOperation" />
             <AdminUserCouponActions :user-id="userId" :grants="profile.detail.value.couponWallet" @changed="refresh" />
-            <AdminUserAccountContext :detail="profile.detail.value" />
-            <AdminUserPM :conversation="profile.detail.value.pmConversation" @changed="profile.load(true)" />
             <AdminUserIPBlocks :items="profile.detail.value.ipBlocks" :busy="busy" @unblock="openIPUnblock" />
           </div>
         </template>
       </UTabs>
     </template>
-    <div v-else class="empty-inline"><div><h3>{{ t('adminUserProfile.unavailable') }}</h3><p>{{ t('adminUserProfile.unavailableHint') }}</p></div></div>
+    <div v-else class="empty-inline"><h3>{{ t('adminUserProfile.unavailable') }}</h3><UButton color="neutral" variant="outline" :label="t('common.tryAgain')" @click="refresh" /></div>
 
     <AdminEntitlementEditor :open="editing !== null" :item="editing" :combos="profile.options.value.combos" :squads="profile.options.value.squads" :busy="busy" :options-loading="profile.optionsLoading.value" :error="dialogError" @update:open="!$event && (editing = null)" @save="saveEntitlement" />
     <AdminManualEntitlementDialog :open="manualOpen" :combos="profile.options.value.combos" :squads="profile.options.value.squads" :busy="busy" :options-loading="profile.optionsLoading.value" :error="dialogError" @update:open="!$event && (manualOpen = false)" @save="createEntitlement" />

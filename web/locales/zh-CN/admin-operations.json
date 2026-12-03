@@ -1,10 +1,29 @@
 {
+  "memberDirectory": {
+    "directory": "会员目录",
+    "loaded": "当前已显示 {count} 个账户",
+    "reset": "重置搜索与筛选",
+    "applied": "筛选（{count}）",
+    "synchronization": "凭据同步",
+    "accountId": "账户 ID",
+    "adjustBalance": "调整余额",
+    "reviewBalance": "调整 {name} 的余额",
+    "support": "消息与邀请记录",
+    "account": "账户控制",
+    "billing": "付款与操作记录",
+    "access": "套餐与访问权限",
+    "stale": "当前显示上次加载的资料。请刷新以核实账户最新状态。",
+    "emptyDirectory": "暂无会员账户",
+    "fixedPlan": "固定期限套餐"
+  },
   "adminReason": {
     "reason": "原因",
     "placeholder": "审计记录必填",
     "working": "处理中"
   },
   "adminSettings": {
+    "findField": "按名称或配置键查找设置",
+    "noFields": "没有匹配的设置。",
     "missingSections": "请先加载以下分区，再保存设置：{sections}。",
     "listSeparator": "、",
     "partialSave": "部分设置未能保存。请查看各部分的错误后重试。已成功保存的更改已经生效。",

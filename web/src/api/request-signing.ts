@@ -1,3 +1,4 @@
+import '@/utils/objectHasOwn'
 import { hmac } from '@noble/hashes/hmac.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 

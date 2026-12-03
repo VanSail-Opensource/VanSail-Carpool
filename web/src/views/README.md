@@ -3,7 +3,7 @@
 - `KnowledgebaseView.vue` delegates to the shared, localized visual lesson catalog.
 
 - `ActivityView.vue` delegates to games, check-in, draws, and activity history.
-- `AdminView.vue` resolves and lazy-loads the selected administrative section.
+- `AdminView.vue` resolves and lazy-loads the selected administrative section. In settings, the `settingsTab` and `category` query parameters preserve the selected editor in shared links.
 - `AdminUserView.vue` is the thin browser aggregate-profile route entrance and returns to the user list.
 - `CatalogView.vue` delegates to Charge by traffic and Charge by hour. Existing fixed-term renewal remains in Home benefits.
 - `ConnectionsView.vue` delegates to the member connection scan and selected-IP unlink workflow.

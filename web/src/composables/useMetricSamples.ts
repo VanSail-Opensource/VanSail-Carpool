@@ -18,7 +18,7 @@ export function useMetricSamples() {
     for (const [key, value] of Object.entries(values)) {
       if (!Number.isFinite(value) || value < 0) continue
       const previous = series.value[key] ?? []
-      const last = previous.at(-1)
+      const last = previous[previous.length - 1]
       next[key] = last && last.at >= at ? previous : [...previous.slice(-(metricSampleLimit - 1)), { at, value }]
     }
     series.value = next

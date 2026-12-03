@@ -32,7 +32,13 @@ export async function xnodeAvailabilityScenarios(scenario, size) {
     await page.locator('.error-state').waitFor()
     assert.equal(await page.locator('.xnode-row').count(), 0)
     await capture('required-inventory-error')
-    await page.getByRole('tab', { name: 'Global settings', exact: true }).click()
+    const picker = page.getByRole('combobox', { name: 'X-Node sections', exact: true })
+    if (await picker.isVisible()) {
+      await picker.click()
+      await page.getByRole('option', { name: 'Global settings', exact: true }).click()
+    } else {
+      await page.getByRole('link', { name: 'Global settings', exact: true }).click()
+    }
     await page.getByLabel('Global connections per user', { exact: true }).waitFor()
     assert.equal(new globalThis.URL(page.url()).searchParams.get('xnodeTab'), 'global')
     assert.equal(await page.locator('.error-state').count(), 0)
@@ -56,6 +62,25 @@ export async function xnodeAvailabilityScenarios(scenario, size) {
     await page.getByText('No nodes configured.', { exact: true }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'Add node', exact: true }).isEnabled(), false)
     await capture('empty')
+  })
+  await scenario(size, 'xnode-inventory-search', 'xnode-audit.html?availability', async page => {
+    const search = page.getByRole('searchbox', { name: 'Search nodes', exact: true })
+    await search.fill('Singapore')
+    assert.equal(await page.locator('.xnode-row').count(), 1)
+    await page.locator('.xnode-row').getByText('Singapore', { exact: true }).waitFor()
+    await search.fill('no-matching-node')
+    await page.getByText('No nodes match these filters.', { exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+    assert.equal(await page.locator('.xnode-row').count(), 2)
+    assert.deepEqual(await page.evaluate(() => globalThis.__xnodeAudit.writes), [])
+  })
+  await scenario(size, 'xnode-logs-without-telemetry', 'xnode-audit.html?availability&unavailable=metrics&xnodeTab=metrics', async page => {
+    await page.getByRole('status').filter({ hasText: metricWarning }).waitFor()
+    await page.getByRole('button', { name: 'View logs for Amsterdam', exact: true }).click()
+    const logs = page.getByRole('dialog')
+    await logs.getByText(/Constructed Amsterdam log update/).waitFor()
+    assert.equal(await logs.getByRole('button', { name: 'Download last 144 hours' }).isEnabled(), true)
+    assert.deepEqual(await page.evaluate(() => globalThis.__xnodeAudit.writes), [])
   })
   await scenario(size, 'xnode-ddns-discovery-unavailable', 'xnode-audit.html?ddns&zones-empty', async (page, capture) => {
     await page.locator('.xnode-row').first().getByRole('button', { name: 'Edit', exact: true }).click()

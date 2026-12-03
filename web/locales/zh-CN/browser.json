@@ -1,5 +1,28 @@
 {
   "browser": {
+    "overview": {
+      "title": "运营总览",
+      "fleet": "节点可用性",
+      "inventory": "节点总数",
+      "offline": "离线",
+      "noNodes": "尚未登记节点。",
+      "more": "另有 {count} 个",
+      "manageNodes": "管理节点",
+      "tasks": "常用操作",
+      "member": "查找成员",
+      "memberHint": "打开成员档案，查看权限、余额与用量。",
+      "offers": "管理商品目录",
+      "offersHint": "编辑定期套餐、车队、上架状态与价格。",
+      "payments": "配置支付",
+      "paymentsHint": "管理支付渠道及账户充值限额。",
+      "pricing": "查看定价作业",
+      "pricingHint": "查看定价作业及人工调整。",
+      "recent": "失败作业",
+      "noJobs": "没有失败作业。",
+      "reviewJobs": "查看作业",
+      "attempts": "已尝试 {count} 次",
+      "allJobs": "所有状态"
+    },
     "routeLoadFailed": "无法加载请求的页面。",
     "tools": "维护",
     "table": {

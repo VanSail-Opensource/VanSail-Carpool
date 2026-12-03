@@ -1,6 +1,27 @@
 import assert from 'node:assert/strict'
 
 export async function memberRecoveryScenarios(scenario, size) {
+  if (size.name === 'mobile') {
+    for (const persistent of [false, true]) {
+      await scenario(size, `telegram-route-recovery-${persistent ? 'persistent' : 'transient'}`, `subscription-audit.html?shell&mode=home&telegram&stale-chunk${persistent ? '&persistent-chunk' : ''}`, async page => {
+        const launch = page.url()
+        let documents = 0
+        page.on('framenavigated', frame => { if (frame === page.mainFrame()) documents++ })
+        await page.locator('.bottom-nav').getByRole('link', { name: 'Explore' }).click()
+        if (persistent) {
+          await page.getByRole('heading', { name: 'This page could not open' }).waitFor()
+          await page.getByRole('button', { name: 'Home', exact: true }).click()
+          await page.locator('.home-balance').waitFor()
+        } else {
+          await page.locator('.catalog-experience').waitFor()
+        }
+        assert.equal(page.url(), launch)
+        assert.equal(documents, 1)
+        assert.equal(await page.evaluate(() => globalThis.sessionStorage.getItem('txc-member-route-recovery')), null)
+        assert.equal(await page.locator('main.app-main').count(), 1)
+      })
+    }
+  }
   await scenario(size, 'subscription-independent-retry', 'subscription-audit.html?templates', async (page, capture) => {
     const format = page.getByRole('combobox', { name: 'Subscription format' })
     const copy = page.getByRole('button', { name: 'Copy client link' })

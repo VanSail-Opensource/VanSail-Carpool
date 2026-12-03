@@ -40,7 +40,7 @@ function lookup(key: string, source: unknown): unknown {
     if (!value || typeof value !== 'object') return undefined
     const record = value as Record<string, unknown>
     const remaining = segments.slice(index).join('.')
-    if (Object.hasOwn(record, remaining)) return record[remaining]
+    if (Object.prototype.hasOwnProperty.call(record, remaining)) return record[remaining]
     value = record[segments[index]!]
   }
   return value

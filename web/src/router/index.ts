@@ -4,7 +4,7 @@ import { useSessionStore } from '@/stores/session'
 import { getTelegramStartParam, isTelegramWebAppDetected } from '@/utils/telegram'
 import { resolveProtectedRoute } from './guards'
 import { createAppHistory } from './history'
-import { beginRouteRecovery, completeRouteRecovery, isRouteChunkError } from './recovery'
+import { installMemberRouteRecovery } from './memberRouteRecovery'
 import { memberViews } from './memberViews'
 
 export function createMemberRouter(hostReady?: Promise<unknown>) {
@@ -43,20 +43,7 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
   })
 
   let telegramStartParamConsumed = false
-  router.afterEach((to) => { completeRouteRecovery(to.fullPath) })
-
-  router.onError((error, to) => {
-    if (!isRouteChunkError(error) || !beginRouteRecovery(to.fullPath)) return
-    if (isTelegramWebAppDetected()) {
-      void router.replace(to.fullPath).catch(() => undefined)
-      return
-    }
-    try {
-      window.location.reload()
-    } catch {
-      // A WebView may reject reload while its host is changing state.
-    }
-  })
+  const memberRecovery = installMemberRouteRecovery(router)
 
   router.beforeEach(async (to) => {
     const store = useSessionStore()
@@ -78,5 +65,5 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
     return true
   })
 
-  return router
+  return Object.assign(router, { memberRecovery })
 }
