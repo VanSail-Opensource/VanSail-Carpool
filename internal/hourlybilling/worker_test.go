@@ -37,8 +37,8 @@ func TestPaidActivationReplayIgnoresNewPolicyAndNeverChargesTwice(t *testing.T) 
 	if err := s.HandleProviderOperation(context.Background(), op, job); err != nil {
 		t.Fatal(err)
 	}
-	if policy.reads != reads || balanceFixture(t, s, user) != paid {
-		t.Fatal("accepted replay depended on mutable terms or charged again")
+	if policy.reads != reads || balanceFixture(t, s, user) != paid || native.resumes != 2 {
+		t.Fatal("paid activation must retry native admission once per attempt without rereading terms or charging again")
 	}
 	op, _ = reloadOperation(t, s, op.Receipt.ID)
 	if op.Receipt.Status != "succeeded" {

@@ -87,3 +87,30 @@ func TestHourlyPurgeCannotBypassReachabilityAdmissionAndDurableCursor(t *testing
 		t.Fatal("refused bare purge changed the enrollment", current, err)
 	}
 }
+
+func TestHourlyPolicyPrincipalsRequireEnabledParent(t *testing.T) {
+	s, parent, _, enrollment, at := usageHistoryFixture(t)
+	ctx := context.Background()
+	if _, err := s.db.ExecContext(ctx, `UPDATE users SET onboarding_state='complete' WHERE id=$1`, parent.UserID); err != nil {
+		t.Fatal(err)
+	}
+	check := func(want int) {
+		t.Helper()
+		principals, err := s.XNodeHourlyPolicyPrincipals(ctx, at)
+		if err != nil || len(principals) != want {
+			t.Fatalf("hourly principals = %v, err = %v, want %d entries", principals, err, want)
+		}
+		if want == 1 && principals[0].EnrollmentID != enrollment.EnrollmentID {
+			t.Fatalf("unexpected enrollment %q", principals[0].EnrollmentID)
+		}
+	}
+	check(1)
+	if _, err := s.db.ExecContext(ctx, `UPDATE xnode_identities SET access_disabled=1 WHERE proxy_user_id=$1`, parent.ProxyUserID); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
+	if _, err := s.db.ExecContext(ctx, `UPDATE xnode_identities SET user_id=NULL,service_name='detached-parent',access_disabled=0 WHERE proxy_user_id=$1`, parent.ProxyUserID); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
+}

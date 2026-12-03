@@ -30,8 +30,8 @@ type nativeCoordinator interface {
 	HourlySquadReadiness(context.Context, string, ...string) (xnode.HourlyReadiness, error)
 	PrepareHourlyPrincipal(context.Context, string) (xnode.HourlyPrincipal, error)
 	PreflightHourlyEnrollment(context.Context, string) (xnode.HourlyReadiness, error)
+	// SyncHourlyEnrollment resumes eligible owners under the wallet lock and verifies deployment.
 	SyncHourlyEnrollment(context.Context, string) error
-	ResumeHourlyOwner(context.Context, string, int64) error
 	CloseHourlyOwnerIfIdle(context.Context, string, int64, string) error
 }
 

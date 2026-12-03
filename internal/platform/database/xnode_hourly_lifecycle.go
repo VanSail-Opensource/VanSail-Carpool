@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
@@ -38,32 +39,18 @@ func (s *Store) WithHourlyOwnerLifecycle(ctx context.Context, intent xnode.Hourl
 	if err != nil {
 		return nil, false, err
 	}
-	query := `SELECT ` + hourlyPrincipalColumns + ` FROM hourly_enrollments e WHERE e.owner_id=$1 AND e.account_generation<=$2`
-	args := []any{intent.OwnerID, intent.ThroughGeneration}
-	if !intent.Resume {
-		query += ` AND e.id=$3 AND e.account_generation=$2 AND e.status IN('funding_suspended','disabled','closed')`
-		args = append(args, intent.EnrollmentID)
-	} else {
-		query += ` AND false` // Resume needs only the users-row/paid-benefit fence.
-	}
-	rows, err := tx.QueryContext(ctx, query+` ORDER BY e.id LIMIT 128 FOR UPDATE`, args...)
-	if err != nil {
-		return nil, false, err
-	}
 	principals := []xnode.HourlyPrincipal{}
-	for rows.Next() {
-		p, e := scanHourlyPrincipal(rows)
-		if e != nil {
-			rows.Close()
-			return nil, false, e
+	if !intent.Resume {
+		// Closing requires the exact terminal enrollment. Resume needs only
+		// the users-row lock and the current paid-benefit check above.
+		p, err := scanHourlyPrincipal(tx.QueryRowContext(ctx, `SELECT `+hourlyPrincipalColumns+` FROM hourly_enrollments e WHERE e.id=$1 AND e.owner_id=$2 AND e.account_generation=$3 AND e.status IN('funding_suspended','disabled','closed') FOR UPDATE`, intent.EnrollmentID, intent.OwnerID, intent.ThroughGeneration))
+		if errors.Is(err, xnode.ErrNotFound) {
+			return nil, false, xnode.ErrConflict
+		}
+		if err != nil {
+			return nil, false, err
 		}
 		principals = append(principals, p)
-	}
-	if err = finishCompileRows(rows); err != nil {
-		return nil, false, err
-	}
-	if !intent.Resume && len(principals) == 0 {
-		return nil, false, xnode.ErrConflict
 	}
 	if allowed && mark != nil {
 		if err = mark(); err != nil {

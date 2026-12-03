@@ -38,13 +38,16 @@ func (s *Store) XNodeHourlyPrincipals(ctx context.Context, owner, node string) (
 
 // Joined current authority for the two-second provider: no per-enrollment
 // owner/restriction/period SQL and no financial/live-policy state cache.
+// The scalar owner lookup uses the unique user_id index even in a generic
+// prepared plan. A missing parent returns NULL and fails the access check.
 func (s *Store) XNodeHourlyPolicyPrincipals(ctx context.Context, now time.Time) ([]xnode.HourlyPrincipal, error) {
 	return s.queryHourlyPrincipals(ctx, `SELECT `+hourlyPrincipalColumns+` FROM hourly_enrollments e
  JOIN users u ON u.id=e.owner_id AND u.account_generation=e.account_generation AND u.account_status='active' AND u.onboarding_state='complete'
- JOIN xnode_identities parent ON parent.user_id=u.id AND parent.access_disabled=0
  JOIN xnode_identities i ON i.proxy_user_id=e.proxy_user_id AND i.current_period_id=e.period_id AND i.service_name='member-hourly-'||e.id AND i.access_disabled=0
  JOIN xnode_periods p ON p.id=e.period_id AND p.proxy_user_id=e.proxy_user_id AND p.status='open' AND p.strategy='NO_RESET' AND p.purchase_id IS NULL
- WHERE e.status='active' AND e.paid_through>$1 AND NOT EXISTS(SELECT 1 FROM admin_temporary_bans b WHERE b.user_id=e.owner_id AND b.restored_at IS NULL)
+ WHERE e.status='active' AND e.paid_through>$1
+ AND (SELECT parent.access_disabled FROM xnode_identities parent WHERE parent.user_id=e.owner_id)=0
+ AND NOT EXISTS(SELECT 1 FROM admin_temporary_bans b WHERE b.user_id=e.owner_id AND b.restored_at IS NULL)
  ORDER BY e.owner_id,e.id`, now.UTC())
 }
 

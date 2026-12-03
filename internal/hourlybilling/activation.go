@@ -81,13 +81,6 @@ func (s *Service) applyActivation(ctx context.Context, op providerops.Operation,
 	if s.native == nil {
 		return wait("HOURLY_NATIVE_PENDING", ErrUnavailable)
 	}
-	// The native lifecycle repeats current generation/paid eligibility under the
-	// same owner lock. A historical paid receipt cannot resume a disabled benefit.
-	if e.Status == model.HourlyActive && e.PaidThrough != nil && e.PaidThrough.After(s.now()) {
-		if err := s.native.ResumeHourlyOwner(ctx, e.OwnerID, e.AccountGeneration); err != nil {
-			return wait("HOURLY_RESUME_PENDING", err)
-		}
-	}
 	if err := s.native.SyncHourlyEnrollment(ctx, e.ID); err != nil {
 		return wait("HOURLY_APPLICATION_PENDING", err)
 	}

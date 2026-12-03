@@ -44,7 +44,7 @@ func (s *Service) routingInput(ctx context.Context, identity Identity, choices [
 	for _, t := range catalog.Templates {
 		templates[t.ID] = t
 	}
-	if err := s.loadRoutingEndpoints(ctx, identity, &in); err != nil {
+	if err := s.loadRoutingEndpoints(ctx, identity, &in, choices); err != nil {
 		return in, err
 	}
 	if err := in.resolveChoices(choices); err != nil {
