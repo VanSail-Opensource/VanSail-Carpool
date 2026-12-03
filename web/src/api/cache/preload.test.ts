@@ -15,7 +15,7 @@ describe('authenticated preload scheduling', () => {
     preloadSession(session('user'))
     await vi.runAllTimersAsync()
     expect(request.mock.calls.some(([path]) => path.startsWith('/api/v1/admin/'))).toBe(false)
-    expect(request.mock.calls.some(([path]) => path === '/api/v1/emby/account')).toBe(true)
+    expect(request.mock.calls.some(([path]) => path === '/api/v1/affiliates')).toBe(true)
   })
 
   it('contains partial failures while Mini App admins preload only member data', async () => {
@@ -26,7 +26,7 @@ describe('authenticated preload scheduling', () => {
     preloadSession(session('admin'))
     await vi.runAllTimersAsync()
     expect(request.mock.calls.some(([path]) => path.includes('/statistics'))).toBe(false)
-    expect(request.mock.calls.some(([path]) => path === '/api/v1/emby/account')).toBe(true)
+    expect(request.mock.calls.some(([path]) => path === '/api/v1/affiliates')).toBe(true)
     expect(request.mock.calls.some(([path]) => path === '/api/v1/xnode/diy')).toBe(true)
     expect(request.mock.calls.some(([path]) => path.includes('/admin/') || path.includes('/database/'))).toBe(false)
   })

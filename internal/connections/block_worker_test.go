@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/providerops"
 )
 
@@ -52,8 +53,9 @@ func (r *blockWorkerRepo) CompleteConnectionIPBlockOperation(_ context.Context, 
 
 type workerSecrets struct{}
 
-func (workerSecrets) Seal(string, []byte) (string, error) { return "cipher", nil }
-func (workerSecrets) Open(string, string) ([]byte, error) { return []byte("203.0.113.8"), nil }
+func (workerSecrets) OpenConnectionIPTarget(context.Context, secret.ConnectionIPTarget, secret.ConnectionIPOwnerLookup) ([]byte, error) {
+	return []byte("203.0.113.8"), nil
+}
 
 type blockWorkerRemote struct {
 	events                                 []string

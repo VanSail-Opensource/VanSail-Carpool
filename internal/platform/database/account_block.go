@@ -47,9 +47,8 @@ func (s *Store) retryAttempt_HandleTelegramBotStatus(ctx context.Context, telegr
 }
 
 const accountJobTargets = `((CASE ((payload)::jsonb #> '{userId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{userId}' END)=$1
- OR (CASE ((payload)::jsonb #> '{purchaseId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{purchaseId}' END) IN (SELECT id FROM purchases WHERE user_id=$2)
- OR (CASE ((payload)::jsonb #> '{accountId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{accountId}' END) IN (SELECT id FROM emby_accounts WHERE user_id=$3)
- OR (CASE ((payload)::jsonb #> '{operationId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{operationId}' END) IN (SELECT id FROM provider_operations WHERE owner_user_id=$4 OR actor_user_id=$5))`
+ OR (CASE ((payload)::jsonb #> '{purchaseId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{purchaseId}' END) IN (SELECT id FROM purchases WHERE user_id=$1)
+ OR (CASE ((payload)::jsonb #> '{operationId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{operationId}' END) IN (SELECT id FROM provider_operations WHERE owner_user_id=$1 OR actor_user_id=$1))`
 
 func cancelAccountQueuedJobsTx(ctx context.Context, tx *sql.Tx, id string) error {
 	return cancelAccountKnownJobsTx(ctx, tx, id)

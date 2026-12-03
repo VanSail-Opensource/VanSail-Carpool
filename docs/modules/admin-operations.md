@@ -4,7 +4,7 @@
 
 Administration is available only to a valid Telegram session whose Telegram ID appears in the comma-separated `ADMIN_TELEGRAM_ID` environment list. The environment variable is the authorization source; request data, usernames, handles, and mutable database roles cannot grant access. Any configured administrator may configure a greenfield deployment before completing ordinary member onboarding.
 
-All operations live below `/api/v1/admin`. The Vue router lazy-groups existing URLs into commerce, community, accounts, and system navigation without breaking bookmarks. Domain-specific endpoints remain preferred for settings, catalog, users, balances, entitlements, payments/refunds, Activity, coupons, Emby, backups, outbox jobs, and audits. A separate schema-aware editor exists for exceptional recovery work; it exposes no raw SQL.
+All operations live below `/api/v1/admin`. The Vue router lazy-groups existing URLs into commerce, community, accounts, and system navigation without breaking bookmarks. Domain-specific endpoints remain preferred for settings, catalog, users, balances, entitlements, payments/refunds, Activity, coupons, backups, outbox jobs, and audits. A separate schema-aware editor exists for exceptional recovery work; it exposes no raw SQL.
 
 Private-message administration is part of each user profile. Actual replies remain in the configured Telegram forum topic; the profile owns moderation, delivery history, read evidence, and repair navigation. The legacy `/admin/pm` URL redirects to the user directory.
 
@@ -19,7 +19,6 @@ The fixed registry defines each known key's validator, sensitivity, display cate
 | `billing.rate.txb_per_cny`, `txb_per_usd`, `txb_per_xtr` | Required positive fixed decimals; legacy inverse rates are not converted |
 | `billing.ezpay.*`, `billing.bepusdt.*` | Legacy compatibility/readiness keys; new provider credentials and channel choices are edited through the provider-account payment profile endpoint |
 | `billing.stars.enabled` | Boolean Stars gate |
-| `emby.base_url`, `emby.api_token`, `emby.setup_price_txb` | Encrypted HTTPS origin/token and human-major setup price |
 | `activity.timezone`, `activity.daily_reward_min_txb`, `activity.daily_reward_max_txb` | IANA timezone and inclusive nonnegative daily reward range; minimum may not exceed maximum |
 | `activity.group_message_threshold`, `activity.group_message_reward_txb` | Nonnegative message threshold and human-major TXB reward; either zero disables the reward |
 
@@ -37,8 +36,8 @@ Readiness checks required settings, enabled-provider completeness, and at least 
 - PM-topic `/refund`, `/addtxb <value>`, and `/deducttxb <value>` target only that topic's user. Refunds use the live verified remaining-traffic quote; balance adjustments use Telegram update references, immutable ledger entries, and administrator audit metadata.
 - Entitlement cancellation and payment refund append durable compensating commands; they never mutate provider state first and hope persistence follows.
 - A terminal failed/expired payment may receive one locally funded courtesy credit only with a 3-500 byte reason. Its ledger entry, dedicated idempotency record, and audit event commit together; it never changes the original order to provider-paid or calls a provider.
-- Activity games/draws, coupons/imports, and Emby retries use their module services so validation, transactions, and idempotency remain centralized.
-- Job retry is allowed only for an eligible failed job and cannot change kind or typed payload. Successful jobs are removed at completion. Manual deletion rejects processing jobs, unfinished provider commands, live retry targets, unresolved legacy Emby setup, required restriction expiry and unfinished financial/account-cleanup lanes with `409`. Resolve or retry the underlying work first. Eligible deletion and a sanitized `outbox.delete` actor audit commit together; receipts remain available for exact replay.
+- Activity games/draws and coupon imports use their module services so validation, transactions, and idempotency remain centralized.
+- Job retry is allowed only for an eligible failed job and cannot change kind or typed payload. Successful jobs are removed at completion. Manual deletion rejects processing jobs, unfinished provider commands, live retry targets, required restriction expiry and unfinished financial/account-cleanup lanes with `409`. Resolve or retry the underlying work first. Eligible deletion and a sanitized `outbox.delete` actor audit commit together; receipts remain available for exact replay.
 - Audit events are retained durably; the bounded administrator list is a page of that history. Sensitive values are redacted before persistence.
 
 Payment profiles are durable records per provider account. EZPay and BEPusdt
@@ -86,7 +85,7 @@ All failures use the request-ID envelope. Unauthorized responses do not reveal t
 ## Aggregate user workflows
 
 `GET /api/v1/admin/users/{id}` composes identity, balance, synchronization,
-active and queued entitlements, the optional Emby account, payments, refunds,
+active and queued entitlements, payments, refunds,
 and open provider operations. Purchases and add-ons remain the source of truth;
 the projection does not copy subscription state onto `users`. Bulk operations
 appear for a member through their durable operation item even though the job
@@ -169,7 +168,7 @@ must match `succeeded`, `failed`, or `compensated`, or fully completed mixed
 outcomes must substantiate `partial`.
 
 Unfinished or ambiguous items require the owning domain's reconciliation.
-Payment/member/hourly settlement, Emby provisioning, temporary restrictions and
+Payment/member/hourly settlement, temporary restrictions and
 native X-Node command receipts cannot be force-completed through this endpoint.
 Receipt repair never changes item evidence, moves money, releases notification
 gates or holds, or dispatches a provider request. A repaired success clears the

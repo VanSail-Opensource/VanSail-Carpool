@@ -32,30 +32,26 @@ func (f *purgeGuardFixture) AccountPurgeDependency(context.Context, string, int6
 }
 
 func TestPurgeRechecksAdmissionBeforeEveryDestructivePhase(t *testing.T) {
-	for phase := 1; phase <= 4; phase++ {
-		t.Run([]string{"entry", "remote", "native", "final"}[phase-1], func(t *testing.T) {
+	for phase := 1; phase <= 3; phase++ {
+		t.Run([]string{"entry", "native", "final"}[phase-1], func(t *testing.T) {
 			f := &purgeGuardFixture{purgeFixture: purgeFixture{target: &model.AccountPurge{
-				UserID: "member", Generation: 2, ThroughGeneration: 1, RemoteEmbyID: "emby",
+				UserID: "member", Generation: 2, ThroughGeneration: 1,
 			}}, denyAt: phase, reason: "fresh_final_check_required"}
-			remote := 0
-			w := PurgeWorker{Repository: f, Native: f, DeleteEmby: func(context.Context, string) error { remote++; return nil }}
+			w := PurgeWorker{Repository: f, Native: f}
 			err := w.HandleOutbox(context.Background(), model.OutboxJob{ID: "canonical", Payload: `{"userId":"member","generation":2}`})
 			var wait *outbox.WaitError
 			if !errors.As(err, &wait) || wait.Reason != "account_purge_fresh_final_check_required" || f.completed != 0 {
 				t.Fatal("expired proof did not pause the exact phase", f, err)
 			}
-			wantRemote, wantNative, wantFence := 0, 0, 0
+			wantNative, wantFence := 0, 0
 			if phase > 1 {
 				wantFence = 1
 			}
 			if phase > 2 {
-				wantRemote = 1
-			}
-			if phase > 3 {
 				wantNative = 1
 			}
-			if remote != wantRemote || f.closed != wantNative || f.fences != wantFence {
-				t.Fatal("cleanup crossed an invalid admission", remote, f.closed, f.fences)
+			if f.closed != wantNative || f.fences != wantFence {
+				t.Fatal("cleanup crossed an invalid admission", f.closed, f.fences)
 			}
 		})
 	}

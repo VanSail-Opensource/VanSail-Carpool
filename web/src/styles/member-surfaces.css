@@ -118,8 +118,6 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 .side-rail a[aria-current='page'] { color: var(--accent-strong); box-shadow: inset 2px 0 0 var(--accent); }
 
 /* A bounded reading width and one spacing scale for the utility pages. */
-.page--emby { display: grid; align-content: start; gap: 1rem; }
-.page--emby .page-header { margin-bottom: .25rem; }
 .ip-lookup-page > .notice { margin-block: .75rem; }
 .page-toolbar, .section-heading { min-width: 0; flex-wrap: wrap; }
 .section-heading > :first-child { min-width: 0; }
@@ -165,7 +163,6 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 @media (min-width: 900px) {
   .page { padding-top: 1.75rem; }
   .page-header { margin-bottom: 1.5rem; }
-  .page--emby { max-width: 960px; }
 }
 
 @media (max-width: 359px) {

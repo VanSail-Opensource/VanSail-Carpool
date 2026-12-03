@@ -30,13 +30,6 @@ func (s *Store) AccountPurge(ctx context.Context, id string, generation int64) (
 	if target.Cutoff, err = parseStamp(cutoff); err != nil {
 		return nil, err
 	}
-	var attempted int
-	var status string
-	err = s.db.QueryRowContext(ctx, `SELECT COALESCE(remote_user_id,''),create_attempted,status FROM emby_accounts WHERE user_id=$1`, id).Scan(&target.RemoteEmbyID, &attempted, &status)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return nil, err
-	}
-	target.EmbyUncertain = target.RemoteEmbyID == "" && attempted == 1 && status != "failed"
-	err = s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM outbox_jobs WHERE kind<>'account_purge' AND status='processing' AND `+accountJobTargets+`)`, id, id, id, id, id).Scan(&target.Busy)
+	err = s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM outbox_jobs WHERE kind<>'account_purge' AND status='processing' AND `+accountJobTargets+`)`, id).Scan(&target.Busy)
 	return target, err
 }

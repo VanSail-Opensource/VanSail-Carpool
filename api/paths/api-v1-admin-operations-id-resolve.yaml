@@ -10,7 +10,7 @@ post:
     must have recorded attempt and completion evidence. Uniform terminal item
     outcomes must match the requested resolution; mixed terminal outcomes require
     partial. This operation does not change items, provider state, money, holds or
-    notification gates. Payment, member, native, hourly, Emby and restriction
+    notification gates. Payment, member, native, hourly and restriction
     workflows require their owning domain reconciliation. Missing or inconsistent
     evidence returns 409 OPERATION_RECONCILIATION_REQUIRED.
   parameters:

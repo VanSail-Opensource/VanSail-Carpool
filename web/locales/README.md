@@ -1,6 +1,6 @@
 # Product language catalog
 
-`knowledge.json` defines topics and source labels. `knowledge-prompts.json` contains the prompts and clipboard instructions. `knowledge-lessons.json` contains the optional film captions and explanations.
+`knowledge.json` contains the single AI assisted control starter prompt, pairing form and token management copy in each language.
 
 `admin-endpoints.json` owns protocol-aware endpoint editing, diagnostics and
 administrator field labels independently from generated member `diy-fields.json`.

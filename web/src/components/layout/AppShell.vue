@@ -27,7 +27,7 @@ const preferences = usePreferencesStore()
 const { t } = useI18n()
 const { activeCombo: hasValidCombo, hasAccess, loading: accessLoading, refresh: refreshCommunityAccess } = useCommunityAccess(authorized)
 
-// New users keep Home and Explore as primary tabs with Knowledgebase always
+// New users keep Home and Explore as primary tabs with AI assisted control always
 // available; their language and currency controls move onto Home until they
 // hold a fixed-term combo, a positive balance or administrator rights.
 // Wait for the access read so paying members never lose Settings for one

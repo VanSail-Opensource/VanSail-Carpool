@@ -1,117 +1,98 @@
 import assert from 'node:assert/strict'
-import {
-  topics, lessonSources, chapterCounts, player, calls, frames, settle, settleShell,
-  showPrompt, open, close, inspectDesktopKnowledgeLabel, inspectTransport, inspectVisibleChapter, inspectSources, inspectPaymentAmounts,
-} from './browser-knowledgebase-helpers.mjs'
-import { knowledgebaseRenderingScenarios } from './browser-knowledgebase-rendering.mjs'
 
-function inspectLessonCopy(copy, id, locale) {
-  assert.doesNotMatch(copy, /knowledge(?:Lessons)?\./)
-  if (id === 'subscription') {
-    for (const pattern of locale === 'zh'
-      ? [/余额/, /小时/, /流量/, /路由/, /FlClash/, /v2rayN/, /v2rayNG/, /Mihomo/, /Xray/, /订阅/, /节点/, /连接/]
-      : [/balance/i, /hour/i, /traffic/i, /rout/i, /FlClash/, /v2rayN/, /v2rayNG/, /Mihomo/, /Xray/, /subscription/i, /node/i, /connect/i]) assert.match(copy, pattern)
-  }
-  if (id === 'payment') {
-    for (const pattern of locale === 'zh'
-      ? [/Gas|手续费/, /网络/, /金额/, /私钥|助记词/]
-      : [/gas|fee/i, /network/i, /amount/i, /seed|private key/i]) assert.match(copy, pattern)
-  }
-  if (id === 'sharing') assert.match(copy, locale === 'zh' ? /风险|风控/ : /risk/i)
-}
+const state = page => page.evaluate(() => {
+  const { codes, reads, revocations, unexpected } = globalThis.__knowledgebaseAudit
+  return { codes, reads, revocations, unexpected }
+})
+const grantClipboard = page => page.evaluate(() => Object.defineProperty(globalThis.navigator, 'clipboard', {
+  configurable: true, value: { writeText: async value => { globalThis.__assistantCopy = value } },
+}))
+const copied = page => page.evaluate(() => globalThis.__assistantCopy)
 
 export async function knowledgebaseScenarios(scenario, size) {
-  for (const locale of ['en', 'zh']) {
-    await scenario(size, `knowledgebase-all-${locale}`, `knowledgebase-audit.html${locale === 'zh' ? '?zh' : ''}`, async (page, capture) => {
-      await settle(page)
-      assert.match(await page.locator('html').getAttribute('lang'), locale === 'zh' ? /^zh/ : /^en/)
-      await inspectDesktopKnowledgeLabel(page, size)
-      await capture('overview')
-      const before = await calls(page)
-      await page.evaluate(() => Object.defineProperty(globalThis.navigator, 'clipboard', {
-        configurable: true, value: { writeText: async value => { globalThis.__copiedTutorialPrompt = value } },
-      }))
-      for (const id of topics) {
-        const topic = await showPrompt(page, id)
-        const text = await topic.locator('.knowledge-prompt__text').innerText()
-        assert.match(text, locale === 'zh' ? /VanSail Carpool[\s\S]*面板/ : /VanSail Carpool[\s\S]*panel/i)
-        await topic.locator('.knowledge-prompt button').click()
-        assert.equal(await page.evaluate(() => globalThis.__copiedTutorialPrompt), text)
-        assert.equal(await page.locator('.knowledge-prompt').count(), 1)
-        const trigger = await open(page, id)
-        assert.equal(await player(page).getAttribute('data-demo-playing'), 'false', 'reduced motion started automatic playback')
-        assert.equal(await page.locator('.demo-pointer').count(), 0)
-        const chapters = page.locator('[data-demo-step]')
-        const count = await chapters.count()
-        assert.equal(count, chapterCounts[id], `${id}: missing tutorial chapters`)
-        const copy = []
-        for (let index = 0; index < count; index++) {
-          await chapters.nth(index).click()
-          assert.equal(await chapters.nth(index).getAttribute('aria-current'), 'step')
-          assert.equal(await player(page).getAttribute('data-demo-playing'), 'false')
-          await inspectTransport(page, index, (index + .92) / count)
-          copy.push(await inspectVisibleChapter(page, locale))
-          if (id === 'subscription' && [1, 3, 6, 8, 9, 11].includes(index)) await capture(`subscription-step-${index + 1}`)
-          if (id === 'payment' && [3, 4, 6].includes(index)) {
-            const mode = index === 3 ? 'separate' : index === 4 ? 'deducted' : 'wallet'
-            await inspectPaymentAmounts(page, mode)
-            await capture(`payment-${mode}`)
-          }
-        }
-        inspectLessonCopy(copy.join('\n'), id, locale)
-        if (Object.hasOwn(lessonSources, id)) await inspectSources(page, id)
-        await capture(`${locale}-${id}`)
-        await close(page, trigger)
-      }
-      assert.deepEqual(await calls(page), before, 'lesson playback called a member API')
-      assert.deepEqual(await page.evaluate(() => globalThis.__knowledgebaseAudit.unexpected), [])
-      assert.doesNotMatch(await page.locator('.page--knowledgebase').innerText(), /knowledge(?:Lessons)?\./)
+  for (const language of ['en', 'zh']) {
+    const zh = language === 'zh'
+    await scenario(size, 'ai-assisted-control-' + language, 'knowledgebase-audit.html' + (zh ? '?zh' : ''), async (page, capture) => {
+      const screen = page.locator('.control-page')
+      await screen.waitFor()
+      await page.locator('.token-empty').waitFor()
+      assert.equal(new globalThis.URL(page.url()).pathname, '/ai-assisted-control', 'old knowledgebase link must open AI assisted control')
+      assert.equal(await screen.locator('h1').innerText(), zh ? 'AI 辅助控制' : 'AI assisted control')
+      assert.equal(await screen.locator('.knowledge-prompt').count(), 1)
+      assert.equal((await state(page)).codes, 0, 'visiting the page must not generate an OTP')
+      await grantClipboard(page)
+      await screen.locator('summary').click()
+      const prompt = await page.locator('.prompt-text').inputValue()
+      for (const token of [new globalThis.URL(page.url()).origin, '/exchange', 'Authorization: Bearer', '/docs/<slug>', '/renew']) assert.ok(prompt.includes(token))
+      await page.getByRole('button', { name: zh ? '复制起始提示词' : 'Copy starter prompt' }).click()
+      assert.equal(await copied(page), prompt)
+      await screen.locator('summary').click()
+      await capture('starter-and-pairing')
+      await page.getByLabel(zh ? '助手名称（选填）' : 'Assistant name (optional)').fill('Trip helper')
+      await page.getByRole('button', { name: zh ? '生成授权码' : 'Generate code' }).click()
+      const field = page.locator('#control-code')
+      await field.waitFor()
+      const code = await field.inputValue()
+      assert.ok(code)
+      assert.ok(!prompt.includes(code))
+      await page.getByRole('button', { name: zh ? '复制授权码' : 'Copy code' }).click()
+      assert.equal(await copied(page), code)
+      const stored = await page.evaluate(() => [...Object.values(globalThis.localStorage), ...Object.values(globalThis.sessionStorage)].join(' '))
+      assert.ok(!stored.includes(code), 'OTP appeared in browser storage')
+      await page.getByRole('button', { name: zh ? '更换授权码' : 'Replace code' }).click()
+      await page.waitForFunction(old => globalThis.document.querySelector('#control-code')?.value && globalThis.document.querySelector('#control-code').value !== old, code)
+      assert.equal(await page.evaluate(() => globalThis.__knowledgebaseAudit.exchange()), true)
+      await page.getByRole('button', { name: zh ? '刷新令牌列表' : 'Refresh token list' }).click()
+      const token = page.locator('.token-list li')
+      await token.waitFor()
+      assert.match(await token.innerText(), /Trip helper/)
+      assert.equal(await token.locator('time').count(), 2)
+      await capture('active-token')
+      const revoke = token.getByRole('button', { name: zh ? '撤销 Trip helper 的访问权限' : 'Revoke access for Trip helper' })
+      await page.evaluate(() => { globalThis.__knowledgebaseAudit.failRevoke = true })
+      await revoke.click()
+      await page.locator('.assistant-tokens [role="alert"]').waitFor()
+      assert.equal(await token.count(), 1)
+      await page.evaluate(() => { globalThis.__knowledgebaseAudit.failRevoke = false })
+      await revoke.click()
+      await page.locator('.token-empty').waitFor()
+      assert.equal(await token.count(), 0)
+      assert.deepEqual((await state(page)).unexpected, [])
     })
   }
-  await scenario({ ...size, reducedMotion: 'no-preference' }, 'knowledgebase-controls', 'knowledgebase-audit.html', async (page, capture) => {
-    await settle(page)
-    const before = await calls(page)
-    const trigger = await open(page, 'payment')
-    const seek = page.locator('.demo-transport__seek [role="slider"]')
-    await page.waitForFunction(() => Number(globalThis.document.querySelector('.demo-transport__seek [role="slider"]')?.getAttribute('aria-valuenow')) > 30)
-    await page.getByRole('button', { name: 'Pause demonstration', exact: true }).click()
-    assert.equal(await player(page).getAttribute('data-demo-playing'), 'false')
-    const paused = await seek.getAttribute('aria-valuenow')
-    await frames(page)
-    assert.equal(await seek.getAttribute('aria-valuenow'), paused)
-    await seek.focus(); await seek.press('End')
-    assert.equal(await seek.getAttribute('aria-valuenow'), '1000')
-    const last = chapterCounts.payment - 1
-    assert.equal(await page.locator(`[data-demo-step="${last}"]`).getAttribute('aria-current'), 'step')
-    await inspectTransport(page, last, 1)
-    await inspectVisibleChapter(page, 'en')
-    await capture('seek-end')
-    await page.getByRole('button', { name: 'Replay demonstration', exact: true }).click()
-    assert.equal(await player(page).getAttribute('data-demo-playing'), 'true')
-    await page.getByRole('button', { name: 'Pause demonstration', exact: true }).click()
-    await seek.focus(); await seek.press('Home')
-    assert.equal(await seek.getAttribute('aria-valuenow'), '0')
-    await close(page, trigger)
-    assert.deepEqual(await calls(page), before, 'playback controls called a member API')
+  await scenario(size, 'ai-access-recovery', 'knowledgebase-audit.html?hold&fail-list&fail-code&populated&short-code', async (page, capture) => {
+    await page.locator('.assistant-tokens [role="status"]').waitFor()
+    await page.evaluate(() => globalThis.__knowledgebaseAudit.releaseReads())
+    await page.locator('.assistant-tokens [role="alert"]').waitFor()
+    assert.equal(await page.locator('.token-empty').count(), 0)
+    await page.getByRole('button', { name: 'Generate code' }).click()
+    await page.locator('.assistant-pairing [role="alert"]').waitFor()
+    await capture('retry')
+    await page.evaluate(() => {
+      globalThis.__knowledgebaseAudit.failList = false
+      globalThis.__knowledgebaseAudit.failCode = false
+    })
+    await page.getByRole('button', { name: 'Refresh token list' }).click()
+    await page.locator('.token-list li').waitFor()
+    assert.equal(await page.locator('.token-list time').count(), 3, 'renewed timestamp is missing')
+    await page.getByRole('button', { name: 'Generate code' }).click()
+    await page.locator('#control-code').waitFor()
+    await page.getByText('This code has expired. Generate a new one to connect.').waitFor()
+    assert.equal(await page.locator('#control-code').count(), 0)
+    assert.deepEqual((await state(page)).unexpected, [])
   })
-  for (const locale of ['en', 'zh']) {
-    await scenario(size, `knowledgebase-new-member-${locale}`, `knowledgebase-audit.html?mode=home&new-user${locale === 'zh' ? '&zh' : ''}`, async (page, capture) => {
-      await page.locator('.knowledge-home').waitFor()
-      await settleShell(page)
-      const entrance = page.locator('.knowledge-home a[href="/knowledgebase"]')
-      assert.equal(await entrance.isVisible(), true)
-      assert.match(await entrance.innerText(), locale === 'zh' ? /教程/ : /tutorial/i)
-      assert.match(await page.locator('.knowledge-home').innerText(), locale === 'zh' ? /新手|初次/ : /new/i)
-      assert.equal(await page.locator('.side-rail__footer').count(), 0, 'new member received privileged shortcuts')
-      if (size.name === 'desktop') assert.equal(await page.locator('.side-rail a[href="/knowledgebase"]').isVisible(), true)
-      else assert.equal(await page.locator('.home-around').isVisible(), true)
-      await inspectDesktopKnowledgeLabel(page, size)
-      await capture('home-entrance')
-      await entrance.focus(); await entrance.press('Enter')
-      await settle(page)
-      assert.equal(new globalThis.URL(page.url()).pathname, '/knowledgebase')
-      if (size.name === 'mobile') assert.equal(await page.locator('.bottom-nav__item').count(), 2)
-    })
-  }
-  await knowledgebaseRenderingScenarios(scenario, size)
+  await scenario(size, 'ai-access-new-member', 'knowledgebase-audit.html?mode=home&new-user', async page => {
+    const button = page.locator('.knowledge-home button')
+    await button.waitFor()
+    if (size.name === 'desktop') {
+      const label = page.locator('.side-rail a[href="/ai-assisted-control"] [data-slot="linkLabel"]')
+      await label.waitFor()
+      assert.equal(await label.evaluate(element => element.scrollWidth <= element.clientWidth + 1), true)
+    }
+    await button.focus()
+    await button.press('Enter')
+    await page.locator('.token-empty').waitFor()
+    assert.equal((await state(page)).codes, 0)
+    assert.deepEqual((await state(page)).unexpected, [])
+  })
 }

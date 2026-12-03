@@ -1,0 +1,121 @@
+issueCode:
+  post:
+    tags: [AI assisted control]
+    operationId: issueAIAssistedControlOTP
+    summary: Generate a five-minute single-use code from the member Mini App
+    description: Only the latest unexchanged code for this account is valid. Restarting the panel clears unused codes.
+    requestBody:
+      required: false
+      description: Omit the body or send an empty object to use the default assistant name.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              name:
+                type: string
+                description: The server trims surrounding whitespace. The trimmed name allows up to 80 Unicode characters and excludes control characters. An omitted or blank name becomes AI assistant.
+    responses:
+      '201':
+        description: Code and UTC expiry time. Display the code only to the signed-in member.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AIAssistedControlOTP' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+        description: Complete onboarding or retry after outstanding codes expire. Each panel process holds at most 4096 unexchanged codes.
+      '413': { $ref: '../openapi.yaml#/components/responses/PayloadTooLarge' }
+      '422':
+        $ref: '../openapi.yaml#/components/responses/Unprocessable'
+        description: The JSON body or the assistant name is invalid.
+      '429': { $ref: '../openapi.yaml#/components/responses/TooManyRequests' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+
+tokens:
+  get:
+    tags: [AI assisted control]
+    operationId: listAIAssistedControlTokens
+    summary: List the member's active grants
+    responses:
+      '200':
+        description: The owner's active grant metadata, newest grants first.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 50
+                  items: { $ref: '../openapi.yaml#/components/schemas/AIAssistedControlToken' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '429': { $ref: '../openapi.yaml#/components/responses/TooManyRequests' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+
+revoke:
+  parameters: [{ $ref: '../openapi.yaml#/components/parameters/ResourceID' }]
+  delete:
+    tags: [AI assisted control]
+    operationId: revokeAIAssistedControlToken
+    summary: Delete a grant belonging to the signed-in member
+    responses:
+      '204': { description: The grant is absent from this account. Repeated revocations return the same status. }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '429': { $ref: '../openapi.yaml#/components/responses/TooManyRequests' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+
+exchange:
+  post:
+    tags: [AI assisted control]
+    operationId: exchangeAIAssistedControlOTP
+    summary: Exchange a one-time member code for a 24-hour bearer token
+    security: []
+    requestBody:
+      required: true
+      description: Send the displayed code in a single JSON object of at most 1024 bytes.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [otp]
+            properties:
+              otp: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', writeOnly: true }
+    responses:
+      '200': &grant
+        description: New bearer secret and the member-visible grant information. Save the secret when returned.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AIAssistedControlGrant' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401':
+        $ref: '../openapi.yaml#/components/responses/Unauthorized'
+        description: The code is invalid, expired, already consumed, or no longer eligible. A malformed or oversized exchange body receives the same response.
+      '409':
+        $ref: '../openapi.yaml#/components/responses/Conflict'
+        description: The account has 50 active grants. Revoke an existing grant and generate a fresh code.
+      '429':
+        $ref: '../openapi.yaml#/components/responses/TooManyRequests'
+        description: Authentication requests share a per-IP budget. Retry after the interval in the Retry-After header.
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+
+renew:
+  post:
+    tags: [AI assisted control]
+    operationId: renewAIAssistedControlToken
+    summary: Rotate the calling grant and set a new 24-hour deadline
+    description: Send the current bearer in the Authorization header before expiry. Rotation preserves the grant ID and immediately invalidates the old secret.
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': *grant
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '429': { $ref: '../openapi.yaml#/components/responses/TooManyRequests' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }

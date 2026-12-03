@@ -17,7 +17,7 @@ func TestSquadControlsIgnoreUnrelatedProviderOperationsAndKeepEntitlementFence(t
 	saveTestSquad(t, store, "b", 0, true)
 	combo := saveTestCombo(t, store, "native-squads", 1000, 30, "a", "b")
 	user, purchase := createAdminWorkflowPurchase(t, store, 89011, combo, now)
-	for _, kind := range []string{"ip_lookup", "emby_setup", "payment_create"} {
+	for _, kind := range []string{"ip_lookup", "payment_create"} {
 		if _, _, err := store.CreateProviderOperation(ctx, memberOperationInput(user.ID, purchase.ID, kind, kind), now); err != nil {
 			t.Fatal(err)
 		}

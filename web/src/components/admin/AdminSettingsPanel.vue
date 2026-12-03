@@ -4,7 +4,6 @@ import { computed, onMounted, onScopeDispose, reactive, shallowRef, useTemplateR
 import type { AdminSetting } from '@/api/types'
 import type { ActivitySettings, ActivitySettingsWrite } from '@/api/features'
 import { featuresApi } from '@/api/features'
-import AdminEmbyConnection from '@/components/admin/AdminEmbyConnection.vue'
 import AdminActivitySettings from '@/components/admin/activity/AdminActivitySettings.vue'
 import AdminBillingAmountLimits from '@/components/admin/AdminBillingAmountLimits.vue'
 import AdminPaymentProfiles from '@/components/admin/AdminPaymentProfiles.vue'
@@ -28,8 +27,6 @@ const savingAll = shallowRef(false)
 type ReadableSection = { loading: boolean; loaded: boolean; load: () => Promise<void> }
 type Saveable = { save: () => Promise<boolean> }
 type PaymentProfilesSaveable = ReadableSection & { saveAll: () => Promise<boolean> }
-const embyConnectionRef = useTemplateRef<ReadableSection & Saveable>('embyConnection')
-const embyConnectionKeys = new Set(['emby.base_url', 'emby.api_token'])
 const activitySettingsRef = useTemplateRef<Saveable>('activitySettings')
 const billingLimitsRef = useTemplateRef<ReadableSection & Saveable>('billingLimits')
 const paymentProfilesRef = useTemplateRef<PaymentProfilesSaveable>('paymentProfiles')
@@ -43,21 +40,19 @@ const activitySettingKeys = new Set([
 ])
 const clearableSettingKeys = new Set(['telegram.payment_announcement_chat_id', 'captcha.turnstile.site_key', 'telegram.pm.group_chat_id'])
 const legacyPaymentSetting = (key: string): boolean => key.startsWith('billing.ezpay.') || key.startsWith('billing.bepusdt.') || key.startsWith('billing.usdt.')
-const runtimeItems = computed(() => items.value.filter(item => !embyConnectionKeys.has(item.key) && !item.key.startsWith('ip_lookup.') && !activitySettingKeys.has(item.key) && !legacyPaymentSetting(item.key)))
+const runtimeItems = computed(() => items.value.filter(item => !item.key.startsWith('ip_lookup.') && !activitySettingKeys.has(item.key) && !legacyPaymentSetting(item.key)))
 const sectionsLoading = computed(() => loading.value
   || activityLoading.value
-  || embyConnectionRef.value?.loading === true
   || billingLimitsRef.value?.loading === true
   || paymentProfilesRef.value?.loading === true)
 const missingSections = computed(() => [
   { missing: Boolean(error.value), label: t('adminNav.settings'), retry: () => load() },
   { missing: !activitySettings.value, label: t('adminNav.activity'), retry: loadActivitySettings },
-  { missing: embyConnectionRef.value?.loaded === false, label: t('adminSettings.categories.emby'), retry: () => embyConnectionRef.value?.load() },
   { missing: billingLimitsRef.value?.loaded === false, label: t('adminSettings.amountLimits.title'), retry: () => billingLimitsRef.value?.load() },
   { missing: paymentProfilesRef.value?.loaded === false, label: t('adminPaymentProfiles.title'), retry: () => paymentProfilesRef.value?.load() },
 ].filter(section => section.missing))
 function retryMissing(): void { for (const section of missingSections.value) void section.retry() }
-const saveBlocked = computed(() => sectionsLoading.value || missingSections.value.length > 0 || !embyConnectionRef.value || !billingLimitsRef.value || !paymentProfilesRef.value)
+const saveBlocked = computed(() => sectionsLoading.value || missingSections.value.length > 0 || !billingLimitsRef.value || !paymentProfilesRef.value)
 const saving = computed(() => savingAll.value || busy.value || activityBusy.value)
 watch(items, (next, previous) => {
   for (const item of next) {
@@ -72,7 +67,7 @@ async function saveSettings(): Promise<boolean> {
   if (disposed) return false
   const values = Object.entries(draft).filter(([key, value]) => {
     const configured = items.value.some(item => item.key === key && item.configured)
-    return !embyConnectionKeys.has(key) && !activitySettingKeys.has(key) && !legacyPaymentSetting(key)
+    return !activitySettingKeys.has(key) && !legacyPaymentSetting(key)
       && (value !== '' || (configured && clearableSettingKeys.has(key)))
   })
   const { api } = await import('@/api/client')
@@ -94,7 +89,6 @@ async function saveAll(): Promise<void> {
   saved.failed = false
   try {
     const results = await Promise.allSettled([
-      embyConnectionRef.value?.save() ?? Promise.resolve(false),
       saveSettings(),
       activitySettings.value ? activitySettingsRef.value?.save() ?? Promise.resolve(false) : Promise.resolve(false),
       billingLimitsRef.value?.save() ?? Promise.resolve(false),
@@ -159,9 +153,7 @@ onScopeDispose(() => {
     <div v-show="workspace === 'payments'" class="settings-payment-workspace"><AdminBillingAmountLimits ref="billingLimits" /><AdminPaymentProfiles ref="paymentProfiles" /></div>
     <div v-show="workspace === 'runtime'">
       <AdminSectionState :loading="loading" :error="error" @retry="load()">
-        <RuntimeSettingsEditor v-model:category="selectedCategory" :settings="runtimeItems" :draft="draft" @field="setField" @save="saveAll">
-          <AdminEmbyConnection ref="embyConnection" />
-        </RuntimeSettingsEditor>
+        <RuntimeSettingsEditor v-model:category="selectedCategory" :settings="runtimeItems" :draft="draft" @field="setField" @save="saveAll" />
       </AdminSectionState>
     </div>
   </section>

@@ -24,7 +24,7 @@ ownership loss stops the runtime.
 
 Business changes and required outbox jobs commit together. Claims use SKIP
 LOCKED, resource exclusion and durable generations. LISTEN notifications only
-wake polling. X-Node, Emby and other provider calls enter the existing bounded
+wake polling. X-Node and other provider calls enter the existing bounded
 execution queues after commit. Worker cancellation and joined shutdown precede
 database closure. Credentials, committed money, accounting and desired state
 remain durable; live observations do not become database mirrors.

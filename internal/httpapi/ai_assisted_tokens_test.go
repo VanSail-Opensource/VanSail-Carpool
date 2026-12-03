@@ -1,0 +1,101 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/apitoken"
+	"github.com/go-chi/chi/v5"
+)
+
+func TestAIAssistedDelegationHTTP(t *testing.T) {
+	f := newMemberHourlyFixture(t)
+	server := f.server
+	server.deps.AIAssisted = aiassisted.New(server.deps.Store)
+	server.deps.APITokens = apitoken.New(server.deps.Store, []int64{f.user.TelegramID})
+	if _, err := server.deps.Store.DB().Exec(`UPDATE users SET role='admin' WHERE id=$1`, f.user.ID); err != nil {
+		t.Fatal(err)
+	}
+	router := f.router.(chi.Router)
+	router.Group(func(r chi.Router) {
+		r.Use(server.requireSignedRequest, server.requireSession, server.requireCaptcha)
+		server.mountAIAssistedMembers(r)
+	})
+	server.mountAIAssisted(router)
+	f.router = server.securityHeaders(router)
+	api := func(method, path, body, bearer string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		if bearer != "" {
+			r.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		w := httptest.NewRecorder()
+		f.router.ServeHTTP(w, r)
+		return w
+	}
+	const owner = "/api/v1/me/ai-assisted-control"
+	w := f.request(t, "POST", owner+"/otp", `{"name":"assistant A"}`, "", true)
+	var code aiassisted.OTP
+	if w.Code != 201 || w.Header().Get("Cache-Control") != "no-store" || json.Unmarshal(w.Body.Bytes(), &code) != nil || code.Code == "" {
+		t.Fatal("signed member could not issue a private code", w.Code)
+	}
+	exchange := `{"otp":"` + code.Code + `"}`
+	w = api("POST", aiAssistedBase+"/exchange", exchange, "")
+	var issued aiassisted.Issued
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || json.Unmarshal(w.Body.Bytes(), &issued) != nil || issued.Token == "" {
+		t.Fatal("exchange failed", w.Code)
+	}
+	if w := api("POST", aiAssistedBase+"/exchange", exchange, ""); w.Code != 401 {
+		t.Fatal("OTP replay", w.Code)
+	}
+	if w := f.request(t, "GET", aiAssistedBase+"/docs", "", "", true); w.Code != 401 {
+		t.Fatal("cookie admitted on bearer namespace", w.Code)
+	}
+	for _, tc := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{"GET", aiAssistedBase + "/docs", "", 200},
+		{"GET", aiAssistedBase + "/docs/authentication", "", 200},
+		{"GET", aiAssistedBase + "/balance", "", 200},
+		{"PATCH", aiAssistedBase + "/preferences", `{"includeNodePrices":false}`, 200},
+		{"PATCH", aiAssistedBase + "/preferences", `{"userId":"another-owner","includeNodePrices":true}`, 400},
+		{"GET", owner + "/tokens", "", 401},
+		{"POST", owner + "/otp", "{}", 401},
+		{"DELETE", owner + "/tokens/" + issued.Item.ID, "", 401},
+		{"POST", "/api/v1/admin-access/links", "{}", 401},
+		{"GET", aiAssistedBase + "/subscription", "", 404},
+		{"GET", aiAssistedBase + "/admin/users", "", 404},
+	} {
+		if w := api(tc.method, tc.path, tc.body, issued.Token); w.Code != tc.status {
+			t.Errorf("%s %s: %d want %d", tc.method, tc.path, w.Code, tc.status)
+		}
+	}
+	prefs, err := server.deps.Store.UserPreferences(context.Background(), f.user.ID)
+	if err != nil || prefs.IncludeNodePrices {
+		t.Fatal("delegated change did not reach owner", err)
+	}
+	w = f.request(t, "GET", owner+"/tokens", "", "", true)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), issued.Item.ID) || strings.Contains(w.Body.String(), issued.Token) {
+		t.Fatal("invalid member metadata response", w.Code)
+	}
+	w = api("POST", aiAssistedBase+"/renew", "", issued.Token)
+	var renewed aiassisted.Issued
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &renewed) != nil || renewed.Token == "" || renewed.Token == issued.Token {
+		t.Fatal("renew did not rotate secret", w.Code)
+	}
+	if w := api("GET", aiAssistedBase+"/docs", "", issued.Token); w.Code != 401 {
+		t.Fatal("rotated bearer admitted", w.Code)
+	}
+	w = f.request(t, "DELETE", owner+"/tokens/"+issued.Item.ID, "", "", true)
+	if w.Code != http.StatusNoContent {
+		t.Fatal("member revocation failed", w.Code)
+	}
+	if w := api("GET", aiAssistedBase+"/docs", "", renewed.Token); w.Code != 401 {
+		t.Fatal("revoked grant admitted", w.Code)
+	}
+}

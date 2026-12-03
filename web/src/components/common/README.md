@@ -48,8 +48,7 @@ interaction path as a mouse cursor on desktop and a touch/ripple on mobile;
 motion follows the parent's clock, so pause, seeking and hidden-page suspension
 also stop the simulated interactions. Reduced-motion scenes omit the pointer.
 
-`DemoPlayer.vue` unifies the modal and playback lifecycle for all Knowledgebase,
-Explore and DIY lessons. It owns focus restoration and native Back behavior.
+`DemoPlayer.vue` unifies the modal and playback lifecycle for Explore billing and DIY routing lessons. It owns focus restoration and native Back behavior.
 Its short caption, three icon points and full chapter explanation are visible
 inside the film, with no separate disclosure. Chapter intervals remain reactive
 when a different tutorial is selected. `DemoStage.vue` provides the accessible

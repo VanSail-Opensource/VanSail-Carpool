@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"errors"
 )
 
 // InspectRecovery verifies recovery evidence in a consistent read snapshot.
@@ -24,6 +25,10 @@ func InspectRecovery(ctx context.Context, target *sql.DB, key []byte) (Report, e
 	}
 	var tables []TableContract
 	for _, name := range contract.Order {
+		// A logical restore intentionally starts with no delegated credentials.
+		if name == "ai_assisted_tokens" {
+			continue
+		}
 		tables = append(tables, byName[name])
 	}
 	tx, err := target.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
@@ -35,6 +40,30 @@ func InspectRecovery(ctx context.Context, target *sql.DB, key []byte) (Report, e
 		return Report{}, err
 	}
 	return inspect(ctx, tx, tables)
+}
+
+// InvalidateRestoredAITokens clears delegations on a promoted offline database.
+// Acquiring the application's own lock keeps verification and deletion exclusive
+// with server startup. Restores from before schema 53 have no delegations.
+func InvalidateRestoredAITokens(ctx context.Context, url string) error {
+	owner, err := AcquireOwner(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer owner.Close()
+	var recovering, exists bool
+	err = owner.conn.QueryRow(ctx, `SELECT pg_is_in_recovery(),
+		to_regclass('public.ai_assisted_tokens') IS NOT NULL`).Scan(&recovering, &exists)
+	if err != nil {
+		return err
+	}
+	if recovering {
+		return errors.New("promote the restored database before invalidating AI assisted tokens")
+	}
+	if exists {
+		_, err = owner.conn.Exec(ctx, `TRUNCATE TABLE ONLY public.ai_assisted_tokens`)
+	}
+	return err
 }
 
 func readSequences(ctx context.Context, q queryer) (map[string]int64, error) {

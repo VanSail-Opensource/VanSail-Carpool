@@ -149,7 +149,7 @@ AdminSynchronization:
 AdminUserDetail:
   type: object
   additionalProperties: false
-  required: [user, balance, synchronization, entitlements, embyAccounts, payments, refunds, operations, ipBlocks, couponWallet, affiliateHistory, temporaryBan, pmConversation]
+  required: [user, balance, synchronization, entitlements, payments, refunds, operations, ipBlocks, couponWallet, affiliateHistory, temporaryBan, pmConversation]
   properties:
     user: { $ref: '../../openapi.yaml#/components/schemas/User' }
     balance: { $ref: '../../openapi.yaml#/components/schemas/Money' }
@@ -158,9 +158,6 @@ AdminUserDetail:
     entitlements:
       type: array
       items: { $ref: '../../openapi.yaml#/components/schemas/AdminEntitlement' }
-    embyAccounts:
-      type: array
-      items: { $ref: '../../openapi.yaml#/components/schemas/EmbyAccount' }
     payments:
       type: array
       items: { $ref: '../../openapi.yaml#/components/schemas/AdminPaymentOrder' }

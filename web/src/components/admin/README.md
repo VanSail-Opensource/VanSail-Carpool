@@ -64,7 +64,6 @@ Combo editing accepts the API-supported empty description and zero price. Its Zo
 
 The retired outage workspace, navigation and review controls are removed. Generic historical entitlement operations remain available through existing audit tools.
 
-`AdminEmbyConnection.vue` provides private URL/token drafts, configuration presence, local fresh-token guidance and localized load/save/conflict errors. `AdminSettingsPanel.vue` excludes these keys from generic writes and coordinates its exposed save/loading interface with the existing Save action. Failed connection saves do not produce a global success message.
 
 `AdminSettingsPanel.vue` requires an explicit successful result from every child save before announcing completion. `AdminBillingAmountLimits.vue` reports invalid/failed writes; `AdminPaymentProfiles.vue` stops a batch at its first failure and keeps the failed draft/error. The localized partial-save notice explains that earlier successful changes remain applied. `AdminSettingsPanel.test.ts` and `AdminPaymentProfiles.test.ts` cover failure propagation and batch stopping.
 
@@ -107,11 +106,7 @@ freeze the submitted reason while their action is pending.
 Every staged generic settings write rechecks workspace ownership before dispatch,
 so a delayed configuration response cannot enable an integration after its
 administrator leaves. Disposal clears private drafts and suppresses aggregate
-success feedback. The Emby connection editor also retires delayed load/save
-responses and erases URL/token drafts on teardown; its dedicated test covers
-completion after disposal.
-
-`AdminEmbyConnection.test.ts` covers private connection draft disposal and prevents a late save from reporting success after its editor is removed.
+success feedback.
 
 
 The member directory keeps counts scoped to displayed rows, hides previous-query

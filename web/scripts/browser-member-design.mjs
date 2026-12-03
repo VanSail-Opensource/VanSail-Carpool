@@ -16,7 +16,6 @@ const pages = [
   ['onboarding', 'onboarding-audit.html', '.agreement-callout'],
   ['payment-result', 'payment-return-audit.html?crypto&paid', '.payment-receipt__fields'],
   ['public-subscription', 'public-subscription-audit.html?diagnostics', '.subscription-facts'],
-  ['emby', 'member-utility-audit.html?page=emby', '.emby-account-summary'],
   ['affiliates', 'member-utility-audit.html?page=affiliates', '.affiliate-referral-row'],
   ['admin-access', 'member-utility-audit.html?page=admin-access', '.admin-access-panel input[readonly]'],
   ['entry', 'member-utility-audit.html?page=entry', '.auth-screen'],
@@ -158,9 +157,6 @@ export async function memberDesignScenarios(scenario, size) {
     assert.equal(await page.locator('.app-main [role="status"]').count(), 1)
     assert.equal(await page.locator('.side-rail, .bottom-nav, .app-main button, .app-main a').count(), 0)
   })
-  await scenario(size, 'design-emby-setup', 'member-utility-audit.html?page=emby&empty', async page => {
-    await settled(page, '.emby-form h2')
-  })
   await scenario(size, 'design-affiliates-error', 'member-utility-audit.html?page=affiliates&error', async page => {
     await settled(page, '.affiliate-page .error-state')
   })
@@ -175,7 +171,7 @@ export async function memberDesignScenarios(scenario, size) {
     })
   }
   const narrow = { name: 'mobile-320-zh', viewport: { width: 320, height: 812 } }
-  for (const [name, path, selector] of pages.filter(([name]) => ['home', 'subscription', 'explore-traffic', 'explore-hourly', 'connections', 'settings', 'diy', 'community', 'emby', 'affiliates', 'admin-access', 'entry'].includes(name))) {
+  for (const [name, path, selector] of pages.filter(([name]) => ['home', 'subscription', 'explore-traffic', 'explore-hourly', 'connections', 'settings', 'diy', 'community', 'affiliates', 'admin-access', 'entry'].includes(name))) {
     await scenario(narrow, `design-${name}`, `${path}${path.includes('?') ? '&' : '?'}zh`, async (page, capture) => {
       await settled(page, selector)
       assert.match(await page.locator('html').getAttribute('lang'), /^zh/, `${name}: Chinese fixture locale was not applied`)

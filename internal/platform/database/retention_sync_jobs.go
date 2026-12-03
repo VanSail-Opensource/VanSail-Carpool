@@ -13,7 +13,7 @@ const expiredSyncCode = "SYNC_JOB_EXPIRED"
 // Outbound synchronization and delivery lanes are distinct from local financial
 // settlement jobs, which retain their authoritative settlement/recovery state.
 const synchronizationJobPredicate = `(job.kind IN ('xnode_apply_entitlement','xnode_sync_user','xnode_prepare_continuity','xnode_payg_reconcile','xnode_payg_recover') OR job.kind ILIKE 'telegram_%'
-	OR job.kind ILIKE 'draw_telegram_%' OR job.kind IN ('emby_provision_account','connection_scan_request',
+	OR job.kind ILIKE 'draw_telegram_%' OR job.kind IN ('connection_scan_request',
 	'connection_ip_block_expiry','admin_temporary_ban_expiry',
 	'draw_raffle_reply','draw_raffle_complete','draw_raffle_private','draw_instant_announcement','draw_raffle_price_notice')
 	OR (job.kind='provider_operation' AND NOT EXISTS(SELECT 1 FROM provider_operations operation
@@ -48,7 +48,6 @@ func pruneFailedSynchronizationJobsTx(ctx context.Context, tx *sql.Tx, now time.
 	// otherwise only a settled receipt permits removing its continuation.
 	count, err := deleteCount(ctx, tx, `DELETE FROM outbox_jobs job WHERE id IN (SELECT id FROM maintenance_failed_sync_jobs)
  AND NOT `+requiredRestrictionExpiryJob+`
- AND NOT `+requiredLegacyProvisionJob+`
  AND (job.kind<>'provider_operation' OR EXISTS(SELECT 1 FROM provider_operations operation
  WHERE operation.id=job.payload::jsonb->>'operationId' AND (`+settledProviderOperation+`
  OR (`+liveComboControlPredicate(1)+` AND EXISTS(SELECT 1 FROM outbox_jobs replacement
@@ -71,8 +70,6 @@ func reconcileExpiredSyncStateTx(ctx context.Context, tx *sql.Tx, now time.Time)
 	}{
 		{`UPDATE purchases SET status='failed',updated_at=$1 WHERE status='activating' AND id IN
 			(SELECT (CASE ((payload)::jsonb #> '{purchaseId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{purchaseId}' END) FROM maintenance_failed_sync_jobs WHERE kind='xnode_apply_entitlement')`, []any{stamp(now)}},
-		{`UPDATE emby_accounts SET status='pending_review',last_error=$1,updated_at=$2 WHERE status IN ('queued','provisioning') AND id IN
-			(SELECT (CASE ((payload)::jsonb #> '{accountId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{accountId}' END) FROM maintenance_failed_sync_jobs WHERE kind='emby_provision_account')`, []any{expiredSyncCode, stamp(now)}},
 		{`UPDATE connection_scans SET status=CASE WHEN status='queued' THEN 'failed' ELSE 'pending_review' END,error_code=$1,updated_at=$2
 			WHERE status IN ('queued','processing') AND provider_job_id='' AND id IN
 			(SELECT (CASE ((payload)::jsonb #> '{scanId}')::text WHEN 'true' THEN '1' WHEN 'false' THEN '0' ELSE (payload)::jsonb #>> '{scanId}' END) FROM maintenance_failed_sync_jobs WHERE kind='connection_scan_request')`, []any{expiredSyncCode, stamp(now)}},

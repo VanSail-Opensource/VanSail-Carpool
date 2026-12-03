@@ -11,12 +11,6 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/providerops"
 )
 
-// SecretBox seals short-lived provider targets with context-bound encryption.
-type SecretBox interface {
-	Seal(context string, plaintext []byte) (string, error)
-	Open(context string, ciphertext string) ([]byte, error)
-}
-
 // BlockRepository persists encrypted active blocks and owner-scoped receipts.
 type BlockRepository interface {
 	ProviderOperationForActorKey(context.Context, string, string, string, string) (model.OperationReceipt, bool, error)
@@ -28,12 +22,12 @@ type BlockRepository interface {
 // DropService lists retained blocks and queues their owner-scoped cleanup.
 type DropService struct {
 	repository BlockRepository
-	secrets    SecretBox
+	secrets    TargetOpener
 	now        func() time.Time
 }
 
 // NewDropService creates the retained-block listing and cleanup service.
-func NewDropService(repository BlockRepository, secrets SecretBox) *DropService {
+func NewDropService(repository BlockRepository, secrets TargetOpener) *DropService {
 	return &DropService{repository: repository, secrets: secrets, now: time.Now}
 }
 

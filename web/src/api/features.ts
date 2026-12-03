@@ -1,8 +1,6 @@
 import { request, requestBlob } from './http'
-import type { OperationReceipt } from './types'
 import type { ActivityOverview, ActivityResult, ActivitySettings, ActivitySettingsWrite, BetGame, LuckyDrawAdmin, LuckyDrawWrite, LuckyDrawForecast } from './contracts/activity'
 import type { CouponDefinition, CouponGrant, CouponRedemption } from './contracts/community'
-import type { EmbyAccount, EmbyOverview } from './contracts/commerce'
 import type { AdminStatistics, DatabaseMutationInput, DatabaseMutationResult, DatabaseMutationReview, DatabaseQueryInput, DatabaseRowsPage, DatabaseTable, OnboardingBundle, OnboardingLocalizedContent, PublishedOnboarding, StatisticsQuery } from './contracts/admin'
 import type { AdminAffiliateView, AffiliateOverview, AffiliateReferralPage, AffiliateTier } from './contracts/affiliates'
 
@@ -51,14 +49,6 @@ export const featuresApi = {
   redeemCoupon: (code: string, idempotencyKey: string) => featureRequest<CouponRedemption>('/api/v1/coupons/redeem', {
     method: 'POST', body: { code }, headers: { 'Idempotency-Key': idempotencyKey },
   }),
-  getEmby: () => featureRequest<EmbyOverview>('/api/v1/emby/account'),
-  setupEmby: (body: { password: string; maxParentalRating: number | null; disabledLibraryIds: string[] }, idempotencyKey: string) =>
-    featureRequest<OperationReceipt>('/api/v1/emby/setup', { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } }),
-  updateEmbyPreferences: (body: { maxParentalRating: number | null; disabledLibraryIds: string[] }, idempotencyKey: string) =>
-    featureRequest<OperationReceipt>('/api/v1/emby/preferences', { method: 'PUT', body, headers: { 'Idempotency-Key': idempotencyKey } }),
-  changeEmbyPassword: (password: string, idempotencyKey: string) => featureRequest<OperationReceipt>('/api/v1/emby/password', {
-    method: 'PUT', body: { password }, headers: { 'Idempotency-Key': idempotencyKey },
-  }),
   getAdminActivityGames: () => featureRequest<{ items: BetGame[] }>('/api/v1/admin/activity-games'),
   getAdminActivitySettings: () => featureRequest<ActivitySettings>('/api/v1/admin/activity-settings'),
   saveAdminActivitySettings: (body: ActivitySettingsWrite) =>
@@ -90,10 +80,6 @@ export const featuresApi = {
     { method: id ? 'PUT' : 'POST', body },
   ),
   deactivateAdminCoupon: (id: string) => featureRequest<void>(`/api/v1/admin/coupons/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  getAdminEmbyAccounts: () => featureRequest<{ items: EmbyAccount[] }>('/api/v1/admin/emby-accounts'),
-  retryAdminEmbyAccount: (id: string, idempotencyKey: string) => featureRequest<OperationReceipt>(`/api/v1/admin/emby-accounts/${encodeURIComponent(id)}/retry`, {
-    method: 'POST', headers: { 'Idempotency-Key': idempotencyKey },
-  }),
   downloadBackup: async (id: string) => {
     return requestBlob(`/api/v1/admin/backups/${encodeURIComponent(id)}/download`)
   },

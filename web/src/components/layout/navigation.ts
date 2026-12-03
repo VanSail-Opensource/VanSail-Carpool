@@ -30,12 +30,15 @@ export function mobileNavigationItems(_isAdmin: boolean, showActivity = false, i
 }
 
 export function desktopNavigationItems(t: Translate, _isAdmin: boolean, showAroundTX = false, showActivity = false, showIPLookup = false, showSubscription = true, isNewUser = false): NavigationMenuItem[] {
-  const knowledge = { value: 'knowledgebase', label: t('knowledge.navTitle'), to: '/knowledgebase', icon: 'i-ph-book-open-text-bold' }
+  const assistantControl: NavigationMenuItem = {
+    value: 'ai-assisted-control', label: t('knowledge.title'), to: '/ai-assisted-control', icon: 'i-ph-robot-bold',
+    ui: { linkLabel: 'whitespace-normal', childLinkLabel: 'whitespace-normal' },
+  }
   if (isNewUser) {
     return [
       { value: 'home', label: t('nav.home'), to: '/home', icon: 'i-ph-house', exactQuery: true },
       { value: 'explore', label: t('nav.explore'), to: '/catalog', icon: 'i-ph-compass' },
-      { value: 'around-tx', label: t('nav.aroundTx'), icon: 'i-ph-sparkle', type: 'trigger', defaultOpen: true, children: [knowledge] },
+      { value: 'around-tx', label: t('nav.aroundTx'), icon: 'i-ph-sparkle', type: 'trigger', defaultOpen: true, children: [assistantControl] },
     ]
   }
   const subscriptionChildren = showSubscription
@@ -57,12 +60,11 @@ export function desktopNavigationItems(t: Translate, _isAdmin: boolean, showArou
   items.splice(1, 0, {
       value: 'around-tx', label: t('nav.aroundTx'), icon: 'i-ph-sparkle', type: 'trigger', defaultOpen: true, popover: true,
       children: [
-        knowledge,
+        assistantControl,
         ...(showIPLookup ? [{ value: 'ip-lookup', label: t('ipLookup.title'), to: '/ip-lookup', icon: 'i-ph-globe-hemisphere-west' }] : []),
         ...(showAroundTX ? [
         { value: 'affiliates', label: t('affiliates.title'), to: '/affiliates', icon: 'i-ph-users-three' },
         { value: 'community', label: t('community.title'), to: '/community', icon: 'i-ph-users-three' },
-        { value: 'emby', label: t('nav.emby'), to: '/emby', icon: 'i-ph-monitor-play' },
         ] : []),
       ],
   })

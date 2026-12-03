@@ -28,7 +28,7 @@ func outboxResourcesTx(ctx context.Context, tx *sql.Tx, job model.OutboxJob) ([]
 	if job.Kind == "xnode_firewall" { // Dynamic rules must bypass a slow node command.
 		keys = []string{"firewall:" + value("nodeId") + ":" + value("bank")}
 	}
-	for field, table := range map[string]string{"purchaseId": "purchases", "accountId": "emby_accounts", "orderId": "payment_orders"} {
+	for field, table := range map[string]string{"purchaseId": "purchases", "orderId": "payment_orders"} {
 		id := value(field)
 		if id == "" {
 			continue
@@ -70,12 +70,12 @@ func outboxResourcesTx(ctx context.Context, tx *sql.Tx, job model.OutboxJob) ([]
 		}
 		for _, t := range targets {
 			switch t.kind {
-			case "user", "member_diy", "member_whitelist", "emby_user":
+			case "user", "member_diy", "member_whitelist":
 				add("user", t.id)
 			case "xnode":
 				add("node", t.id)
-			case "purchase", "emby_account", "xnode_user":
-				query := map[string]string{"purchase": "SELECT user_id FROM purchases WHERE id=$1", "emby_account": "SELECT user_id FROM emby_accounts WHERE id=$1", "xnode_user": "SELECT user_id FROM xnode_identities WHERE proxy_user_id=$1"}[t.kind]
+			case "purchase", "xnode_user":
+				query := map[string]string{"purchase": "SELECT user_id FROM purchases WHERE id=$1", "xnode_user": "SELECT user_id FROM xnode_identities WHERE proxy_user_id=$1"}[t.kind]
 				var user sql.NullString // Standalone native identities have no member owner.
 				err := tx.QueryRowContext(ctx, query, t.id).Scan(&user)
 				if err != nil && !errors.Is(err, sql.ErrNoRows) {

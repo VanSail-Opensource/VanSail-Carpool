@@ -3,7 +3,6 @@ import { computed, shallowRef, watch } from 'vue'
 import { useI18n } from '@/i18n'
 import DemoPlayer from '@/components/common/DemoPlayer.vue'
 import RoutingDemoScene from './RoutingDemoScene.vue'
-import { guideIntervals } from '@/components/knowledge/knowledgeTopics'
 
 const open = defineModel<boolean>('open', { required: true })
 defineProps<{ returnFocus?: globalThis.HTMLElement | null }>()
@@ -34,7 +33,7 @@ function scenario(value: string | number, selectStep: (step: number) => void) { 
 </script>
 
 <template>
-  <DemoPlayer v-model:open="open" :title="t('diy.demo.title')" :description="t('diy.demo.description')" :chapters="chapters" :interval="guideIntervals.routing" :return-focus="returnFocus" content-class="routing-demo" @replay="overrideMatch = null">
+  <DemoPlayer v-model:open="open" :title="t('diy.demo.title')" :description="t('diy.demo.description')" :chapters="chapters" :return-focus="returnFocus" content-class="routing-demo" @replay="overrideMatch = null">
     <template #default="{ step, phase, reducedMotion }">
       <div class="routing-demo__example"><UIcon name="i-ph-flask" aria-hidden="true" />{{ t('diy.demo.example') }}</div>
       <RoutingDemoScene :step="step" :phase="phase" :matches="matches(step, phase)" :reduced-motion="reducedMotion" :description="chapters[step]?.detail ?? ''" />

@@ -82,6 +82,9 @@ func (s *Store) retryAttempt_UpdateUserPreferences(ctx context.Context, userID s
 	if err != nil {
 		return preferences.Snapshot{}, err
 	}
+	if err := checkAIAssistedWrite(ctx, tx, userID); err != nil {
+		return preferences.Snapshot{}, err
+	}
 	if err := tx.Commit(); err != nil {
 		return preferences.Snapshot{}, err
 	}

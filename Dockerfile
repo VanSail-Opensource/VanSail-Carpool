@@ -51,6 +51,7 @@ RUN apk add --no-cache ca-certificates tzdata postgresql18 postgresql18-contrib 
 COPY --from=go-build --chown=10001:10001 /out/server /usr/local/bin/vansail-carpool
 COPY --from=go-build --chown=10001:10001 /out/db-schema /usr/local/bin/
 COPY docs/licenses /usr/share/licenses/vansail-carpool
+COPY docs/ai-assisted-control/*.md /usr/share/doc/vansail-carpool/ai-assisted-control/
 COPY --chmod=755 deploy/embedded/*.sh /usr/local/lib/vansail/
 COPY deploy/postgres/init.sh /usr/local/lib/vansail/init-roles.sh
 

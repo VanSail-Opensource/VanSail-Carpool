@@ -77,7 +77,6 @@ Each source folder has its own `README.md` file map. Start with [the source map]
 - Provider/rail selection, exact payment instructions, QR/address rendering, cancellation, and authoritative settlement polling.
 - Provider redirects land on `/payment-result`, which verifies durable payment state: paid orders show the green confirmation, while failed or expired orders offer an owner-verified replacement handoff to Home.
 - Daily check-in, group-message progress, betting games, lucky draws, and bounded outcome history.
-- Emby account setup, retry, password change, parental rating, and library preferences.
 
 ## Administration
 

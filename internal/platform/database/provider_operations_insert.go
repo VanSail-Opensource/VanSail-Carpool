@@ -28,7 +28,7 @@ func insertProviderOperationTx(ctx context.Context, tx *sql.Tx, input providerop
 		input.ActorUserID, nullIfEmpty(input.OwnerUserID), input.Kind, input.IdempotencyKey,
 		input.RequestFingerprint, status, stamp(now), stamp(now), finished)
 	if err != nil {
-		if isUniqueViolation(err) {
+		if isUniqueConstraint(err) {
 			return providerops.Operation{}, false, ErrConflict
 		}
 		return providerops.Operation{}, false, fmt.Errorf("insert provider operation: %w", err)

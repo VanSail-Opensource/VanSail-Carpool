@@ -9,8 +9,7 @@ export const memberViews = {
   '/activity': () => import('@/views/ActivityView.vue'),
   '/affiliates': () => import('@/views/AffiliatesView.vue'),
   '/community': () => import('@/views/CommunityView.vue'),
-  '/knowledgebase': () => import('@/views/KnowledgebaseView.vue'),
-  '/emby': () => import('@/views/EmbyView.vue'),
+  '/ai-assisted-control': () => import('@/views/KnowledgebaseView.vue'),
 } as const
 
 type MemberPath = keyof typeof memberViews
@@ -57,7 +56,7 @@ export function preloadMemberViews(): void {
   if (saveData()) return
   const current = generation
   // Settings/admin-access is deliberately absent: only member code is warmed.
-  const queue: MemberPath[] = ['/home', '/catalog', '/subscription', '/activity', '/settings', '/knowledgebase', '/settings/diy', '/connections', '/affiliates', '/community', '/emby']
+  const queue: MemberPath[] = ['/home', '/catalog', '/subscription', '/activity', '/settings', '/ai-assisted-control', '/settings/diy', '/connections', '/affiliates', '/community']
   function schedule(): void {
     if (generation !== current || !queue.length) return
     const work = () => {

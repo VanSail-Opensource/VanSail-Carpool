@@ -28,8 +28,8 @@ when it completes, without navigation or a document reload.
 ## Coverage and boundaries
 
 Member preload prioritizes Home and its usage breakdown, Explore's traffic and hourly views,
-and DIY while route chunks load, then warms Activity, member Settings, affiliates,
-Emby and community. Settings reads include preferences, member tags and internal
+and DIY while route chunks load, then warms Activity, member Settings, affiliates
+and community. Settings reads include preferences, member tags and internal
 squad controls. Only incomplete onboarding preloads its localized content. Retired
 node-usage reads and live connection metrics are absent. The browser console loads each section on demand and never
 runs the member preload. Filters, pagination, details and administrator resources

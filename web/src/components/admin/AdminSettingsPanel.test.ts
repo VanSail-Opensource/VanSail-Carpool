@@ -8,7 +8,7 @@ import AdminActivitySettings from './activity/AdminActivitySettings.vue'
 import TxbAmountField from '@/components/common/TxbAmountField.vue'
 import { t } from '@/i18n'
 
-const saves = vi.hoisted(() => ({ emby: vi.fn(), activity: vi.fn(), billing: vi.fn(), profiles: vi.fn() }))
+const saves = vi.hoisted(() => ({ activity: vi.fn(), billing: vi.fn(), profiles: vi.fn() }))
 const reads = vi.hoisted(() => ({ getActivity: vi.fn(), saveActivity: vi.fn(), restoreRef: vi.fn() }))
 const sectionState = vi.hoisted(() => ({ settings: [] as AdminSetting[], error: null as string | null, perform: vi.fn() }))
 vi.mock('@/composables/useAdminSection', () => ({ useAdminSection: () => ({
@@ -28,7 +28,7 @@ function section(save: () => Promise<boolean>, method = 'save') {
 function render(actualActivity = false) {
   return mount(AdminSettingsPanel, { global: { stubs: {
     AdminSectionState: { template: '<div><slot /></div>' },
-    AdminEmbyConnection: section(saves.emby), AdminActivitySettings: actualActivity ? false : section(saves.activity),
+    AdminActivitySettings: actualActivity ? false : section(saves.activity),
     AdminBillingAmountLimits: section(saves.billing), AdminPaymentProfiles: section(saves.profiles, 'saveAll'),
     InlineNotice: { props: ['title'], template: '<div>{{ title }}<slot /></div>' },
   } } })

@@ -5,7 +5,9 @@ its archive structure, publishes it atomically and commits backup metadata.
 Scheduled maintenance invokes `Run`. The manual administrator endpoint invokes
 `RunForActor`, which requires the attempt and actor audit to commit together
 before export starts. Failed exports remain attributed. The database URL is
-protected process input and is never logged.
+protected process input and is never logged. Logical backups include the schema of
+`ai_assisted_tokens` and omit its data, so restoring an older backup cannot
+reactivate a previously revoked AI delegation.
 
 - `service.go` owns deletion, path containment and service dependencies.
 - `delete_actor.go` locks and checks the current eligible administrator before
@@ -17,6 +19,8 @@ protected process input and is never logged.
   `manual_test.go` verifies audit failure prevents export and failed exports retain
   the actor-bound attempt.
 - `postgres.go` runs installed PostgreSQL client tools with bounded contexts.
+  Logical exports retain the temporary AI grant table definition and omit its
+  rows. Physical restores clear these grants during the offline recovery step.
 - `publication.go` syncs the renamed archive's parent directory before completed
   metadata is allowed. A directory-sync failure preserves the visible archive
   while reporting uncertain durability. `publication_test.go` covers publication,

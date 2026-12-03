@@ -7,6 +7,7 @@ import (
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/admin"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/affiliates"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/catalog"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/hourlybilling"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/iplookup"
@@ -24,6 +25,7 @@ import (
 
 // Application owns all context-managed process resources.
 type Application struct {
+	aiDelegations   *aiassisted.Service
 	databaseOwner   *postgres.Owner
 	usdt            *usdt.Service
 	xnodeService    *xnode.Service

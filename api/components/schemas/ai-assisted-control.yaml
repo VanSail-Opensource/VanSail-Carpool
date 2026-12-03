@@ -1,0 +1,45 @@
+AIAssistedControlOTP:
+  type: object
+  additionalProperties: false
+  required: [otp, expiresAt]
+  properties:
+    otp: { type: string, pattern: '^[A-Za-z0-9_-]{22}$', description: Single-use secret displayed to the signed-in member. }
+    expiresAt: { type: string, format: date-time }
+
+AIAssistedControlToken:
+  type: object
+  additionalProperties: false
+  required: [id, name, createdAt, expiresAt]
+  properties:
+    id: { type: string, format: uuid }
+    name: { type: string, minLength: 1, maxLength: 80 }
+    createdAt: { type: string, format: date-time }
+    expiresAt: { type: string, format: date-time }
+    renewedAt: { type: string, format: date-time }
+
+AIAssistedControlGrant:
+  type: object
+  additionalProperties: false
+  required: [token, item]
+  properties:
+    token: { type: string, pattern: '^vsa_[A-Za-z0-9_-]{43}$', description: Bearer secret returned once at exchange or rotation. }
+    item: { $ref: '#/AIAssistedControlToken' }
+
+AIAssistedControlDocInfo:
+  type: object
+  additionalProperties: false
+  required: [slug, title, summary]
+  properties:
+    slug: { type: string }
+    title: { type: string }
+    summary: { type: string }
+
+AIAssistedControlDoc:
+  type: object
+  additionalProperties: false
+  required: [slug, title, summary, markdown]
+  properties:
+    slug: { type: string }
+    title: { type: string }
+    summary: { type: string }
+    markdown: { type: string }

@@ -9,25 +9,22 @@ import { ApiError } from '@/api/http'
 import { browserAccessApi } from '@/api/browserAccess'
 import { ipLookupApi } from '@/api/ipLookup'
 import { preferencesApi } from '@/api/preferences'
-import { memberOperationsApi } from '@/api/memberOperations'
-import type { OperationReceipt } from '@/api/types'
 import { useSessionStore, type SessionStatus } from '@/stores/session'
 import { usePreferencesStore } from '@/stores/preferences'
 import { setExperience } from '@/utils/experience'
 import { setLocale, t } from '@/i18n'
-import EmbyView from '@/views/EmbyView.vue'
 import AffiliatesView from '@/views/AffiliatesView.vue'
 import AdminAccessPanel from '@/components/settings/AdminAccessPanel.vue'
 import MemberUtilityAudit from './MemberUtilityAudit.vue'
 import { memberUtilityData, utilityMoney } from './member-utility-data'
 
 const params = new URLSearchParams(location.search)
-const page = params.get('page') ?? 'emby'
+const page = params.get('page') ?? 'affiliates'
 setExperience('miniapp')
 setLocale(params.has('zh') ? 'zh-CN' : 'en')
 const fixture = memberUtilityData(params)
 const state = reactive({
-  recover: false, reads: [] as string[], writes: [] as string[], unexpected: [] as string[], copies: [] as string[],
+  recover: false, reads: [] as string[], unexpected: [] as string[], copies: [] as string[],
   retries: 0, links: 0, phase: (params.has('loading') ? 'loading' : 'error') as SessionStatus,
 })
 Object.assign(window, { __memberUtilityAudit: state })
@@ -49,22 +46,8 @@ async function read(name: string): Promise<void> {
   if (params.has('slow')) await new Promise(resolve => setTimeout(resolve, Number(params.get('slow')) || 1200))
   if (params.has('error') && !state.recover) throw new ApiError(503, { code: 'UNAVAILABLE', message: '' })
 }
-const receipt = (kind: string): OperationReceipt => ({ id: 'constructed-utility-operation', kind, status: 'succeeded', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), completedAt: new Date().toISOString() })
-featuresApi.getEmby = async () => { await read('emby'); return structuredClone(fixture.emby) }
 featuresApi.getAffiliates = async () => { await read('affiliates'); return structuredClone(fixture.affiliates) }
 featuresApi.getAffiliateReferrals = async value => { await read(`referrals:${value}`); return fixture.referrals(value) }
-featuresApi.updateEmbyPreferences = async value => {
-  state.writes.push('emby-preferences')
-  if (fixture.emby.account) Object.assign(fixture.emby.account, value)
-  return receipt('emby_preferences')
-}
-featuresApi.changeEmbyPassword = async () => { state.writes.push('emby-password'); return receipt('emby_password') }
-featuresApi.setupEmby = async value => {
-  state.writes.push('emby-setup')
-  fixture.emby.account = { id: 'constructed-emby', username: 'sail_traveler', status: 'active', maxParentalRating: value.maxParentalRating, disabledLibraryIds: value.disabledLibraryIds, retryable: false, updatedAt: new Date().toISOString() }
-  return receipt('emby_setup')
-}
-memberOperationsApi.getOperation = async () => receipt('emby_preferences')
 browserAccessApi.createLink = async () => {
   await read('admin-link'); state.links++
   if (params.has('empty')) throw new ApiError(503, { code: 'UNAVAILABLE', message: '' })
@@ -76,7 +59,6 @@ ipLookupApi.state = async () => ({ enabled: false }) as Awaited<ReturnType<typeo
 preferencesApi.get = async () => structuredClone(fixture.preferences)
 preferencesApi.update = async value => ({ ...fixture.preferences, ...value, paygSquads: { ...fixture.preferences.paygSquads, ...value.paygSquads }, notifications: { ...fixture.preferences.notifications, ...value.notifications } })
 const router = createRouter({ history: createMemoryHistory(), routes: [
-  { path: '/emby', component: EmbyView },
   { path: '/affiliates', component: AffiliatesView },
   { path: '/settings/admin-access', component: AdminAccessPanel },
   { path: '/:pathMatch(.*)*', component: { template: '<div />' } },
@@ -96,6 +78,6 @@ session.session = fixture.session
 session.status = 'ready'
 usePreferencesStore().bind(fixture.session.user.id)
 app.use(router).use(ui)
-await router.push(page === 'admin-access' ? '/settings/admin-access' : page === 'affiliates' ? '/affiliates' : '/emby')
+await router.push(page === 'admin-access' ? '/settings/admin-access' : '/affiliates')
 await router.isReady()
 app.mount('#app')

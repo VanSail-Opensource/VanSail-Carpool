@@ -138,7 +138,7 @@ func (s *Store) createAdminEntitlementAttempt(ctx context.Context, input AdminEn
 		input.ResetStrategy, string(encodedSquads))
 	if err != nil {
 		err = fmt.Errorf("insert manual entitlement: %w", err)
-		if !isUniqueViolation(err) {
+		if !isUniqueConstraint(err) {
 			return model.Purchase{}, err
 		}
 		if rollbackErr := tx.Rollback(); rollbackErr != nil {

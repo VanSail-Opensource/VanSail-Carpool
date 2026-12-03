@@ -23,6 +23,10 @@ func TestPostgresRuntimeOwnershipAndNotifications(t *testing.T) {
 		first.Close()
 		t.Fatal("second master acquired ownership")
 	}
+	if err = InvalidateRestoredAITokens(ctx, url); err == nil {
+		first.Close()
+		t.Fatal("restore cleanup acquired ownership while the application was active")
+	}
 	if err = first.Close(); err != nil {
 		t.Fatal(err)
 	}

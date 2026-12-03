@@ -10,6 +10,8 @@ reference
 docs/*
 !docs/licenses
 !docs/licenses/**
+!docs/ai-assisted-control
+!docs/ai-assisted-control/**
 Goal.md
 README.md
 bin

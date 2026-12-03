@@ -80,7 +80,7 @@ func reactivateOutboxJobTx(ctx context.Context, tx *sql.Tx, jobID, kind string, 
 	}
 	result, err := tx.ExecContext(ctx, `UPDATE outbox_jobs SET status='pending',attempts=0,last_error='',
 		available_at=$1,updated_at=$2 WHERE id=$3 AND status='failed'`, stamp(now), stamp(now), jobID)
-	if isUniqueViolation(err) {
+	if isUniqueConstraint(err) {
 		return ErrConflict
 	}
 	if err != nil {

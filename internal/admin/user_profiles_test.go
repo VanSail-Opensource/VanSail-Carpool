@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 )
@@ -19,7 +18,7 @@ func TestUserDetailBuildsAggregateAndSelectsCurrentActiveCombo(t *testing.T) {
 	remoteID := "legacy-user"
 	nativeID := "4242"
 	repository := &userWorkflowRepositoryStub{user: model.User{ID: "user-1", ProxyUserID: &remoteID},
-		balance: model.TXBMoney(1234), accountErr: emby.ErrNotFound,
+		balance:         model.TXBMoney(1234),
 		synchronization: database.AdminUserSynchronization{Status: "synchronized", RemoteUserID: &nativeID},
 		purchases: []model.Purchase{
 			{ID: "expired", Status: "expired", ValidFrom: now.Add(-60 * 24 * time.Hour), ValidUntil: now.Add(-30 * 24 * time.Hour)},
@@ -40,9 +39,6 @@ func TestUserDetailBuildsAggregateAndSelectsCurrentActiveCombo(t *testing.T) {
 	}
 	if len(detail.Entitlements) != 3 || detail.Entitlements[0].ID != "queued" {
 		t.Fatalf("sorted entitlements = %+v", detail.Entitlements)
-	}
-	if detail.EmbyAccounts == nil || len(detail.EmbyAccounts) != 0 {
-		t.Fatalf("Emby accounts = %+v, want an empty array", detail.EmbyAccounts)
 	}
 	if repository.syncOwnerID != "user-1" || detail.Synchronization.Status != "synchronized" || detail.Synchronization.RemoteUserID == nil || *detail.Synchronization.RemoteUserID != nativeID || len(detail.Payments) != 1 ||
 		len(detail.Refunds) != 1 || len(detail.Operations) != 1 {

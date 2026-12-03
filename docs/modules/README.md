@@ -14,7 +14,6 @@ These documents describe the implemented module boundaries. They are maintenance
 | TXB ledger, top-ups, and refunds | [billing-payments.md](billing-payments.md) |
 | Games, daily check-ins, group-message rewards, and lucky draws | [activity.md](activity.md) |
 | Coupon definitions, wallet grants, and purchase discounts | [coupons.md](coupons.md) |
-| Emby account setup and restricted policy management | [emby.md](emby.md) |
 | Telegram, X-Node, EZPay, and BEPusdt adapters | [integrations.md](integrations.md) |
 | Automatic firewall leases and hosted performance | [automatic-firewall-leases.md](../automatic-firewall-leases.md) |
 | Retired detector upgrade | [detector-retirement.md](detector-retirement.md) |
@@ -28,7 +27,7 @@ contracts: `web-ui.md` owns responsive catalog, renewal, traffic, admin, and
 payment surfaces; `billing-payments.md` owns stable-ID provider-account profiles;
 `admin-operations.md` owns stock, balance, coupon, backup, and database-editor
 administration; and `integrations.md` owns shared provider credentials and
-callback capabilities. No X-Node or Emby request bypasses the upstream queue
+callback capabilities. No X-Node request bypasses the upstream queue
 boundary described in the integration specification.
 
 ## Source package maps
@@ -47,7 +46,6 @@ These READMEs describe the direct files in each implementation package:
 | Member connections | [internal/connections/README.md](../../internal/connections/README.md) |
 | Member purchase operations | [internal/purchaseops/README.md](../../internal/purchaseops/README.md) |
 | Coupons | [internal/coupons/README.md](../../internal/coupons/README.md) |
-| Emby domain | [internal/emby/README.md](../../internal/emby/README.md) |
 | Entitlements | [internal/entitlements/README.md](../../internal/entitlements/README.md) |
 | HTTP API | [internal/httpapi/README.md](../../internal/httpapi/README.md) |
 | Shared models | [internal/model/README.md](../../internal/model/README.md) |
@@ -58,7 +56,6 @@ These READMEs describe the direct files in each implementation package:
 | Embedded web UI | [internal/webui/README.md](../../internal/webui/README.md) |
 | Provider integrations boundary | [internal/integrations/README.md](../../internal/integrations/README.md) |
 | BEPusdt integration | [internal/integrations/bepusdt/README.md](../../internal/integrations/bepusdt/README.md) |
-| Emby integration | [internal/integrations/emby/README.md](../../internal/integrations/emby/README.md) |
 | EZPay integration | [internal/integrations/ezpay/README.md](../../internal/integrations/ezpay/README.md) |
 | X-Node control plane | [internal/xnode/README.md](../../internal/xnode/README.md) |
 | Telegram integration | [internal/integrations/telegram/README.md](../../internal/integrations/telegram/README.md) |

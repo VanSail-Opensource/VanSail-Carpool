@@ -21,8 +21,8 @@ func main() {
 }
 
 func run() error {
-	if len(os.Args) != 2 || (os.Args[1] != "migrate" && os.Args[1] != "verify" && os.Args[1] != "fingerprint") {
-		return fmt.Errorf("usage: db-schema migrate|verify|fingerprint")
+	if len(os.Args) != 2 || (os.Args[1] != "migrate" && os.Args[1] != "verify" && os.Args[1] != "fingerprint" && os.Args[1] != "invalidate-restored-ai-tokens") {
+		return fmt.Errorf("usage: db-schema migrate|verify|fingerprint|invalidate-restored-ai-tokens")
 	}
 	cfg, err := config.LoadDatabase()
 	if err != nil {
@@ -34,6 +34,9 @@ func run() error {
 	cfg.MigrateOnStart = os.Args[1] == "migrate"
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
+	if os.Args[1] == "invalidate-restored-ai-tokens" {
+		return postgres.InvalidateRestoredAITokens(ctx, cfg.URL)
+	}
 	db, err := postgres.Open(ctx, cfg)
 	if err != nil {
 		return err

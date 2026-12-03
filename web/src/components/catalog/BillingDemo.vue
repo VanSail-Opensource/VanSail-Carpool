@@ -5,7 +5,6 @@ import DemoPlayer from '@/components/common/DemoPlayer.vue'
 import { billingDemoSteps, type BillingDemoMode } from './billingDemo'
 import TrafficBillingScene from './TrafficBillingScene.vue'
 import HourlyBillingScene from './HourlyBillingScene.vue'
-import { guideIntervals } from '@/components/knowledge/knowledgeTopics'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ mode: BillingDemoMode; returnFocus?: globalThis.HTMLElement | null }>()
@@ -19,7 +18,7 @@ const chapters = computed(() => steps.value.map(item => ({
 </script>
 
 <template>
-  <DemoPlayer v-model:open="open" :title="t(mode === 'traffic' ? 'payg.title' : 'hourly.title')" :description="t('payg.demo.example')" :chapters="chapters" :interval="guideIntervals[mode]" :reset-key="mode" :return-focus="returnFocus" content-class="billing-demo" :billing-mode="mode">
+  <DemoPlayer v-model:open="open" :title="t(mode === 'traffic' ? 'payg.title' : 'hourly.title')" :description="t('payg.demo.example')" :chapters="chapters" :reset-key="mode" :return-focus="returnFocus" content-class="billing-demo" :billing-mode="mode">
     <template #default="{ step, phase, reducedMotion }">
       <div class="billing-demo__example"><UIcon name="i-ph-flask-bold" aria-hidden="true" />{{ t('payg.demo.example') }}</div>
       <TrafficBillingScene v-if="mode === 'traffic'" :step="step" :phase="phase" :reduced-motion="reducedMotion" />

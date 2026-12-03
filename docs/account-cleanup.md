@@ -36,7 +36,7 @@ uncertain native accounting stays pending with its actual dependency. Cleanup
 never clears a queue or counter to manufacture a successful state.
 
 Proven unattempted intents are superseded atomically at admission. Recorded
-attempts, legacy Emby create markers and live checkouts retain their exact
+attempts and live checkouts retain their exact
 continuations; elapsed maintenance age cannot authorize a refund or erase an
 unknown outcome. A fresh final reachability check does not release an explicit
 operator-review hold. Each destructive phase rechecks current protection and
