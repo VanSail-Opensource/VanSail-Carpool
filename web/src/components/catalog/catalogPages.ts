@@ -19,7 +19,7 @@ export function retryCatalogStyles(cause: unknown): Promise<void> {
   const required = path ? new URL(path, document.baseURI).href : undefined
   for (const link of failedStyles) {
     failedStyles.delete(link)
-    if (!link.isConnected || link.sheet || repairs.has(link.href)) continue
+    if (!link.isConnected || repairs.has(link.href)) continue
     const href = link.href
     const request = new Promise<void>((resolve, reject) => {
       const replacement = link.cloneNode(false) as HTMLLinkElement
