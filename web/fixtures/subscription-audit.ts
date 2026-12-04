@@ -117,14 +117,30 @@ const router = shell ? (await import('@/router')).createMemberRouter() : createR
   { path: '/catalog', component: SubscriptionAudit },
   { path: '/:pathMatch(.*)*', component: SubscriptionAudit },
 ] })
-if (params.has('stale-chunk')) {
+if (params.has('stale-chunk') || params.has('offline-tabs')) {
   const zero = { currency: 'TXB', minor: '0', display: '0 TXB' } as const
   paygApi.get = async () => ({ balance: zero, windowStart: at(0), asOf: at(0), trafficBytes: '0', spent: zero, squads: [] })
 }
-// Inject a stale route module into the real router. The next document has the
-// fresh loader, unless a scenario explicitly keeps the failed release in place.
-if (shell && params.has('stale-chunk') && (!pendingRouteRecoveryPath('member') || params.has('persistent-chunk'))) {
-  router.addRoute({ path: '/catalog', name: 'catalog', component: async () => { throw new TypeError('Failed to fetch dynamically imported module') } })
+if (shell && params.has('offline-tabs')) {
+  // Optional billing panels have separate loaders. Warm only those, so the
+  // check isolates whether the four primary route components are available.
+  const { catalogPages } = await import('@/components/catalog/catalogPages')
+  await Promise.all([catalogPages.traffic(), catalogPages.hourly()])
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href)
+    if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
+      return Promise.reject(new TypeError('OFFLINE'))
+    }
+    return originalFetch(input, init)
+  }
+}
+if (shell && params.has('stale-chunk') && !pendingRouteRecoveryPath('member')) {
+  let attempts = 0
+  router.addRoute({ path: '/subscription', name: 'subscription', component: async () => {
+    if (++attempts === 1 || params.has('persistent-chunk')) throw new TypeError('Failed to fetch dynamically imported module')
+    return import('@/views/SubscriptionView.vue')
+  } })
 }
 if (shell && !pendingRouteRecoveryPath('member')) {
   await router.replace(mode === 'home' ? '/home' : mode === 'knowledge' ? '/knowledgebase' : '/subscription')

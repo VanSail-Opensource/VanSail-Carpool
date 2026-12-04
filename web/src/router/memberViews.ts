@@ -1,18 +1,18 @@
-// One loader identity serves navigation and optional idle preloading.
+// Secondary routes share their loader with optional idle preloading.
 export const memberViews = {
-  '/home': () => import('@/views/HomeView.vue'),
   '/subscription': () => import('@/views/SubscriptionView.vue'),
-  '/settings': () => import('@/views/SettingsView.vue'),
   '/settings/diy': () => import('@/views/DIYView.vue'),
   '/connections': () => import('@/views/ConnectionsView.vue'),
-  '/catalog': () => import('@/views/CatalogView.vue'),
-  '/activity': () => import('@/views/ActivityView.vue'),
   '/affiliates': () => import('@/views/AffiliatesView.vue'),
   '/community': () => import('@/views/CommunityView.vue'),
   '/ai-assisted-control': () => import('@/views/KnowledgebaseView.vue'),
 } as const
 
-type MemberPath = keyof typeof memberViews
+const warmViews = {
+  ...memberViews,
+  '/catalog': () => import('@/components/catalog/catalogPages').then(catalog => catalog.preloadCatalogPages()),
+}
+type MemberPath = keyof typeof warmViews
 const loaded = new Set<MemberPath>()
 const pending = new Map<MemberPath, Promise<void>>()
 let generation = 0
@@ -25,17 +25,13 @@ function saveData(): boolean {
 }
 
 export function preloadMemberView(path: string): Promise<void> {
-  if (!(path in memberViews) || saveData()) return Promise.resolve()
+  if (!Object.prototype.hasOwnProperty.call(warmViews, path) || saveData()) return Promise.resolve()
   const key = path as MemberPath
   if (loaded.has(key)) return Promise.resolve()
   const existing = pending.get(key)
   if (existing) return existing
-  const work = memberViews[key]().then(async () => {
+  const work = warmViews[key]().then(() => {
     loaded.add(key)
-    if (key === '/catalog') {
-      const { preloadCatalogPages } = await import('@/components/catalog/catalogPages')
-      await preloadCatalogPages()
-    }
   }).catch(() => {
     // Foreground navigation retains its existing chunk recovery and retry UI.
   }).finally(() => { pending.delete(key) })
@@ -56,7 +52,7 @@ export function preloadMemberViews(): void {
   if (saveData()) return
   const current = generation
   // Settings/admin-access is deliberately absent: only member code is warmed.
-  const queue: MemberPath[] = ['/home', '/catalog', '/subscription', '/activity', '/settings', '/ai-assisted-control', '/settings/diy', '/connections', '/affiliates', '/community']
+  const queue: MemberPath[] = ['/catalog', '/subscription', '/ai-assisted-control', '/settings/diy', '/connections', '/affiliates', '/community']
   function schedule(): void {
     if (generation !== current || !queue.length) return
     const work = () => {

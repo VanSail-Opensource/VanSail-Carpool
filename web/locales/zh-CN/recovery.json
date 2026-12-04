@@ -2,6 +2,7 @@
   "recovery": {
     "routeTitle": "此页面暂时无法打开",
     "routeHint": "请重试加载此页面，或返回首页。",
+    "routeReloadHint": "此页面仍不可用。可重新加载小程序以检查更新，或选择其他页面。",
     "title": "VanSail Carpool 无法打开",
     "description": "请重新加载小程序以恢复正常会话。",
     "reload": "重新加载"

@@ -21,17 +21,26 @@ let browser
 try {
   await server.listen()
   browser = await chromium.launch()
-  async function scenario(scope, size, name, path, inspect) {
+  async function scenario(scope, size, name, path, inspect, { offlineAssets = [] } = {}) {
     const context = await browser.newContext({ viewport: size.viewport, reducedMotion: size.reducedMotion ?? 'reduce', colorScheme: 'dark', hasTouch: size.name.startsWith('mobile') })
     const page = await context.newPage()
     page.setDefaultTimeout(30_000)
     const issues = []
     const label = `${size.name}-${name}`
     const result = { scope, scenario: label, passed: false, issues }
+    const origin = 'http://127.0.0.1:4173'
+    const offlineURLs = new Set(offlineAssets.map(path => new globalThis.URL(path, origin).href))
+    function expectedOfflineAsset(url) { return offlineURLs.has(url.split('?')[0]) }
     page.on('pageerror', error => issues.push(`pageerror: ${error.message}`))
-    page.on('console', message => { if (message.type() === 'error') issues.push(`console: ${message.text()}`) })
+    page.on('console', message => {
+      if (message.type() !== 'error') return
+      if (message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' && expectedOfflineAsset(message.location().url)) return
+      issues.push(`console: ${message.text()}`)
+    })
     page.on('requestfailed', request => {
-      if (request.failure()?.errorText !== 'net::ERR_ABORTED') issues.push(`request: ${request.url()} ${request.failure()?.errorText}`)
+      const error = request.failure()?.errorText
+      if (error === 'net::ERR_INTERNET_DISCONNECTED' && !request.isNavigationRequest() && expectedOfflineAsset(request.url())) return
+      if (error !== 'net::ERR_ABORTED') issues.push(`request: ${request.url()} ${error}`)
     })
     await page.route('**/*', route => {
       const url = new globalThis.URL(route.request().url())

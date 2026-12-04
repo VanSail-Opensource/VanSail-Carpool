@@ -15,8 +15,7 @@ and coupon components below remain in those supported flows.
   or keyboard focus and is mounted only when requested. The mode selector and
   demonstration trigger share one row; on mobile the trigger uses one icon with
   a 44px tap area and localized accessible name beside the billing mode labels.
-- `CatalogChunkState.vue` provides localized loading and chunk-recovery UI
-  while keeping the mode controls available.
+- `CatalogChunkState.vue` loads each selected pane or demonstration independently. An explicit retry restores failed local styles and requests the same module in the open document. Switching modes discards late responses and leaves the tab bar available.
 - `BillingDemo.vue` opens from the current mode's icon-led demonstration button.
   It composes `TrafficBillingScene.vue` or `HourlyBillingScene.vue` as a persistent
   mock interface with animated, semantic two-dimensional usage graphs, driven by the

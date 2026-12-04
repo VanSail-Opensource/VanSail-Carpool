@@ -109,6 +109,7 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
 
       <div class="app-route-viewport">
         <main v-if="!authorized()" class="app-main">
+          <slot name="notice" />
           <slot name="pending" />
         </main>
         <div v-else ref="appContent" class="app-frame__content">
@@ -120,6 +121,7 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
             :class="{ 'app-main--enter': animatePage, 'app-main--backward': direction === 'backward' }"
             tabindex="-1"
           >
+            <slot name="notice" />
             <slot />
           </main>
         </div>

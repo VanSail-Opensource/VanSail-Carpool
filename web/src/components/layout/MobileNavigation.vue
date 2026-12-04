@@ -12,9 +12,14 @@ const items = computed(() => mobileNavigationItems(props.isAdmin, props.showActi
 <template>
   <nav class="bottom-nav" :aria-label="t('nav.primary')">
     <div class="bottom-nav__list">
-      <RouterLink v-for="item in items" :key="item.to" :to="item.to" class="bottom-nav__item" data-haptic="navigate">
-        <UIcon :name="item.icon" class="bottom-nav__icon" aria-hidden="true" />
-        <span class="bottom-nav__label">{{ t(item.labelKey) }}</span>
+      <RouterLink v-for="item in items" :key="item.to" v-slot="{ isExactActive, navigate }" :to="item.to" custom>
+        <UButton
+          type="button" color="neutral" variant="ghost" class="bottom-nav__item"
+          :aria-current="isExactActive ? 'page' : undefined" data-haptic="navigate" @click="navigate()"
+        >
+          <UIcon :name="item.icon" class="bottom-nav__icon" aria-hidden="true" />
+          <span class="bottom-nav__label">{{ t(item.labelKey) }}</span>
+        </UButton>
       </RouterLink>
     </div>
   </nav>
