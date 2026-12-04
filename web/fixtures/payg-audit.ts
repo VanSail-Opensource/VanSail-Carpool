@@ -17,8 +17,10 @@ const params = new URLSearchParams(location.search)
 if (params.has('retry-traffic-pane')) {
   Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } })
   const load = catalogPages.traffic
+  let interrupted = false
   catalogPages.traffic = () => {
-    catalogPages.traffic = load
+    if (interrupted) return load()
+    interrupted = true
     return Promise.reject(new TypeError('FIXTURE_CHUNK_UNAVAILABLE'))
   }
 }
