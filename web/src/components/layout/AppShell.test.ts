@@ -177,7 +177,8 @@ describe('AppShell accessibility', () => {
     expect(home?.children).toHaveLength(3)
     expect(home?.children).toEqual(expect.arrayContaining([
       expect.objectContaining({ label: 'subscription.title', to: '/subscription' }),
-      expect.objectContaining({ label: 'nav.revoke', to: { path: '/subscription', query: { revoke: '1' } } }),
+      expect.objectContaining({ label: 'nav.connections', to: '/connections' }),
+      expect.objectContaining({ label: 'nav.revoke', to: { path: '/home', query: { revoke: '1' } } }),
     ]))
     expect(home?.children?.some(item => item.label === 'nav.addSquads')).toBe(false)
   })
