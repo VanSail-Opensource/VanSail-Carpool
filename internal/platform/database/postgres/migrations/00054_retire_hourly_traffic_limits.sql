@@ -17,6 +17,9 @@ SELECT 'retired-hourly-extra:'||p.id,NULL,'hourly.retired_extra_purchase','user'
  to_char(p.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
 FROM hourly_extra_purchases p ON CONFLICT(id) DO NOTHING;
 
+-- Record one summary only when installs actually held retired traffic-limit
+-- state. Fresh installs keep no synthetic audit evidence, matching the other
+-- forward retirements.
 INSERT INTO audit_events(id,actor_user_id,action,target_type,target_id,detail,created_at)
 SELECT 'hourly-traffic-limits-retirement',NULL,'hourly.traffic_limits_retired','system','hourly-traffic-limits',
  json_build_object(
@@ -26,6 +29,11 @@ SELECT 'hourly-traffic-limits-retirement',NULL,'hourly.traffic_limits_retired','
   'preferencesRetired',(SELECT COUNT(*) FROM hourly_account_preferences)
  )::text,
  vansail_now()
+WHERE EXISTS(SELECT 1 FROM hourly_extra_purchases)
+ OR EXISTS(SELECT 1 FROM hourly_credit_days)
+ OR EXISTS(SELECT 1 FROM hourly_credit_reservations)
+ OR EXISTS(SELECT 1 FROM hourly_account_preferences)
+ OR EXISTS(SELECT 1 FROM hourly_enrollments WHERE status IN('preparing','active'))
 ON CONFLICT(id) DO NOTHING;
 
 UPDATE xnode_compile_revision SET revision=revision+1 WHERE singleton=1

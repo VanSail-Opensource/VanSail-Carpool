@@ -113,6 +113,7 @@ func setNodeReport(master *Master, nodeID string, reportTime time.Time, active, 
 	}
 	master.live[nodeID] = liveSnapshot{
 		receivedAt: reportTime,
+		hello:      wire.AgentHello{Capabilities: []string{"sampled_activity_v1"}},
 		report: wire.TelemetryReport{
 			AgentID:      nodeID,
 			Ready:        true,

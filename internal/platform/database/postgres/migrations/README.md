@@ -208,7 +208,7 @@ in the same transaction.
 [`00054_retire_hourly_traffic_limits.sql`](00054_retire_hourly_traffic_limits.sql)
 retires the pay-by-hour traffic limit system. It archives any settled
 `hourly_extra_purchases` receipts into `audit_events` (`hourly.retired_extra_purchase`),
-records a `hourly.traffic_limits_retired` system audit summary, increments
+records a `hourly.traffic_limits_retired` summary only when retired state existed, increments
 `xnode_compile_revision` when preparing or active hourly enrollments exist so
 nodes drop live hourly quota state, and drops `hourly_extra_purchases`,
 `hourly_account_preferences`, `hourly_credit_reservations`, `hourly_credit_days`,

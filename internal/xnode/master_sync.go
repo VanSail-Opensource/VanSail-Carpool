@@ -31,8 +31,11 @@ func (m *Master) reconcile(ctx context.Context) error {
 		}
 	}
 	peers := m.evaluateGlobalBlocks(now, global, native, paid)
-	if err = m.syncPeers(ctx, peers, now); err != nil {
-		return err
+	syncCtx, cancelSync := syncPassContext(ctx)
+	err = m.syncPeers(syncCtx, peers, now, global.Telemetry.ReportSeconds)
+	cancelSync()
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	// Renew authorization before connection observations can consume the deadline
 	// or fail. Delivered traffic settles independently in the journal transaction.
