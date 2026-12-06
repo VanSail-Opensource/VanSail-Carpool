@@ -43,35 +43,3 @@ func TestHourlyActivationAndConcurrentWalletSpendingCannotOverdraw(t *testing.T)
 		t.Fatalf("neither valid serialized spend succeeded: commit=%v spend=%v", commitErr, spendErr)
 	}
 }
-
-func TestHourlyDistinctFundingWorkersBuyOnlyOneUnconsumedBlock(t *testing.T) {
-	t.Parallel()
-	s, policy, input := hourlyBillingFixture(t)
-	activateHourlyBillingFixture(t, s, input, policy)
-	credit := prepareHourlyBillingCredit(t, s, input, policy)
-	reserved := reserveHourlyFixture(t, s, credit)
-	ctx := context.Background()
-	if _, err := s.ApplyHourlyCreditProof(ctx, credit.NodeID, credit.AgentID, hourlyProofFixture(t, reserved, 1000, 0, 0, 0, false)); err != nil {
-		t.Fatal(err)
-	}
-	optIntoHourlyExtras(t, s, input, policy)
-	first := freshHourlyFunding(t, s, input, policy, credit.DayUTC, "parallel-extra-a")
-	second := first
-	second.ReceiptID = "parallel-extra-b"
-	start, done := make(chan struct{}), make(chan error, 2)
-	for _, request := range []HourlyExtraFundingInput{first, second} {
-		go func() {
-			<-start
-			_, err := s.FundHourlyExtraGB(ctx, request, policy, time.Now())
-			done <- err
-		}()
-	}
-	close(start)
-	a, b := <-done, <-done
-	if !(a == nil && errors.Is(b, ErrHourlyNotExhausted) || b == nil && errors.Is(a, ErrHourlyNotExhausted)) {
-		t.Fatalf("distinct workers bought ahead of confirmed usage: %v %v", a, b)
-	}
-	if day := readHourlyDayFixture(t, s, credit); day.ExtraFundedBytes != hourlyExtraBlockBytes {
-		t.Fatalf("concurrent funding minted extra blocks: %+v", day)
-	}
-}

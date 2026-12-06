@@ -1493,89 +1493,13 @@ removal, reopen proof retention, null evidence and genuine offline dependencies.
 `xnode_period_seal_test.go` checks foreign-node cursors at zero/positive sequences
 and ensures ordinary disabled-node proof is cleared.
 
-## Hourly shared byte obligations
+## Hourly commerce persistence and usage history
 
-`hourly_credit*.go` persists account-generation/UTC-day allowance, funded extra
-credit, per-agent issue sequences and original node/agent/boot/session obligations.
-`EnsureHourlyCreditDay` freezes the first accepted same-day free allowance;
-`ReserveHourlyCredit` locks the active user generation, admitting node and shared
-day before allocating a persistent agent-global sequence and reserving bytes.
-The UTC day is rechecked with PostgreSQL `clock_timestamp()` after lock waits.
-There is no hourly enrollment, wallet debit or extra-traffic purchase here;
-extra reservations can consume only already-funded bytes.
-
-`RecordHourlyCreditProgressBatch` accepts at most 128 authenticated records in
-one SQL transaction. Sorted reservation/day locks, directional maxima, aggregated
-day changes and a bulk reservation update prevent duplicate or partial usage.
-`ApplyHourlyCreditProof` verifies the canonical v1 digest and original scope.
-Normal proofs return only proven unused bytes. Recovery proofs combine saved
-admission with all-unknown agent evidence; late progress can consume that unknown
-reservation without changing the original final digest or increasing availability.
-Settlement remains available after account closure or UTC-day expiry. A normal
-final partition cannot later grow. Disconnect alone releases no credit.
-
-`UnfinalizedHourlyCredits` provides bounded issue-order reconnect discovery;
-finalized unknown obligations remain retained accounting, not new absence claims.
-Migration 42 creates empty relations and SQL guards without converting purchases.
-The models in `internal/model/hourly_credit.go` are internal accounting contracts;
-future API/wire adapters select approved fields and stringify large integers.
-Hosted `hourly_credit_*_test.go` regressions cover shared-node conservation,
-global sequencing, concurrent/reordered batches, rollback, authenticated scope,
-proof replay, signed limits, expired admission and post-closure recovery.
-
-`HourlyCreditHeldBytes` derives the current-session holding without mirroring the
-ledger; its sizing-only total saturates at MaxInt64 across free/extra pools.
-`ResolveHourlyCreditIntent` orders uncertain writes under original owner/node
-locks and proves absence only behind a permanent admission fence. Bounded,
-explicitly scoped `OutstandingHourlyCredits` includes recovery-unknown debt and
-can select historical generations with `-1`. Partial owner/node indexes support
-retirement; final node removal rejects unfinished hourly debt before token revoke.
-An exact insufficient-pool retry can additionally return
-`model.ErrHourlyCreditNotReserved` only after locked absence and checked rollback.
-This permits resizing an uncommitted RAM intent; context/network/unknown failures
-never carry that proof. Explicit Read Committed statement snapshots observe an
-earlier ambiguous COMMIT after its original owner lock releases.
-
-Hourly wallet commerce, two-phase activation, readiness guards, exact settlements,
-extra-traffic consent and legacy compatibility are documented in
-[`hourly_billing.md`](hourly_billing.md).
-
-Hourly credit persistence responsibilities:
-
-- `hourly_credit.go` validates scopes and lock order; `hourly_credit_day.go`
-  creates immutable daily allowances; `hourly_credit_reserve.go` reserves bytes
-  and assigns agent-global issue sequences in the same transaction.
-- `hourly_credit_read.go` provides exact reservation/day reads;
-  `hourly_credit_outstanding.go` supplies bounded lifecycle and holding queries.
-- `hourly_credit_accounting.go` supplies the read-only member/admin display
-  breakdown, separating current-day open/recovery bytes from other-day
-  recovery/unsealed evidence. Current recovery bytes also have exact free/extra
-  splits so display availability excludes unavailable recovery credit without
-  hiding ordinary open grants or calling unknown bytes confirmed consumption.
-  PostgreSQL numeric sums become exact decimal strings, without narrowing or
-  capping combined pools/days. The legacy pending predicate and all
-  credit/lifecycle mutations remain unchanged.
-- `hourly_credit_accounting_test.go` covers normal open credit, current and
-  historical recovery, historical unsealed zero-byte proofs, empty/settled state,
-  owner/generation isolation, read-only evidence conservation, pool-specific
-  recovery beside open credit and totals above int64. These regressions run in
-  hosted CI only.
-- `hourly_credit_progress.go` validates and batches progress;
-  `hourly_credit_progress_write.go` writes directional maxima atomically.
-- `hourly_credit_digest.go` defines canonical proof hashing;
-  `hourly_credit_proof.go` commits normal/recovery partitions without refunds
-  based merely on disconnect or an uncertain command.
-- `hourly_credit_intent.go` resolves the original immutable SQL request behind
-  owner/node locks before a producer can resize an uncommitted intent.
-- Hosted `hourly_credit_fixture_test.go`, `hourly_credit_reserve_test.go`,
-  `hourly_credit_concurrency_test.go` and `hourly_credit_retry_test.go` cover
-  transaction conservation, sequencing and replay.
-- `hourly_credit_progress_test.go`, `hourly_credit_proof_test.go`,
-  `hourly_credit_digest_test.go` and `hourly_credit_wire_test.go` cover exact
-  partitions, large integers and compatibility with the pinned agent digest.
-- `hourly_credit_boundaries_test.go`, `hourly_credit_intent_test.go`,
-  `hourly_credit_redistribution_test.go` and `hourly_credit_retirement_test.go`
-  cover UTC/lifecycle fences, uncertain commits and proven unused redistribution.
+Hourly wallet commerce, two-phase activation, readiness guards, exact settlements
+and legacy compatibility are documented in [`hourly_billing.md`](hourly_billing.md).
+Daily pools, extra-traffic preferences/purchases, allocator owner caps and byte-credit
+obligations have been retired by Schema 52 (`read_committed_tx.go` retains the
+shared Read Committed retry transaction helper).
 
 Hourly administration persistence uses `hourly_settings.go` for encrypted raw
 records, ciphertext versions and the wallet transaction's shared row fence;
@@ -1600,13 +1524,16 @@ Hourly native/history persistence:
 - `xnode_hourly_lifecycle.go` holds the shared owner lifecycle row while applying
   bounded RAM-only stop/resume callbacks. Idle closure is superseded by a newer
   paid/preparing benefit; purge requires exact purging generation and excludes
-  admins. `hourly_credit_through.go` inspects only a generation upper bound.
+  admins.
 - `hourly_stock.go` supplies sorted group-share/stock-update locks to mutating
-  hourly and legacy admissions; read-only quotes retain advisory reads.
+  hourly and legacy admissions (`hourly_stock_test.go`); read-only quotes retain
+  advisory reads.
 - `xnode_usage_scope.go` batches original paid enrollment/node validation after
-  period locks. `xnode_usage_samples.go` records accepted combo/hourly raw bytes;
-  `xnode_usage_buffer.go` stages copied per-report history until savepoint accept,
-  then bulk-writes exact numeric counts in the existing traffic transaction.
+  period locks. `xnode_usage_samples.go` records accepted combo/hourly raw bytes
+  (both from ordinary `TrafficSample`s and any draining legacy `HourlySamples`
+  without double-counting); `xnode_usage_buffer.go` stages copied per-report history
+  until savepoint accept, then bulk-writes exact numeric counts in the existing
+  traffic transaction.
 - `xnode_usage_coverage.go` supplies readiness, first committed history floor and
   gap/drop evidence; `xnode_usage_read.go` exposes bounded owner-scoped history
   and incomplete/truncated coverage. Existing retention removes only disposable
@@ -1614,35 +1541,28 @@ Hourly native/history persistence:
 - Hosted `xnode_usage_fixture_test.go`, `xnode_usage_atomic_test.go`,
   `xnode_usage_batch_test.go`, `xnode_usage_scope_test.go` and
   `xnode_usage_coverage_test.go` cover replay, rollback, raw/native separation,
-  historical scope, clock offset and dropped-only journals.
+  historical scope, clock offset, ordinary-sample hourly history and dropped-only journals.
   `xnode_hourly_lifecycle_test.go` covers same-generation supersession and purge
   generation/admin guards. No local automated suites were run.
-  `hourly_stock_test.go` covers independent hourly stock on a PAYG-marked group;
   `xnode_usage_node_test.go` preserves raw/coverage-only node history labels.
 
 Hourly commerce source inventory (details in `hourly_billing.md`):
 
 - Contracts/reads: `hourly_billing.go`, `hourly_billing_read.go`,
-  `hourly_billing_delivery.go`, `hourly_billing_proration.go`,
-  `hourly_billing_capacity.go` and `hourly_billing_capacity_test.go`.
+  `hourly_billing_delivery.go`, `hourly_billing_proration.go`.
 - Activation: `hourly_billing_prepare.go`, `hourly_billing_activation.go`,
   `hourly_billing_cancel.go`; settlement: `hourly_billing_settlement.go`,
   `hourly_billing_receipts.go`, `hourly_billing_disable.go`.
-- Extras: `hourly_billing_preferences.go`, `hourly_billing_extra.go`,
-  `hourly_billing_extra_read.go`; compatibility: `hourly_billing_legacy.go`,
-  `hourly_billing_stock.go`.
+- Compatibility: `hourly_billing_legacy.go`, `hourly_billing_stock.go`.
 - Hosted fixtures: `hourly_billing_fixture_test.go`,
-  `hourly_billing_prefetch_test.go` (bounded prefetch helpers and pre-boundary
-  settlement regressions), `hourly_billing_extra_fixture_test.go`; activation/access:
+  `hourly_billing_prefetch_test.go`; activation/access:
   `hourly_billing_activation_test.go`, `hourly_billing_admission_test.go`,
   `hourly_billing_delivery_test.go`, `hourly_billing_disable_test.go`.
 - Hosted finance: `hourly_billing_settlement_test.go`,
-  `hourly_billing_wallet_test.go`, `hourly_billing_extra_test.go`,
-  `hourly_billing_extra_boundaries_test.go`, `hourly_billing_receipts_test.go`,
+  `hourly_billing_wallet_test.go`, `hourly_billing_receipts_test.go`,
   `hourly_billing_proration_test.go`.
 - Hosted compatibility/fairness: `hourly_billing_legacy_test.go`,
-  `hourly_billing_renewal_test.go` (including a live offer price change repricing
-  an existing enrollment's next settled hour), `hourly_billing_paging_test.go`.
+  `hourly_billing_renewal_test.go`, `hourly_billing_paging_test.go`.
 
 Reachability cleanup is described in [account_cleanup.md](account_cleanup.md).
 Its source inventory is `account_cleanup_admins.go`, `account_cleanup_state.go`,

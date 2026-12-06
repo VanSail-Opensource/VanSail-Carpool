@@ -49,7 +49,7 @@ func (s *Store) HourlyEnrollment(ctx context.Context, id string) (model.HourlyEn
 // HourlyEnrollmentForActivation discovers an immutable keyed intent before
 // current policy or native readiness can obscure an already accepted receipt.
 func (s *Store) HourlyEnrollmentForActivation(ctx context.Context, owner string, generation int64, key string) (model.HourlyEnrollment, error) {
-	if !validHourlyCreditName(owner) || generation < 0 || !validHourlyCreditName(key) {
+	if !validHourlyName(owner) || generation < 0 || !validHourlyName(key) {
 		return model.HourlyEnrollment{}, ErrConflict
 	}
 	return scanHourlyEnrollment(s.db.QueryRowContext(ctx, `SELECT `+hourlyEnrollmentColumns+
@@ -58,7 +58,7 @@ func (s *Store) HourlyEnrollmentForActivation(ctx context.Context, owner string,
 
 // HourlyViewEnrollments returns the newest activation per squad, never admission proof.
 func (s *Store) HourlyViewEnrollments(ctx context.Context, owner string, generation int64) ([]model.HourlyEnrollment, error) {
-	if !validHourlyCreditName(owner) || generation < 0 {
+	if !validHourlyName(owner) || generation < 0 {
 		return nil, ErrConflict
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT ON(group_id) `+hourlyEnrollmentColumns+` FROM hourly_enrollments
@@ -87,7 +87,7 @@ func (s *Store) HourlyViewEnrollments(ctx context.Context, owner string, generat
 // HourlyLegacyBlocked is an advisory member-view check. Checkout repeats the
 // same accepted-benefit predicate under the owner and wallet admission locks.
 func (s *Store) HourlyLegacyBlocked(ctx context.Context, owner string, at time.Time) (bool, error) {
-	if !validHourlyCreditName(owner) {
+	if !validHourlyName(owner) {
 		return false, ErrConflict
 	}
 	var blocked bool
@@ -99,7 +99,7 @@ func (s *Store) HourlyLegacyBlocked(ctx context.Context, owner string, at time.T
 // ListHourlyEnrollments bounds historical reads while retaining active rows at
 // the front for account controls. Financial evidence is never deleted here.
 func (s *Store) ListHourlyEnrollments(ctx context.Context, owner string, generation int64, limit int) ([]model.HourlyEnrollment, error) {
-	if !validHourlyCreditName(owner) || generation < 0 || limit < 1 || limit > 200 {
+	if !validHourlyName(owner) || generation < 0 || limit < 1 || limit > 200 {
 		return nil, ErrConflict
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT `+hourlyEnrollmentColumns+` FROM hourly_enrollments WHERE owner_id=$1

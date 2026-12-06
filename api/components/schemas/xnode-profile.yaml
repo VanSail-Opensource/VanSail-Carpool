@@ -39,11 +39,14 @@ XNodeProfileMetrics:
     activityExpiresAt: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activityExpiresAt' }
     connections: { type: integer, minimum: 0 }
     totalConnections: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/totalConnections' }
+    activeIps: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeIps' }
     uploadBytesPerSecond: { type: number, minimum: 0 }
     downloadBytesPerSecond: { type: number, minimum: 0 }
     incomplete: { type: boolean }
     limited: { type: boolean }
     reasons: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/reasons' }
+    exceededReasons: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/exceededReasons' }
+    blockPendingSeconds: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/blockPendingSeconds' }
     fetchedAt: { type: string, format: date-time }
     nodes: { type: array, items: { $ref: '#/XNodeProfileNode' } }
     usage: { type: array, maxItems: 7, items: { $ref: '#/XNodeProfileUsage' } }

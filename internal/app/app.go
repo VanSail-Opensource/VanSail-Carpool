@@ -82,7 +82,6 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 		return cleanup(err)
 	}
 	xnodeService := xnode.NewService(store, settings, vault, cfg.PublicBaseURL, upstreams.xnodeValidation)
-	xnodeService.SetHourlyPolicyProvider(settings)
 	if err = xnodeService.RetireDIYOptions(ctx); err != nil {
 		return cleanup(fmt.Errorf("retire saved client options: %w", err))
 	}

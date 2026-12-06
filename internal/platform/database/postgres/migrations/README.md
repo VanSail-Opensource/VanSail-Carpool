@@ -191,3 +191,14 @@ activation duration prepaid at the accepted hourly price. The usage breakdown
 accrues only elapsed, enabled coverage for marked receipts. No historical debit,
 paid boundary, or principal is changed; no existing enrollment is retroactively
 charged.
+
+[`00052_retire_hourly_traffic_limits.sql`](00052_retire_hourly_traffic_limits.sql)
+retires the pay-by-hour traffic limit system. It archives any settled
+`hourly_extra_purchases` receipts into `audit_events` (`hourly.retired_extra_purchase`),
+records a `hourly.traffic_limits_retired` system audit summary, increments
+`xnode_compile_revision` when preparing or active hourly enrollments exist so
+nodes drop live hourly quota state, and drops `hourly_extra_purchases`,
+`hourly_account_preferences`, `hourly_credit_reservations`, `hourly_credit_days`,
+and `hourly_credit_agent_sequences` along with the three credit-specific trigger
+functions while preserving `hourly_financial_immutable_fn()` for `hourly_settlements`,
+ledger entries, and time-billing tables.

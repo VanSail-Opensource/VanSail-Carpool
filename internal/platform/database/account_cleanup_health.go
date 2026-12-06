@@ -15,7 +15,7 @@ func (s *Store) SetAccountCleanupBot(ctx context.Context, id int64, at time.Time
 	if id < 0 || id >= 1<<52 || at.IsZero() {
 		return model.AccountCleanupHealth{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.AccountCleanupHealth, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.AccountCleanupHealth, error) {
 		h, err := lockCleanupHealth(ctx, tx, true)
 		if err != nil {
 			return h, err

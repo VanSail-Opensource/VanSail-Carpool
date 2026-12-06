@@ -38,14 +38,8 @@ const squads = [
   { id: 'squad-singapore', groupId: 'group-singapore', name: 'Singapore Transit', description: '', profile: null, price: money('500'), visible: true, activationRequired: false, accessibleNodes: [], upstreamPresent: true, stockHeldByCurrentUser: false, createdAt: iso(-86_400_000), updatedAt: iso(0) },
 ]
 const hourlyView = {
-  policy: { version: 'fixture-policy-1', policy: { salesEnabled: true, dailyAllowanceBytes: '10000000000', reducedRateBytesPerSecond: '1250000', extraGBPriceTXBMinor: '125', activationHours: 168, cooldownSeconds: 0 } },
+  policy: { version: 'fixture-policy-1', policy: { salesEnabled: true, activationHours: 168 } },
   balance: money('2500'),
-  extraPreference: { extraEnabled: true, acceptedExtraPriceTXBMinor: '125', updatedAt: iso(0) },
-  usage: {
-    dayUTC: new Date(now).toISOString().slice(0, 10), freeAllowanceBytes: '10000000000', freeUsedBytes: '2500000000', freeReservedBytes: '0',
-    extraFundedBytes: '2000000000', extraUsedBytes: '1000000000', extraReservedBytes: '0', extraExpiresAt: iso(86_400_000),
-    reducedRateBytesPerSecond: '1250000', accountingPending: false,
-  },
   squads: [
     { enrollmentId: 'enrollment-tokyo', groupId: 'group-tokyo', name: 'Tokyo Direct', hourlyPrice: money('5'), offerEnabled: true, status: 'active', paidThrough: iso(3_600_000), cooldownUntil: null, activatedAt: iso(-3_600_000), disabledAt: null, createdAt: iso(-86_400_000) },
     { enrollmentId: 'enrollment-singapore', groupId: 'group-singapore', name: 'Singapore Transit', hourlyPrice: money('10'), offerEnabled: false, status: 'disabled', paidThrough: null, cooldownUntil: null, activatedAt: iso(-172_800_000), disabledAt: iso(-86_400_000), createdAt: iso(-172_800_000) },

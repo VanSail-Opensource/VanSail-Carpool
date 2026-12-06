@@ -11,26 +11,22 @@ import (
 	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
-func TestUnreadyHourlyHistoryCannotAdvertiseReceiptsOrAdmission(t *testing.T) {
+func TestUnreadyHourlyHistoryCannotAdvertiseReceipts(t *testing.T) {
 	repo := &hourlyReceiptRepository{masterHourlyRepo()}
 	repo.historyReady = false
 	m, server, token := masterHourlyFixture(t, repo)
-	if m.hourly == nil || m.hourlyCredits == nil {
-		t.Fatal("history admission gate removed financial settlement construction")
-	}
 	request := httptest.NewRequest(http.MethodGet, "/xnode", nil)
 	request.Header.Set(wire.TrafficStreamHeader, wire.TrafficStreamFormat)
-	request.Header.Set(wire.HourlyHeader, wire.HourlyFormat)
-	request.Header.Set(wire.HourlySessionHeader, masterHourlySession)
 	response := http.Header{}
-	if session := m.hourlyOffer(request, response); session != "" || response.Get(wire.HourlyHeader) != "" || response.Get(wire.HourlyAccountingHeader) != "" {
-		t.Fatal("unimplemented history ingestion advertised receipt or live support")
+	m.hourlyAccountingOffer(request, response)
+	if response.Get(wire.HourlyHeader) != "" || response.Get(wire.HourlyAccountingHeader) != "" {
+		t.Fatal("unimplemented history ingestion advertised receipt support")
 	}
-	socket, upgrade := masterHourlySocket(t, server, token, masterHourlySession, wire.HourlyFormat, true)
+	socket, upgrade := masterHourlySocketWithStream(t, server, token, true)
 	defer socket.Close()
-	peer := waitMasterHourlyPeer(t, m)
-	if upgrade.Header.Get(wire.HourlyHeader) != "" || upgrade.Header.Get(wire.HourlyAccountingHeader) != "" || peer.hourlySession != "" || m.HourlyCapable(peer.nodeID) {
-		t.Fatal("hello capability bypassed the missing durable history writer")
+	_ = waitMasterHourlyPeer(t, m)
+	if upgrade.Header.Get(wire.HourlyHeader) != "" || upgrade.Header.Get(wire.HourlyAccountingHeader) != "" {
+		t.Fatal("handshake advertised missing durable history writer")
 	}
 }
 

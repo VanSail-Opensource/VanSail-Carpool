@@ -30,7 +30,7 @@ const positiveBalance = computed(() => {
     return false
   }
 })
-const hasAccess = computed(() => hasValidCombo.value || positiveBalance.value || dashboard.value?.activePurchase != null)
+const hasAccess = computed(() => hasValidCombo.value || positiveBalance.value || dashboard.value?.activePurchase != null || Boolean(dashboard.value?.subscriptionReady))
 const isNewUser = computed(() => !sessionStore.isAdmin && !hasAccess.value)
 // The limit-based Usage meter only describes a fixed-term combo quota. A
 // pay-as-you-go-only account has no meaningful limit percentage, so the panel
@@ -129,9 +129,10 @@ function requestTopUp(): void {
             <InlineNotice v-if="autoRenewalFailureMessage" tone="warning" :title="$t('home.autoRenewalFailureTitle')">{{ autoRenewalFailureMessage }}</InlineNotice>
             <InlineNotice v-if="queuedCancellationNotice" tone="success">{{ $t('home.queuedCancelled') }}</InlineNotice>
           </div>
+          <HomeSubscriptionEntrance v-if="hasAccess" />
+          <AddBalanceGuide v-else @add-balance="requestTopUp" />
+          <MemberLiveMetrics @activity="activity = $event" />
           <template v-if="hasAccess">
-            <HomeSubscriptionEntrance />
-            <MemberLiveMetrics v-if="hasValidCombo" @activity="activity = $event" />
             <UsageBreakdownPanel class="home-layout__usage" />
             <UsagePanel
               v-if="showUsagePanel && dashboard.statistics"
@@ -153,10 +154,7 @@ function requestTopUp(): void {
               @auto-renewal-changed="handleAutoRenewalChanged"
             />
           </template>
-          <template v-else>
-            <AddBalanceGuide @add-balance="requestTopUp" />
-            <HomePreferences v-if="isNewUser" />
-          </template>
+          <HomePreferences v-else-if="isNewUser" />
           <ComingSoonLinks :has-valid-combo="hasValidCombo" />
         </div>
       </div>

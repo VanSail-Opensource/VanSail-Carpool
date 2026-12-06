@@ -25,7 +25,7 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 	}
 	result := MetricsSummary{Nodes: []NodeMetrics{}, TotalNodes: len(nodes), FetchedAt: now}
 	var openTotal big.Int
-	openComplete, openNodes := true, 0
+	openAvailableNodes, openLegacyOnlineNodes := 0, 0
 	observations := m.captureNodeObservations(nodes)
 	for _, node := range nodes {
 		live := observations[node.ID]
@@ -40,9 +40,9 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 		}
 		item.Available = fresh && activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
 		item.TelemetryAvailable = fresh
-		if node.Enabled {
-			openNodes++
-			if item.Available && live.peer.openConnections {
+		if node.Enabled && item.Available {
+			if live.peer.openConnections {
+				openAvailableNodes++
 				var count big.Int
 				for _, value := range snapshot.report.Users.TotalConnections {
 					count.Add(&count, big.NewInt(int64(value)))
@@ -51,7 +51,7 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 				item.TotalConnections = &value
 				openTotal.Add(&openTotal, &count)
 			} else {
-				openComplete = false
+				openLegacyOnlineNodes++
 			}
 		}
 		item.Firewall = snapshot.firewall
@@ -98,7 +98,7 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 		}
 		result.Nodes = append(result.Nodes, item)
 	}
-	if openComplete && openNodes > 0 {
+	if openAvailableNodes > 0 && openLegacyOnlineNodes == 0 {
 		value := openTotal.String()
 		result.TotalConnections = &value
 	}

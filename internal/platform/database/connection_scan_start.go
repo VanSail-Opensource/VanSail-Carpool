@@ -12,7 +12,7 @@ import (
 // queued snapshots cannot both use ordinary progress updates to start a job.
 func (s *Store) StartConnectionScan(ctx context.Context, scanID string, now time.Time) (providerops.ConnectionScan, error) {
 	started := time.Now()
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (providerops.ConnectionScan, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (providerops.ConnectionScan, error) {
 		scan, err := scanConnectionScan(tx.QueryRowContext(ctx, connectionScanSelect+` WHERE id=$1`, scanID))
 		if err != nil {
 			return providerops.ConnectionScan{}, err

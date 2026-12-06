@@ -49,9 +49,6 @@ func (s *Service) activateOperation(ctx context.Context, op providerops.Operatio
 	}
 	observed := s.now().UTC()
 	ready, err := s.native.PreflightHourlyEnrollment(ctx, enrollment.ID)
-	if err == nil && !ready.Ready && ready.Code == "XNODE_HOURLY_CAPACITY" {
-		return s.cancelActivation(ctx, op, item, enrollment.ID, target.Generation, database.ErrHourlyCapacity)
-	}
 	if err != nil || !ready.Ready {
 		return wait("HOURLY_DELIVERY_PENDING", errors.Join(ErrUnavailable, err))
 	}
@@ -133,8 +130,6 @@ func failureCode(err error) string {
 		return "SQUAD_STOCK_UNAVAILABLE"
 	case errors.Is(err, database.ErrHourlyLegacyConflict):
 		return "HOURLY_LEGACY_ACTIVE"
-	case errors.Is(err, database.ErrHourlyCapacity):
-		return "HOURLY_CAPACITY"
 	default:
 		return "HOURLY_TERMS_CHANGED"
 	}

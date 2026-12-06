@@ -31,7 +31,6 @@ func (s *Service) CloseAccountPeriods(ctx context.Context, target model.AccountP
 			if err := s.master.fenceAccountActivity(scopes); err != nil {
 				return err
 			}
-			s.master.retireHourlyCreditThrough(target.UserID, target.ThroughGeneration)
 		}
 		return nil
 	})
@@ -67,9 +66,6 @@ func (s *Service) CloseAccountPeriods(ctx context.Context, target model.AccountP
 	}
 	if err = s.accountPurgeStillAdmitted(ctx, repo, target); err != nil {
 		return err
-	}
-	if s.master != nil {
-		pending = errors.Join(pending, s.master.inspectHourlyCreditThrough(ctx, target.UserID, target.ThroughGeneration))
 	}
 	remaining, active, err := repo.AccountNativePurgePage(ctx, target, jobID, nil)
 	if err != nil {

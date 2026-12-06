@@ -19,6 +19,15 @@ type hourlyPolicyRepository interface {
 	CompareAndSwapHourlyPolicy(context.Context, string, string, string) (database.HourlyPolicyRecord, error)
 }
 
+type storedHourlyPolicy struct {
+	SalesEnabled              bool             `json:"salesEnabled"`
+	ActivationHours           int64            `json:"activationHours"`
+	DailyAllowanceBytes       *json.RawMessage `json:"dailyAllowanceBytes"`
+	ReducedRateBytesPerSecond *json.RawMessage `json:"reducedRateBytesPerSecond"`
+	ExtraGBPriceTXBMinor      *json.RawMessage `json:"extraGBPriceTXBMinor"`
+	CooldownSeconds           *json.RawMessage `json:"cooldownSeconds"`
+}
+
 // HourlyPolicy reads and validates encrypted administrator terms outside Store.
 // SalesEnabled gates new activation only; paid access still needs these terms.
 func (s *SettingsService) HourlyPolicy(ctx context.Context) (model.HourlyPolicySnapshot, error) {
@@ -44,20 +53,23 @@ func (s *SettingsService) HourlyPolicy(ctx context.Context) (model.HourlyPolicyS
 	if json.Unmarshal([]byte(raw), &fields) != nil {
 		return model.HourlyPolicySnapshot{}, ErrHourlyPolicyUnavailable
 	}
-	for _, key := range []string{"salesEnabled", "dailyAllowanceBytes", "reducedRateBytesPerSecond", "extraGBPriceTXBMinor", "activationHours"} {
+	for _, key := range []string{"salesEnabled", "activationHours"} {
 		if _, ok := fields[key]; !ok {
 			return model.HourlyPolicySnapshot{}, ErrHourlyPolicyUnavailable
 		}
 	}
-	var policy model.HourlyPolicy
+	var stored storedHourlyPolicy
 	decoder := json.NewDecoder(bytes.NewBufferString(raw))
 	decoder.DisallowUnknownFields()
-	if err = decoder.Decode(&policy); err != nil {
+	if err = decoder.Decode(&stored); err != nil {
 		return model.HourlyPolicySnapshot{}, ErrHourlyPolicyUnavailable
 	}
-	policy.CooldownSeconds = 0 // Retired term in previously encrypted documents.
 	var trailing any
-	if decoder.Decode(&trailing) != io.EOF || model.ValidateHourlyPolicy(policy) != nil {
+	if decoder.Decode(&trailing) != io.EOF {
+		return model.HourlyPolicySnapshot{}, ErrHourlyPolicyUnavailable
+	}
+	policy := model.HourlyPolicy{SalesEnabled: stored.SalesEnabled, ActivationHours: stored.ActivationHours}
+	if model.ValidateHourlyPolicy(policy) != nil {
 		return model.HourlyPolicySnapshot{}, ErrHourlyPolicyUnavailable
 	}
 	return model.HourlyPolicySnapshot{Version: record.Version, Policy: policy}, nil
@@ -65,7 +77,6 @@ func (s *SettingsService) HourlyPolicy(ctx context.Context) (model.HourlyPolicyS
 
 // SaveHourlyPolicy encrypts a complete validated document before its SQL CAS.
 func (s *SettingsService) SaveHourlyPolicy(ctx context.Context, actor, expectedVersion string, policy model.HourlyPolicy) (model.HourlyPolicySnapshot, error) {
-	policy.CooldownSeconds = 0
 	if err := model.ValidateHourlyPolicy(policy); err != nil {
 		return model.HourlyPolicySnapshot{}, err
 	}

@@ -3,41 +3,20 @@ HourlyPolicy: {
     "additionalProperties": false,
     "required": [
       "salesEnabled",
-      "dailyAllowanceBytes",
-      "reducedRateBytesPerSecond",
-      "extraGBPriceTXBMinor",
       "activationHours"
     ],
     "properties": {
       "salesEnabled": {
         "type": "boolean"
       },
-      "dailyAllowanceBytes": {
-        "type": "string",
-        "pattern": "^[0-9]+$"
-      },
-      "reducedRateBytesPerSecond": {
-        "type": "string",
-        "pattern": "^[0-9]+$"
-      },
-      "extraGBPriceTXBMinor": {
-        "type": "string",
-        "pattern": "^[0-9]+$"
-      },
       "activationHours": {
         "type": "integer",
         "minimum": 1,
         "maximum": 2562047,
         "description": "Default minimum enable hours, prepaid on activation. Inherited when offer.requiredHours is zero. Existing setting values are retained."
-      },
-      "cooldownSeconds": {
-        "deprecated": true,
-        "description": "Ignored on write; always zero on read. Hourly changes have no cooldown.",
-        "type": "integer",
-        "format": "int64"
       }
     },
-    "description": "UTC account-wide ingress policy. Byte counts and TXB hundredths are exact decimal strings. Sales admission is disabled until all participating agents support hourly enforcement."
+    "description": "Account-wide pay-by-hour time billing terms."
   }
 
 HourlyPolicySnapshot: {

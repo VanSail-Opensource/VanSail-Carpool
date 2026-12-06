@@ -10,14 +10,11 @@ import { localizedError, useI18n } from '@/i18n'
 import { txbInputFromMinor } from '@/utils/format'
 import { hourlyActivationQuote, hourlyRequiredHours } from './hourlyHours'
 import HourlyLegacyBlock from './HourlyLegacyBlock.vue'
-import HourlySummary from './HourlySummary.vue'
 import HourlySquadCard from './HourlySquadCard.vue'
 import { useHourly } from './useHourly'
-import { useHourlyExtra } from './useHourlyExtra'
 
 const { t } = useI18n()
 const hourly = useHourly()
-const extra = useHourlyExtra(hourly)
 const { value: data, loading, error, liveReady, busy, actionError } = hourly
 const disabling = shallowRef<HourlySquad | null>(null)
 const activating = shallowRef<HourlySquad | null>(null)
@@ -31,24 +28,7 @@ const enableDescription = computed(() => activationQuote.value ? t('hourly.enabl
   name: activating.value?.squad.name ?? '', hours: activationQuote.value.hours,
   price: txbInputFromMinor(activationQuote.value.minor), rate: txbInputFromMinor(activationQuote.value.rateMinor),
 }) : '')
-const hasHourlyHistory = computed(() => {
-  const snapshot = data.value
-  if (!snapshot) return false
-  if (snapshot.squads.some(item => item.enrollment)) return true
-  const usage = snapshot.usage
-  const accounting = usage?.accounting
-  const currentAccounting = accounting
-    ? positive(accounting.openReservedBytes) || positive(accounting.recoveryUnknownBytes)
-    : usage?.accountingPending === true
-  return currentAccounting || positive(usage?.freeUsedBytes) || positive(usage?.extraFundedBytes) || positive(usage?.extraUsedBytes)
-})
-function positive(value: string | undefined): boolean {
-  try {
-    return BigInt(value ?? '0') > 0n
-  } catch {
-    return false
-  }
-}
+const fundingSuspended = computed(() => data.value?.squads.some(item => item.enrollment?.status === 'funding_suspended') ?? false)
 function hoursFor(item: HourlySquad): number {
   return hourlyRequiredHours(item.offer, data.value?.policy.policy.activationHours ?? 0)
 }
@@ -124,19 +104,18 @@ async function disable(): Promise<void> {
     <p v-if="data && !liveReady && !error" class="hourly-page__sync" role="status"><UIcon name="i-ph-circle-notch" aria-hidden="true" />{{ t('common.loading') }}</p>
     <HourlyLegacyBlock v-if="data?.legacyBlocked" />
     <template v-else-if="data">
-      <HourlySummary v-if="hasHourlyHistory" :data="data" :busy="busy" @extra="extra.request" />
+      <InlineNotice v-if="fundingSuspended" tone="warning" :title="t('hourly.fundingSuspendedTitle')">{{ t('hourly.fundingSuspendedBody') }}</InlineNotice>
       <InlineNotice v-if="!data.policy.policy.salesEnabled">{{ t('hourly.salesPaused') }}</InlineNotice>
       <p v-if="!data.squads.length" class="hourly-page__terms hourly-page__empty">{{ t('hourly.empty') }}</p>
       <div v-else class="hourly-page__squads">
         <HourlySquadCard v-for="(item, index) in data.squads" :key="item.offer.groupId" :style="{ '--entry-delay': `${Math.min(index, 5) * 30}ms` }" :item="item" :busy="busy" :sales-enabled="data.policy.policy.salesEnabled" :hours="hoursFor(item)" @activate="activate(item)" @disable="requestDisable(item)" />
       </div>
     </template>
-    <InlineNotice v-if="actionError || consentError || extra.error.value" tone="warning">{{ actionError || consentError || extra.error.value }}</InlineNotice>
+    <InlineNotice v-if="actionError || consentError" tone="warning">{{ actionError || consentError }}</InlineNotice>
     <OperationStatusNotice :receipt="hourly.operation.receipt.value" :error="hourly.operation.error.value" :checking="hourly.operation.checking.value" :message="operationMessage" @refresh="hourly.operation.refresh" />
     <ConfirmDialog v-model:open="enableOpen" :title="t('hourly.enableTitle')" :description="enableDescription" :confirm-label="t('hourly.enableConfirm')" :busy="hourly.submitting.value" :error="actionError" @confirm="confirmEnable" />
     <SquadActivationDialog v-model:open="codeOpen" :squad="activating?.squad ?? null" :busy="hourly.submitting.value" :error="actionError" @submit="submitCode" @cancel="activating = null" />
     <ConfirmDialog v-model:open="disableOpen" :title="t('hourly.disableTitle')" :description="t('hourly.disableWarning')" :confirm-label="t('hourly.disable')" :busy="hourly.submitting.value" :error="actionError" danger @confirm="disable" />
-    <ConfirmDialog v-model:open="extra.open.value" :title="t('hourly.extraTitle')" :description="t('hourly.extraWarning', { price: txbInputFromMinor(data?.policy.policy.extraGBPriceTXBMinor ?? '0') })" :confirm-label="t('hourly.extraConfirm')" :busy="hourly.submitting.value" :error="extra.error.value" @confirm="extra.confirm" />
   </section>
 </template>
 

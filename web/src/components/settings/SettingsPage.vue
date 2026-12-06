@@ -10,7 +10,6 @@ import SettingsSwitchRow from './SettingsSwitchRow.vue'
 import GroupMemberTagEditor from './GroupMemberTagEditor.vue'
 import SettingsComboControls from './SettingsComboControls.vue'
 import SettingsPAYGControls from './SettingsPAYGControls.vue'
-import SettingsHourlyControls from './SettingsHourlyControls.vue'
 import SettingsNavigationRow from './SettingsNavigationRow.vue'
 import { useSettings } from './useSettings'
 
@@ -34,7 +33,6 @@ onMounted(() => void preferences.refresh())
       <h2>{{ $t('settings.subscription') }}</h2>
       <SettingsComboControls />
       <SettingsPAYGControls />
-      <SettingsHourlyControls />
     </section>
     <section class="settings-section">
       <h2>{{ $t('settings.display') }}</h2>

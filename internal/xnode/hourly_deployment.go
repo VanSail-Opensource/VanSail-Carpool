@@ -127,7 +127,7 @@ func (s *Service) checkHourlyDeployment(ctx context.Context, nodeID string, expe
 }
 
 func exactHourlyUser(user wire.User, p HourlyPrincipal) bool {
-	return user.Hourly != nil && user.Hourly.Owner.ID == p.OwnerID && user.Hourly.Owner.Generation == uint64(p.AccountGeneration) && user.Hourly.EnrollmentID == p.EnrollmentID && user.AccountingPeriod == p.PeriodID && user.ValidUntil != nil && user.ValidUntil.Equal(p.PaidThrough) && !user.BlockNew
+	return user.Hourly == nil && user.AccountingPeriod == p.PeriodID && user.ValidUntil != nil && user.ValidUntil.Equal(p.PaidThrough) && !user.BlockNew
 }
 
 func (s *Service) checkHourlyRoutingDeployment(ctx context.Context, owner string, nodes []string) error {

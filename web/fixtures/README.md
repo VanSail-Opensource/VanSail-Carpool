@@ -127,11 +127,12 @@ recovery error; retry follows the same session-driven transition as the Mini App
 mount the actual hourly member/admin components against synthetic API state.
 Open `/fixtures/hourly-audit.html`; add `admin`, `light`, `zh`, `slow=2000`,
 `error`, `empty`, `legacy`, `paused`, `active`, `suspended`,
-`activation`, `incompatible`, `extra`, `price-rise`, `no-extra`, `pending`,
-`conflict`, `queue`, `failed`, `first` or `catalog` to exercise the corresponding
-state. `first` removes enrollment and usage so the never-charged layout shows
-squads only. The admin case also lists a pay-as-you-go squad that must not appear
-in the hourly offers. `window.__hourlyAudit` exposes only constructed requests, idempotency
+`activation`, `incompatible`, `conflict`, `queue`, `failed`,
+`first`, `offer-hours`, `capacity`, `capacity-preparing` or `catalog` to
+exercise the corresponding state. `first` removes enrollments so the initial
+layout shows squads only. The admin case also lists a pay-as-you-go squad that
+must not appear in the hourly offers. `window.__hourlyAudit` exposes only
+constructed requests, idempotency
 keys, haptic observations and fixture state. Set `recover=true` then retry to
 recover an injected read failure. Writes and receipt polling never contact
 production.
@@ -500,9 +501,8 @@ identity without any wallet mutation.
 and `?crypto&paid` provide constructed receipt states without conflating order
 value or expected crypto amounts with confirmed balance credit.
 
-Hourly recovery uses `hourly-audit.html` with policy/offer/enrollment replacement
-and retained-credit/zero-allowance states. `allowance-zero-unused` has no funded
-credit; `credit-exhausted` consumes both reported budgets.
+Hourly recovery uses `hourly-audit.html` with policy/offer/enrollment replacement,
+funding-suspended, and legacy-blocked states.
 
 `ip-recovery-audit.html` mounts the actual BGP graph with missing endpoint metadata,
 route-page contraction and selection removal. `live` mounts live details with a

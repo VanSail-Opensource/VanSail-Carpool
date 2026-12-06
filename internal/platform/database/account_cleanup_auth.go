@@ -22,7 +22,7 @@ func (s *Store) upsertAuthenticatedTelegram(ctx context.Context, p model.Telegra
 		return model.User{}, false, ErrConflict
 	}
 	now := time.Now().UTC()
-	result, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (authenticatedCleanupResult, error) {
+	result, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (authenticatedCleanupResult, error) {
 		r := authenticatedCleanupResult{}
 		// Also serialize first-time inserts, before a users row exists.
 		if _, e := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "account-auth:"+strconv.FormatInt(p.ID, 10)); e != nil {
@@ -89,7 +89,7 @@ func (s *Store) authenticatedSession(ctx context.Context, hash []byte, scope str
 		user    model.User
 		expires time.Time
 	}
-	r, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (result, error) {
+	r, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (result, error) {
 		var r result
 		var raw string
 		var e error

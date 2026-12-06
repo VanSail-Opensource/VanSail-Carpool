@@ -48,27 +48,3 @@ type HourlySettlement struct {
 	CreatedAt           time.Time `json:"createdAt"`
 	MinimumHours        int64     `json:"-"`
 }
-
-// HourlyExtraPreference authorizes future blocks with an explicitly accepted cap.
-type HourlyExtraPreference struct {
-	OwnerID                    string    `json:"-"`
-	AccountGeneration          int64     `json:"-"`
-	ExtraEnabled               bool      `json:"extraEnabled"`
-	AcceptedExtraPriceTXBMinor *int64    `json:"acceptedExtraPriceTXBMinor,omitempty,string"`
-	UpdatedAt                  time.Time `json:"updatedAt"`
-}
-
-// HourlyExtraPurchase joins one wallet debit to one decimal GB in its UTC day.
-type HourlyExtraPurchase struct {
-	ID                string    `json:"id"`
-	OwnerID           string    `json:"-"`
-	AccountGeneration int64     `json:"-"`
-	DayUTC            string    `json:"dayUTC"`
-	BlockIndex        int64     `json:"blockIndex,string"`
-	ByteCount         int64     `json:"byteCount,string"`
-	UnitPriceTXBMinor int64     `json:"-"`
-	UnitPrice         Money     `json:"unitPrice"`
-	PolicyVersion     string    `json:"-"`
-	LedgerID          string    `json:"-"`
-	CreatedAt         time.Time `json:"createdAt"`
-}

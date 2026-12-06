@@ -15,7 +15,6 @@ func TestCompletedPurgeSuppressesLateHourlyPresentationButAcceptsJournal(t *test
 		t.Run(fmt.Sprint("batch=", batch), func(t *testing.T) {
 			s, identity, period, p, at := usageHistoryFixture(t)
 			ctx := context.Background()
-			proof := settledUsageCredit(t, s, identity.UserID, at)
 			prepareUsagePurge(t, s, identity.UserID, at)
 			if err := s.CompleteAccountPurge(ctx, identity.UserID, 1, at); err != nil {
 				t.Fatal(err)
@@ -38,10 +37,6 @@ func TestCompletedPurgeSuppressesLateHourlyPresentationButAcceptsJournal(t *test
 			var rows, ledgerAfter, receiptsAfter int
 			if err = s.DB().QueryRowContext(ctx, `SELECT (SELECT count(*) FROM xnode_usage_minutes WHERE owner_id=$1),(SELECT count(*) FROM ledger_entries),(SELECT count(*) FROM hourly_settlements)`, identity.UserID).Scan(&rows, &ledgerAfter, &receiptsAfter); err != nil || rows != 0 || ledgerAfter != ledgerBefore || receiptsAfter != receiptsBefore {
 				t.Fatal("presentation returned or financial evidence changed", rows, ledgerAfter, receiptsAfter, err)
-			}
-			settled, err := s.ApplyHourlyCreditProof(ctx, proof.NodeID, proof.AgentID, proof)
-			if err != nil || settled.FinalProofDigest != proof.Digest || settled.AdmittedUploadBytes != 3 || settled.AdmittedDownloadBytes != 4 || settled.UnusedBytes != 3 {
-				t.Fatal("presentation suppression changed retained credit proof replay", settled, err)
 			}
 		})
 	}

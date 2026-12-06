@@ -15,7 +15,7 @@ func (s *Store) PrepareXNodePAYGAccount(ctx context.Context, input xnode.PAYGPre
 	if input.OwnerID == "" || input.GroupID == "" || input.NodeID == "" || input.AccountGeneration < 0 || input.UnitPriceMinor < 0 || input.CredentialsCipher == "" || input.PeriodID == "" || input.ServiceName != xnode.PAYGAccountServiceName(input.OwnerID, input.GroupID, input.NodeID) {
 		return xnode.PAYGAccount{}, xnode.ErrInvalid
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (xnode.PAYGAccount, error) { return prepareXNodePAYGAccountTx(ctx, tx, input) })
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (xnode.PAYGAccount, error) { return prepareXNodePAYGAccountTx(ctx, tx, input) })
 }
 
 func prepareXNodePAYGAccountTx(ctx context.Context, tx *sql.Tx, input xnode.PAYGPreparation) (xnode.PAYGAccount, error) {

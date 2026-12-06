@@ -25,18 +25,6 @@ export async function inspectHostName(page) {
   await inspectReadableCopy(name, 'characters', 'Long subscription host name')
 }
 
-export async function inspectAllowanceLegend(page) {
-  const rows = await page.locator('.hourly-allowance__legend > div').evaluateAll(elements => elements.map(element => {
-    const term = element.querySelector('dt'), value = element.querySelector('dd')
-    const bounds = node => { const range = globalThis.document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect() }
-    const left = bounds(term), right = bounds(value)
-    const touching = left.right + 2 > right.left && right.right + 2 > left.left && left.bottom + 2 > right.top && right.bottom + 2 > left.top
-    return { term: term.textContent.trim(), value: value.textContent.trim(), touching }
-  }))
-  assert.ok(rows.length >= 2, 'allowance legend is missing')
-  for (const row of rows) assert.equal(row.touching, false, `allowance legend crowds ${row.term} and ${row.value}`)
-}
-
 export async function settleCardEntry(page) {
   await page.evaluate(async () => {
     for (const animation of globalThis.document.getAnimations()) {

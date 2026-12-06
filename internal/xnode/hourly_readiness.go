@@ -4,8 +4,6 @@ import (
 	"context"
 	"slices"
 	"time"
-
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/hourly"
 )
 
 type HourlyReadiness struct {
@@ -21,29 +19,6 @@ type HourlyReadiness struct {
 func (s *Service) HourlySquadReadiness(ctx context.Context, groupID string, ownerID ...string) (HourlyReadiness, error) {
 	result := HourlyReadiness{Code: "XNODE_HOURLY_UNAVAILABLE", ObservedAt: s.now().UTC()}
 	if s.master == nil {
-		return result, nil
-	}
-	if _, provided := s.repo.(HourlyPolicyRepository); s.hourlyPolicyProvider == nil && !provided {
-		return result, nil
-	}
-	owner := hourly.Owner{}
-	if len(ownerID) > 0 && ownerID[0] != "" {
-		member, err := s.repo.UserByID(ctx, ownerID[0])
-		if err != nil {
-			return result, err
-		}
-		owner = hourly.Owner{ID: member.ID, Generation: uint64(member.AccountGeneration)}
-	}
-	co := s.master.hourly
-	if co == nil {
-		return result, nil
-	}
-	co.allocatorMu.Lock()
-	at := s.now()
-	capacity := co.allocator.CanAdmit(at, owner, co.allocatorPolicies(at))
-	co.allocatorMu.Unlock()
-	if !capacity {
-		result.Code = "XNODE_HOURLY_CAPACITY"
 		return result, nil
 	}
 	versioned, ok := s.repo.(compileVersionRepository)
@@ -92,7 +67,7 @@ func (s *Service) HourlySquadReadiness(ctx context.Context, groupID string, owne
 		s.master.mu.RLock()
 		live, peer := s.master.live[id], s.master.peers[id]
 		s.master.mu.RUnlock()
-		if !node.Enabled || node.RemovingAt != nil || node.RetiredAt != nil || peer == nil || !s.master.HourlyCreditAdmissionReady(id) || !paygCapabilities(live.hello.Capabilities) || !freshSnapshot(live, s.now(), global.Telemetry.ReportSeconds) || !live.report.Ready || !live.report.Synchronized || node.AppliedRevision < node.DesiredRevision || live.report.ConfigRevision < node.DesiredRevision {
+		if !node.Enabled || node.RemovingAt != nil || node.RetiredAt != nil || peer == nil || !paygCapabilities(live.hello.Capabilities) || !freshSnapshot(live, s.now(), global.Telemetry.ReportSeconds) || !live.report.Ready || !live.report.Synchronized || node.AppliedRevision < node.DesiredRevision || live.report.ConfigRevision < node.DesiredRevision {
 			return result, nil
 		}
 	}

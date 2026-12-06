@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -25,11 +26,23 @@ func usageBreakdownHourlyCharges(t *testing.T, s *Store, u model.User, id string
 	if p.OwnerID != u.ID {
 		t.Fatal("hourly owner fixture mismatch")
 	}
-	usageBreakdownExec(t, s, `INSERT INTO hourly_credit_days(owner_id,account_generation,day_utc,free_allowance_bytes,extra_funded_bytes,created_at,updated_at)
- VALUES($1,$2,$3,0,1000000000,$4,$4)`, u.ID, u.AccountGeneration, at.Format(time.DateOnly), stamp(at))
 	usageBreakdownLedger(t, s, u.ID, id+"-extra", "hourly_extra_gb", 25, at)
-	usageBreakdownExec(t, s, `INSERT INTO hourly_extra_purchases(id,owner_id,account_generation,day_utc,block_index,byte_count,unit_price_minor,policy_version,ledger_id,created_at)
- VALUES($1,$2,$3,$4,1,1000000000,25,$5,$1,$6)`, id+"-extra", u.ID, u.AccountGeneration, at.Format(time.DateOnly), strings.Repeat("a", 64), at)
+	detail, err := json.Marshal(map[string]any{
+		"purchaseId":        id + "-extra",
+		"ownerId":           u.ID,
+		"accountGeneration": u.AccountGeneration,
+		"dayUtc":            at.Format(time.DateOnly),
+		"blockIndex":        1,
+		"byteCount":         1000000000,
+		"unitPriceMinor":    25,
+		"policyVersion":     strings.Repeat("a", 64),
+		"ledgerId":          id + "-extra",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	usageBreakdownExec(t, s, `INSERT INTO audit_events(id,actor_user_id,action,target_type,target_id,detail,created_at)
+ VALUES($1,NULL,'hourly.retired_extra_purchase','user',$2,$3,$4)`, "retired-hourly-extra:"+id+"-extra", u.ID, string(detail), stamp(at))
 }
 
 func TestUsageBreakdownHourlyChargeBelongsToSquadAndSharedExtraRemainsUnallocated(t *testing.T) {

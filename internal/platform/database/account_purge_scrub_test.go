@@ -30,9 +30,6 @@ func TestPurgeScrubsOnlyOwnerOperationalDataAndArchivesPaidGrant(t *testing.T) {
 		if _, err = s.DB().ExecContext(ctx, `INSERT INTO user_preferences(user_id) VALUES($1) ON CONFLICT DO NOTHING`, owner); err != nil {
 			t.Fatal(err)
 		}
-		if _, err = s.DB().ExecContext(ctx, `INSERT INTO hourly_account_preferences(owner_id,account_generation,updated_at) VALUES($1,0,$2)`, owner, now); err != nil {
-			t.Fatal(err)
-		}
 		if _, err = s.DB().ExecContext(ctx, `INSERT INTO activity_extension_credits(id,user_id,days,source_type,source_id,created_at)
  VALUES($1,$1,2,'fixture',$1,$2)`, owner, stamp(now)); err != nil {
 			t.Fatal(err)
@@ -53,7 +50,6 @@ func TestPurgeScrubsOnlyOwnerOperationalDataAndArchivesPaidGrant(t *testing.T) {
 	}
 	for _, query := range []string{
 		`SELECT count(*) FROM user_preferences WHERE user_id=$1`,
-		`SELECT count(*) FROM hourly_account_preferences WHERE owner_id=$1`,
 		`SELECT count(*) FROM xnode_routing_plans WHERE proxy_user_id=(SELECT proxy_user_id FROM xnode_identities WHERE user_id=$1)`,
 		`SELECT count(*) FROM xnode_firewall_exemptions WHERE user_id=$1`,
 	} {

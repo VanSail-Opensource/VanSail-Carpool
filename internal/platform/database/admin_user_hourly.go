@@ -34,7 +34,7 @@ type AdminHourlyDisableInput struct {
 // ListAdminHourlyEnrollments returns every enrollment status for the current
 // account generation, including disabled and closed history, with live names.
 func (s *Store) ListAdminHourlyEnrollments(ctx context.Context, owner string, generation int64) ([]AdminHourlyEnrollment, error) {
-	if !validHourlyCreditName(owner) || generation < 0 {
+	if !validHourlyName(owner) || generation < 0 {
 		return nil, ErrConflict
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.id,e.group_id,COALESCE(g.name,''),COALESCE(o.enabled,0),
@@ -77,10 +77,10 @@ func (s *Store) ListAdminHourlyEnrollments(ctx context.Context, owner string, ge
 // without classifying the stop as a funding suspension.
 func (s *Store) DisableAdminHourlyEnrollment(ctx context.Context, input AdminHourlyDisableInput,
 	snapshot model.HourlyPolicySnapshot, _ time.Time) (model.HourlyEnrollment, error) {
-	if !validHourlyCreditName(input.OwnerID) || input.AccountGeneration < 0 || input.EnrollmentID == "" {
+	if !validHourlyName(input.OwnerID) || input.AccountGeneration < 0 || input.EnrollmentID == "" {
 		return model.HourlyEnrollment{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
 		if err := lockHourlyOwnerTx(ctx, tx, input.OwnerID, input.AccountGeneration); err != nil {
 			return model.HourlyEnrollment{}, err
 		}

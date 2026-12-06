@@ -102,22 +102,17 @@ uncertain bet keeps its idempotency key through a visible error and explicit ret
 `browser-receipt-recovery.mjs` checks desktop/mobile pending, failed, refunded
 and paid receipts, including the distinction between order value and credit.
 
-`browser-hourly-recovery.mjs` exercises desktop/mobile reviewed price, gated
-offer and paid enrollment replacement; no write occurs until new consent. It
-also checks retained purchased traffic with automatic purchases disabled and a
-zero starting allowance.
-Its `browser-hourly-preferences.mjs` scenarios cover inline auto-buy consent and
-the confirmed boost transition, switching off from Settings while exhausted,
-failed saves retaining the confirmed value, and zero/unavailable allowances.
-Failed-save screenshots wait for the current consent title's finite presence
-animation to settle, preserving the visible error and retained switch evidence.
+`browser-hourly-recovery.mjs` exercises desktop/mobile admin policy saves,
+funding-suspended and legacy-blocked member states, gated offer revisions, and
+paid enrollment replacement without refunding unused prepaid hours; no write
+occurs until new consent.
 
 `browser-demonstrations.mjs` validates the continuous traffic/hourly/routing
 walkthroughs using the real fixture components, pause/seek/replay, reduced
 motion, exact illustrative wallet states, routing match/default branches,
-restored focus and the absence of real writes. It distinguishes auto-buy consent
-from funded traffic, preserves prepaid credit across reconnection/opt-out, and
-waits for node confirmation before presenting a saved route as applied.
+restored focus and the absence of real writes. It preserves prepaid credit
+across reconnection on the traffic walkthrough and waits for node confirmation
+before presenting a saved route as applied.
 It opts individual scenarios into normal motion; other recovery suites keep
 their reduced-motion preference. Paused captures finish finite CSS transitions
 while asserting that the illustrative clock and interface pose stay fixed.
@@ -163,11 +158,10 @@ is selected by member theme/layout changes, including the member-only font;
 it does not become a mandatory universal suite for unrelated PRs.
 
 `browser-member-design-checks.mjs` supports those existing captures with rendered
-text checks: the bet confirmation label fits without clipping, long host names
-retain room for a 12-character sample in their actual font, and allowance legend
-labels remain separated from values. It also settles finite card-entry CSS before
-capturing hover/focus decoration. Changes to the three guarded components select
-the design scope alongside their functional recovery suites.
+text checks: the bet confirmation label fits without clipping and long host names
+retain room for a 12-character sample in their actual font. It also settles finite
+card-entry CSS before capturing hover/focus decoration. Changes to those guarded
+components select the design scope alongside their functional recovery suites.
 
 `browser-ip-recovery.mjs` checks partial BGP geometry, same-prefix route-page and
 selection recovery, and retirement of paid live snapshots on account changes.

@@ -10,8 +10,8 @@ const accountNativePrincipals = `SELECT proxy_user_id FROM xnode_identities WHER
  UNION SELECT proxy_user_id FROM xnode_payg_accounts WHERE user_id=$1
  UNION SELECT proxy_user_id FROM hourly_enrollments WHERE owner_id=$1`
 
-// Call only after admission, command-outcome, period, byte-credit and scoped IP
-// barriers. Accounting subjects and immutable financial receipts are retained.
+// Call only after admission, command-outcome, period and scoped IP barriers.
+// Accounting subjects and immutable financial receipts are retained.
 func purgeAccountOperationalTx(ctx context.Context, tx *sql.Tx, user string, now time.Time) error {
 	if err := forfeitAccountExtensionsTx(ctx, tx, user, now); err != nil {
 		return err
@@ -22,7 +22,6 @@ func purgeAccountOperationalTx(ctx context.Context, tx *sql.Tx, user string, now
 	queries := []string{
 		`DELETE FROM sessions WHERE user_id=$1`,
 		`DELETE FROM browser_access_links WHERE user_id=$1`,
-		`DELETE FROM hourly_account_preferences WHERE owner_id=$1`,
 		`DELETE FROM xnode_routing_plans WHERE proxy_user_id IN(` + accountNativePrincipals + `)`,
 		`DELETE FROM xnode_service_bindings WHERE proxy_user_id IN(` + accountNativePrincipals + `)`,
 		`DELETE FROM xnode_customizations WHERE user_id=$1 OR proxy_user_id IN(` + accountNativePrincipals + `)`,

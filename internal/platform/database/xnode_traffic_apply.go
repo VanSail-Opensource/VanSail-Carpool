@@ -9,8 +9,17 @@ import (
 	"sort"
 )
 
+func hourlyPeriodSampled(samples []wire.HourlySample) map[string]bool {
+	out := map[string]bool{}
+	for _, sample := range samples {
+		out[sample.AccountingPeriod] = true
+	}
+	return out
+}
+
 func applyXNodeTrafficTx(ctx context.Context, tx *sql.Tx, nodeID string, report wire.TrafficReport, batch *trafficBatchState, native *nativeReportBuffer) error {
 	samples := report.Samples
+	hourlySampled := hourlyPeriodSampled(report.HourlySamples)
 	var err error
 	sampled := map[int]bool{}
 	if batch == nil {
@@ -51,7 +60,7 @@ func applyXNodeTrafficTx(ctx context.Context, tx *sql.Tx, nodeID string, report 
 		}
 		// Acceptance time determines retirement: even offline backlog adds raw
 		// bytes at 1x, retaining the existing historical fractional remainder.
-		if err = recordXNodeSample(ctx, tx, nodeID, xnode.MultiplierScale, sample, native); err != nil {
+		if err = recordXNodeSample(ctx, tx, nodeID, xnode.MultiplierScale, sample, hourlySampled[sample.AccountingPeriod], native); err != nil {
 			return err
 		}
 	}

@@ -6,8 +6,8 @@ same rules into metadata. Deletes cannot cascade into protected evidence or
 credentials. Financial/accounting/audit evidence, secrets, generated fields and
 existing keys cannot be edited.
 
-All `hourly_*` billing and credit relations are protected, including offers and
-member preferences that require versioned or consent-bearing domain commands.
+All `hourly_*` billing relations are protected, including offers and
+time-billing enrollments/settlements.
 `account_cleanup_*` evidence/health and `xnode_usage_*` history are managed state;
 generic writes cannot manufacture purge admission or rewrite usage coverage.
 

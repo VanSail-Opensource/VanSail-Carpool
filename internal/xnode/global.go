@@ -84,6 +84,15 @@ func ValidateGlobal(config GlobalConfig) error {
 	if config.ConnectionLimit < 0 || config.ConnectionLimit > 1000000 {
 		return ErrInvalid
 	}
+	if config.EstablishedConnectionLimit < 0 || config.EstablishedConnectionLimit > 1000000 {
+		return ErrInvalid
+	}
+	if config.ActiveIPLimit < 0 || config.ActiveIPLimit > 1000000 {
+		return ErrInvalid
+	}
+	if config.BlockNewAfterSeconds < 0 || config.BlockNewAfterSeconds > 86400 {
+		return ErrInvalid
+	}
 	if _, err := ParseBlockedPorts(config.BlockedPorts); err != nil {
 		return err
 	}

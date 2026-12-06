@@ -16,7 +16,7 @@ func (s *Store) CompleteAccountCleanupProbe(ctx context.Context, p model.Account
 	if _, _, valid := classifyCleanupObservation(o, false); !valid || at.IsZero() {
 		return zero, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.AccountCleanupCompletion, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.AccountCleanupCompletion, error) {
 		h, e := lockCleanupHealth(ctx, tx, true)
 		if e != nil {
 			return zero, e

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func recordXNodeSample(ctx context.Context, tx *sql.Tx, node string, multiplier int64, sample wire.TrafficSample, buffers ...*nativeReportBuffer) error {
+func recordXNodeSample(ctx context.Context, tx *sql.Tx, node string, multiplier int64, sample wire.TrafficSample, skipHourlyMinutes bool, buffers ...*nativeReportBuffer) error {
 	if sample.UserID <= 0 || !wire.ValidName(sample.AccountingPeriod) || sample.From.IsZero() || sample.Through.Before(sample.From) || sample.UploadBytes > math.MaxInt64 || sample.DownloadBytes > math.MaxInt64 || sample.UploadBytes > math.MaxInt64-sample.DownloadBytes {
 		return xnode.ErrInvalid
 	}
@@ -62,8 +62,14 @@ func recordXNodeSample(ctx context.Context, tx *sql.Tx, node string, multiplier 
 		return err
 	}
 	if !period.payg {
-		if err = recordComboUsageTx(ctx, tx, node, sample, period, history); err != nil {
-			return err
+		if period.purchase != "" {
+			if err = recordComboUsageTx(ctx, tx, node, sample, period, history); err != nil {
+				return err
+			}
+		} else if period.hourlyEnrollment != "" && !skipHourlyMinutes {
+			if err = recordHourlySampleUsageTx(ctx, tx, node, sample, period, history); err != nil {
+				return err
+			}
 		}
 	}
 	if buffer != nil {

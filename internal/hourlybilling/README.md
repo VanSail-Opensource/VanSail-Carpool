@@ -42,21 +42,11 @@ window, using the established per-node executor and retaining uncompleted work.
 participants cannot repeatedly starve healthy tails in either native phase.
 `rotation_test.go` covers readiness/application head blocking across retry turns.
 
-`funding.go` is the master-only extra-traffic buyer. It keeps at most 8192
-memory-only immutable receipt/terms/timestamp intents, serializes concurrent
-funding for each account generation/day, and replays uncertain outcomes before
-new pricing. It never turns a reconnect, timeout or opt-out into refunded credit.
-The database still verifies original fresh positive demand, consent, price cap,
-UTC day, future paid access, exact exhaustion and balance before buying one
-decimal GB. A day rollover discards retry metadata only; immutable purchases and
-all unresolved byte obligations remain in their owning repositories.
-
 `fixture_test.go` owns isolated hosted PostgreSQL and injectable-native fixtures.
 `worker_test.go` covers interrupted paid application, historical disabled replay,
-unpaid cancellation and encrypted code/idempotency boundaries. `funding_test.go`
-covers a lost funding reply and immutable replay/consent terms. `delivery_test.go`
-covers a blocked readiness call beside a healthy squad and unexhausted dependency
-waits. These suites run in hosted CI, not locally.
+unpaid cancellation and encrypted code/idempotency boundaries. `delivery_test.go`
+covers a blocked readiness call beside a healthy squad. These suites run in
+hosted CI, not locally.
 `generation_test.go` verifies queued and processing commands terminate after a
 known account-generation change without touching the current wallet or access.
 `terminal_recovery_test.go` verifies that an already recorded terminal item
@@ -64,8 +54,6 @@ completes its parent receipt before decrypting input or reloading mutable owner
 state. Its reference, result and error survive interrupted receipt writes exactly.
 `legacy_test.go` covers active/accepted zero-price queued fixed-term conflicts
 and preservation of transient repository errors in disable admission.
-`capacity_test.go` confirms global owner-capacity rejection uses the same
-no-debit, no-cooldown unpaid-cancellation lifecycle and a terminal receipt.
 `retry.go`/`retry_test.go` distinguish fresh revision contention (one second,
 matching the existing outbox/admission minimum) from offline/expired proofs
 (five seconds). Payment SQL is bounded to four seconds; every new attempt obtains
@@ -84,34 +72,16 @@ the existing provider-operation queue. Activation codes stay encrypted in the
 temporary outbox payload and never enter public receipts or fingerprints.
 
 Wallet and receipt transactions live in `internal/platform/database`; native
-principals, apply proofs, speed grants and byte reservations live in
+principals, synchronization and lifecycle transitions live in
 `internal/xnode`. This module coordinates those owners without introducing a
-second request queue or storing copied native catalogs. Live demand is never a
-financial authority: the wallet transaction repeats ownership, current policy,
-paid access, consent and funds checks before any debit.
+second request queue or storing copied native catalogs.
 
 `view.go` publishes owner-generation-scoped hourly offers, current native display
-metadata, readiness and committed shared-day usage. It computes
-`requiredBalance` from each offer's `requiredHours` (zero inherits
-`policy.activationHours`), keeping the eligibility contract per squad. Hourly
-visibility is independent of grandfathered catalog visibility. GETs never create
-allowance rows. The compatibility `accountingPending` flag retains its all-day
-meaning, including ordinary open credits. The optional `usage.accounting`
-breakdown comes from the shared read-only `HourlyCreditAccounting` repository
-query used by both member and administrator projections: current-day open bytes,
-current-day recovery-unknown bytes split into free and funded-extra pools, and
-other-day unknown/unsealed obligations. The two current recovery fields sum to
-`recoveryUnknownBytes`. Usable remaining credit excludes its own pool's recovery
-unknown bytes, while ordinary open grants remain part of the unused allowance.
-Confirmed consumption still comes only from admitted counters; neither unknown
-bytes nor reduced-rate traffic is relabeled as full-speed credit consumption.
-All byte aggregates are exact decimal strings, including totals above int64.
-Historical holds stay against their original UTC day and do not consume today's
-allowance. The display read never releases credit or changes lifecycle queries.
-Public views exclude owner generations, native principal/period references and
-credentials.
-`preferences.go` records price-capped opt-in and preserves immediate opt-out even
-when current policy cannot be decrypted. Neither path buys traffic itself.
+metadata and readiness. It computes `requiredBalance` from each offer's
+`requiredHours` (zero inherits `policy.activationHours`), keeping the eligibility
+contract per squad. Hourly visibility is independent of grandfathered catalog
+visibility. Public views exclude owner generations, native principal/period
+references and credentials.
 
 `admin.go` queues and applies the administrator-only disable through the same
 provider-operation lane with a distinct actor and a sealed administrative

@@ -6,8 +6,6 @@ export type HourlyPolicy = components['schemas']['HourlyPolicy']
 export type HourlyPolicySnapshot = components['schemas']['HourlyPolicySnapshot']
 export type HourlyOffer = components['schemas']['HourlyOffer']
 export type HourlyEnrollment = components['schemas']['HourlyEnrollment']
-export type HourlyExtraPreference = components['schemas']['HourlyExtraPreference']
-export type HourlyAccountUsage = components['schemas']['HourlyAccountUsage']
 export type HourlySquadView = Omit<components['schemas']['HourlySquadView'], 'squad'> & { squad: SquadProduct }
 export type HourlyAccountView = Omit<components['schemas']['HourlyAccountView'], 'squads'> & { squads: HourlySquadView[] }
 export type HourlyView = DeepReadonly<HourlyAccountView>
@@ -23,10 +21,6 @@ export const hourlyApi = {
   disable: (id: string, policyVersion: string, key: string) =>
     request<OperationReceipt>(`/api/v1/hourly/enrollments/${encodeURIComponent(id)}/disable`, {
       method: 'POST', headers: { 'Idempotency-Key': key }, body: { policyVersion },
-    }),
-  extra: (enabled: boolean, policyVersion: string, acceptedPriceTXBMinor?: string) =>
-    request<HourlyExtraPreference>('/api/v1/hourly/extra-traffic', {
-      method: 'PUT', body: { enabled, policyVersion, ...(enabled ? { acceptedPriceTXBMinor } : {}) },
     }),
   policy: () => request<HourlyPolicySnapshot>('/api/v1/admin/hourly-policy', { cache: 'no-store' }),
   savePolicy: (version: string, policy: HourlyPolicy) =>

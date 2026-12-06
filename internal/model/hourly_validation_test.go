@@ -1,17 +1,15 @@
 package model
 
 import (
-	"encoding/json"
 	"errors"
 	"math"
-	"strings"
 	"testing"
 	"time"
 )
 
 func TestHourlyPolicyDefaultsAndExplicitUnitBounds(t *testing.T) {
 	defaults := DefaultHourlyPolicy()
-	if defaults.SalesEnabled || defaults.ActivationHours != 168 || defaults.CooldownSeconds != 0 || defaults.DailyAllowanceBytes != 0 || defaults.ExtraGBPriceTXBMinor != 0 || ValidateHourlyPolicy(defaults) != nil {
+	if defaults.SalesEnabled || defaults.ActivationHours != 168 || ValidateHourlyPolicy(defaults) != nil {
 		t.Fatal("unconfigured defaults enabled a sale or changed contract defaults")
 	}
 	for _, test := range []struct {
@@ -20,16 +18,8 @@ func TestHourlyPolicyDefaultsAndExplicitUnitBounds(t *testing.T) {
 		valid  bool
 	}{
 		{"zero activation", func(p *HourlyPolicy) { p.ActivationHours = 0 }, false},
-		{"negative allowance", func(p *HourlyPolicy) { p.DailyAllowanceBytes = -1 }, false},
-		{"zero allowance", func(p *HourlyPolicy) { p.DailyAllowanceBytes = 0 }, true},
-		{"zero enabled rate", func(p *HourlyPolicy) { p.SalesEnabled = true }, false},
-		{"maximum enabled rate", func(p *HourlyPolicy) { p.SalesEnabled, p.ReducedRateBytesPerSecond = true, 1_000_000_000_000 }, true},
-		{"excess rate", func(p *HourlyPolicy) { p.ReducedRateBytesPerSecond = 1_000_000_000_001 }, false},
-		{"unavailable extras", func(p *HourlyPolicy) { p.ExtraGBPriceTXBMinor = 0 }, true},
-		{"negative extra price", func(p *HourlyPolicy) { p.ExtraGBPriceTXBMinor = -1 }, false},
-		{"zero cooldown", func(p *HourlyPolicy) { p.CooldownSeconds = 0 }, true},
-		{"negative cooldown", func(p *HourlyPolicy) { p.CooldownSeconds = -1 }, true},
-		{"cooldown duration overflow", func(p *HourlyPolicy) { p.CooldownSeconds = int64(time.Duration(math.MaxInt64)/time.Second) + 1 }, true},
+		{"negative activation", func(p *HourlyPolicy) { p.ActivationHours = -1 }, false},
+		{"sales enabled with valid activation", func(p *HourlyPolicy) { p.SalesEnabled = true }, true},
 		{"activation duration overflow", func(p *HourlyPolicy) { p.ActivationHours = int64(time.Duration(math.MaxInt64)/time.Hour) + 1 }, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -80,25 +70,5 @@ func TestHourlyActivationUsesPerOfferRequiredHoursOrDefault(t *testing.T) {
 		if amount, err := HourlyActivationMinimum(policy, invalid, 101); !errors.Is(err, ErrHourlyPolicyInvalid) || amount != 0 {
 			t.Fatal("invalid per-offer required hours accepted", invalid, amount, err)
 		}
-	}
-	if _, err := HourlyActivationMinimum(policy, 2, math.MaxInt64); !errors.Is(err, ErrHourlyPolicyInvalid) {
-		t.Fatal("per-offer threshold overflow was accepted")
-	}
-}
-
-func TestHourlyPolicyLargeUnitsUseDecimalStrings(t *testing.T) {
-	policy := DefaultHourlyPolicy()
-	policy.DailyAllowanceBytes, policy.ExtraGBPriceTXBMinor = 1<<60+7, 1<<60+9
-	policy.ReducedRateBytesPerSecond = 1_000_000_000_000
-	raw, err := json.Marshal(policy)
-	if err != nil || !strings.Contains(string(raw), `"dailyAllowanceBytes":"1152921504606846983"`) || !strings.Contains(string(raw), `"extraGBPriceTXBMinor":"1152921504606846985"`) || !strings.Contains(string(raw), `"reducedRateBytesPerSecond":"1000000000000"`) {
-		t.Fatal("policy units lost decimal-string serialization", err)
-	}
-	var restored HourlyPolicy
-	if err := json.Unmarshal(raw, &restored); err != nil || restored != policy {
-		t.Fatal("policy units did not round trip exactly", err)
-	}
-	if err := json.Unmarshal([]byte(`{"dailyAllowanceBytes":1152921504606846983}`), &restored); err == nil {
-		t.Fatal("unsafe JSON number accepted for a decimal-string byte count")
 	}
 }

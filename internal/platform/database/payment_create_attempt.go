@@ -20,7 +20,7 @@ type paymentCreateAdmission struct {
 // the marker yet leave a stale worker authorized to create another checkout.
 func (s *Store) BeginPaymentCreateAttempt(ctx context.Context, operationID, itemKey string, now time.Time) (providerops.Item, model.PaymentOrder, bool, error) {
 	started := time.Now()
-	admission, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (paymentCreateAdmission, error) {
+	admission, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (paymentCreateAdmission, error) {
 		operation, err := scanProviderOperation(tx.QueryRowContext(ctx, providerOperationSelect+` WHERE id=$1 FOR UPDATE`, operationID))
 		if err != nil {
 			return paymentCreateAdmission{}, err

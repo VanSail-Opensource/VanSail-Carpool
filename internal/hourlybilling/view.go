@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
@@ -30,16 +31,6 @@ func (s *Service) View(ctx context.Context, user model.User) (model.HourlyAccoun
 	}
 	now := s.now().UTC()
 	if view.LegacyBlocked, err = s.store.HourlyLegacyBlocked(ctx, owner.ID, now); err != nil {
-		return view, err
-	}
-	if view.ExtraPreference, err = s.store.HourlyExtraPreference(ctx, owner.ID, owner.AccountGeneration); err != nil {
-		return view, err
-	}
-	if view.Usage, err = s.hourlyAccountUsage(ctx, owner, view.Policy.Policy, now); err != nil {
-		return view, err
-	}
-	capacity, err := s.store.HourlyOwnerCapacityAvailable(ctx, owner.ID, owner.AccountGeneration)
-	if err != nil {
 		return view, err
 	}
 	offers, err := s.store.ListHourlyOffers(ctx)
@@ -101,7 +92,7 @@ func (s *Service) View(ctx context.Context, user model.User) (model.HourlyAccoun
 			money := model.TXBMoney(minimum)
 			row.RequiredBalance = &money
 		}
-		row.ReasonCode = s.hourlyViewReason(ctx, owner, view, row, minimum, minimumErr, capacity)
+		row.ReasonCode = s.hourlyViewReason(ctx, owner, view, row, minimum, minimumErr)
 		row.Ready = row.ReasonCode == ""
 		view.Squads = append(view.Squads, row)
 		if err := ctx.Err(); err != nil {
@@ -133,7 +124,7 @@ func hourlySquadMetadata(offer model.HourlyOffer, stored model.SquadProduct, gro
 	return p
 }
 
-func (s *Service) hourlyViewReason(ctx context.Context, owner model.User, view model.HourlyAccountView, row model.HourlySquadView, minimum int64, minimumErr error, capacity bool) string {
+func (s *Service) hourlyViewReason(ctx context.Context, owner model.User, view model.HourlyAccountView, row model.HourlySquadView, minimum int64, minimumErr error) string {
 	if !row.Squad.UpstreamPresent || !row.Offer.Enabled || minimumErr != nil {
 		return "unavailable"
 	}
@@ -142,9 +133,6 @@ func (s *Service) hourlyViewReason(ctx context.Context, owner model.User, view m
 	}
 	if !view.Policy.Policy.SalesEnabled {
 		return "sales_paused"
-	}
-	if !capacity {
-		return "global_capacity"
 	}
 	held := row.Enrollment != nil && row.Enrollment.Status == model.HourlyActive
 	if row.Squad.StockRemaining != nil && *row.Squad.StockRemaining == 0 && !held {
@@ -157,11 +145,22 @@ func (s *Service) hourlyViewReason(ctx context.Context, owner model.User, view m
 		return "agent_incompatible"
 	}
 	ready, err := s.native.HourlySquadReadiness(ctx, row.Offer.GroupID, owner.ID)
-	if err == nil && ready.Code == "XNODE_HOURLY_CAPACITY" {
-		return "global_capacity"
-	}
 	if err != nil || !ready.Ready {
 		return "agent_incompatible"
 	}
 	return ""
+}
+
+func (s *Service) currentHourlyOwner(ctx context.Context, user model.User) (model.User, error) {
+	if s.store == nil || user.ID == "" || user.AccountGeneration < 0 {
+		return model.User{}, ErrUnavailable
+	}
+	current, err := s.store.UserByID(ctx, user.ID)
+	if err != nil {
+		return model.User{}, err
+	}
+	if current.AccountStatus != "active" || current.AccountGeneration != user.AccountGeneration {
+		return model.User{}, database.ErrAccountUnavailable
+	}
+	return current, nil
 }

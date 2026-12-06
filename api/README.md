@@ -110,7 +110,7 @@ Provider-return status accepts a checkout-issued v2 capability or signed owner
 authentication. Capabilities expire 30 minutes after order creation; public
 navigation forwards but never issues them. Legacy links require ownership.
 
-Hourly commerce uses independent offers and enrollments; no legacy purchase is converted. Activation/disable return existing durable operation receipts, and whole-hour renewals preserve exact paid-through authorization. All large byte and monetary accounting integers remain decimal strings.
+Hourly commerce uses independent offers and enrollments; no legacy purchase is converted. Activation/disable return existing durable operation receipts, and whole-hour renewals preserve exact paid-through authorization.
 
 Native telemetry accepts only sampling/report intervals. The inert
 `include_active_ips` field is rejected on new writes; active-IP reporting remains

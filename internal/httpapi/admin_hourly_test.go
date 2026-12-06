@@ -64,13 +64,11 @@ func TestHourlyAdministrationRequiresNativeScopeAndCurrentTerms(t *testing.T) {
 	if err := json.Unmarshal(call("GET", "hourly-policy", reader, "", http.StatusOK).Body.Bytes(), &initial); err != nil {
 		t.Fatal(err)
 	}
-	if initial.Policy.SalesEnabled || initial.Policy.ActivationHours != 168 || initial.Policy.CooldownSeconds != 0 {
+	if initial.Policy.SalesEnabled || initial.Policy.ActivationHours != 168 {
 		t.Fatal("unconfigured hourly sales are not safely disabled")
 	}
 	initial.Policy.SalesEnabled = true
-	initial.Policy.ReducedRateBytesPerSecond = 125000
-	initial.Policy.DailyAllowanceBytes = 1000000000
-	initial.Policy.ExtraGBPriceTXBMinor = 125
+	initial.Policy.ActivationHours = 24
 	body, err := json.Marshal(initial)
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +95,7 @@ func TestHourlyAdministrationRequiresNativeScopeAndCurrentTerms(t *testing.T) {
 	call("PUT", "hourly-offers/missing", writer, `{"revision":"0","enabled":true,"hourlyPriceTXBMinor":"1","requiredHours":0}`, http.StatusNotFound)
 	// Complete replacements must distinguish explicit false/zero from omitted
 	// or null values, especially offer availability and pricing.
-	for _, field := range []string{"salesEnabled", "dailyAllowanceBytes", "reducedRateBytesPerSecond", "extraGBPriceTXBMinor", "activationHours"} {
+	for _, field := range []string{"salesEnabled", "activationHours"} {
 		for _, null := range []bool{false, true} {
 			policyBody, err := json.Marshal(model.HourlyPolicySnapshot{Version: saved.Version, Policy: initial.Policy})
 			if err != nil {

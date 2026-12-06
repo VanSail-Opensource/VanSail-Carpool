@@ -55,14 +55,14 @@ func loadNativeTraffic(ctx context.Context, tx *sql.Tx, reports []xnode.TrafficC
 	}
 	ids := slices.Sorted(maps.Keys(periods))
 	for start := 0; start < len(ids); start += trafficSQLRows {
-		rows, err := tx.QueryContext(ctx, `SELECT p.id,p.proxy_user_id,p.status,p.used_bytes,EXISTS(SELECT 1 FROM xnode_payg_accounts a WHERE a.period_id=p.id),COALESCE(CASE WHEN i.user_id=c.user_id THEN c.user_id END,''),COALESCE(p.purchase_id,'') FROM xnode_periods p LEFT JOIN purchases c ON c.id=p.purchase_id LEFT JOIN xnode_identities i ON i.proxy_user_id=p.proxy_user_id WHERE p.id=ANY($1::text[]) ORDER BY p.id FOR UPDATE OF p`, ids[start:min(start+trafficSQLRows, len(ids))])
+		rows, err := tx.QueryContext(ctx, `SELECT p.id,p.proxy_user_id,p.status,p.used_bytes,EXISTS(SELECT 1 FROM xnode_payg_accounts a WHERE a.period_id=p.id),COALESCE(CASE WHEN i.user_id=c.user_id THEN c.user_id END,''),COALESCE(p.purchase_id,''),COALESCE(he.id,''),COALESCE(he.owner_id,''),COALESCE(he.account_generation,-1) FROM xnode_periods p LEFT JOIN purchases c ON c.id=p.purchase_id LEFT JOIN xnode_identities i ON i.proxy_user_id=p.proxy_user_id LEFT JOIN hourly_enrollments he ON he.period_id=p.id AND he.proxy_user_id=p.proxy_user_id WHERE p.id=ANY($1::text[]) ORDER BY p.id FOR UPDATE OF p`, ids[start:min(start+trafficSQLRows, len(ids))])
 		if err != nil {
 			return nil, err
 		}
 		for rows.Next() {
 			var id string
 			var v nativePeriodValue
-			if err = rows.Scan(&id, &v.owner, &v.status, &v.used, &v.payg, &v.historyOwner, &v.purchase); err != nil {
+			if err = rows.Scan(&id, &v.owner, &v.status, &v.used, &v.payg, &v.historyOwner, &v.purchase, &v.hourlyEnrollment, &v.hourlyOwner, &v.hourlyGeneration); err != nil {
 				rows.Close()
 				return nil, err
 			}
@@ -97,6 +97,6 @@ func loadNativeTraffic(ctx context.Context, tx *sql.Tx, reports []xnode.TrafficC
 		}
 	}
 	var err error
-	b.hourlyScopes, err = loadHourlyUsageScopes(ctx, tx, reports)
+	b.hourlyScopes, err = loadHourlyUsageScopes(ctx, tx, reports, b.periods)
 	return b, err
 }

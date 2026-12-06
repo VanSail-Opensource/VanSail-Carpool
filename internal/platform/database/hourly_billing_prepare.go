@@ -19,7 +19,7 @@ func (s *Store) PrepareHourlyActivation(ctx context.Context, input HourlyActivat
 	if err != nil {
 		return model.HourlyEnrollment{}, err
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
 		if err := lockHourlyOwnerTx(ctx, tx, input.OwnerID, input.AccountGeneration); err != nil {
 			return model.HourlyEnrollment{}, err
 		}

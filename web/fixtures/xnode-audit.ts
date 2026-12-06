@@ -45,7 +45,7 @@ pricingAnalysisApi.data = async (_dataset, query, signal) => {
 }
 pricingAnalysisApi.cost = async body => { if (params.has('cost-save-error')) throw new ApiError(503, { code: 'PRICING_UNAVAILABLE', message: '' }); trace.writes.push({ pricingCost: structuredClone(body) }) }
 const configurations: XNodeConfiguration[] = params.has('empty') ? [] : [{ id: 'shared', name: 'Shared configuration', revision: 1, snippetIds: [], document: { inbounds: [{ tag: 'paid', port: 443, protocol: 'vless', settings: { decryption: 'none' } }], outbounds: [{ tag: 'direct', protocol: 'freedom' }, { UserOutbound: {} }], routing: { rules: [{ UserRouting: {} }] } } }]
-let global: XNodeGlobal = { geodataIntervalHours: params.has('legacy-schedule') ? undefined : 24, geodataCron: params.has('legacy-schedule') ? '0 * * * *' : '', sourceGeoIp: { enabled: false, selectors: ['geoip:cn'] }, blockedDomains: [], connectionLimit: 0, blockedPorts: '', torrent: { enabled: false }, telemetry: { sample_seconds: 1, report_seconds: 5 }, updates: { enabled: false }, providers: {} }
+let global: XNodeGlobal = { geodataIntervalHours: params.has('legacy-schedule') ? undefined : 24, geodataCron: params.has('legacy-schedule') ? '0 * * * *' : '', sourceGeoIp: { enabled: false, selectors: ['geoip:cn'] }, blockedDomains: [], connectionLimit: 0, establishedConnectionLimit: 0, activeIpLimit: 0, blockNewAfterSeconds: 0, blockedPorts: '', torrent: { enabled: false }, telemetry: { sample_seconds: 1, report_seconds: 5 }, updates: { enabled: false }, providers: {} }
 let latest: OperationReceipt | null = null
 const pause = async () => { if (params.has('slow')) await new Promise(resolve => setTimeout(resolve, Number(params.get('slow')) || 2000)) }
 async function check(name: string): Promise<void> {

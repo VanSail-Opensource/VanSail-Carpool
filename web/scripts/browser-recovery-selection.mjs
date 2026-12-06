@@ -3,14 +3,12 @@ import { allBrowserScopes, memberBrowserScopes, adminBrowserScopes, browserRecov
 // Specific ownership rules precede broad fallbacks. Unknown runtime files run all
 // scopes, so a new module cannot silently lose browser coverage.
 const rules = [
-  [/^web\/scripts\/browser-hourly-preferences\.mjs$/, ['hourly']],
   [/^web\/scripts\/browser-member-design-checks\.mjs$/, ['member-design']],
   [/^web\/scripts\/browser-knowledgebase(?:-[^/]+)?\.mjs$/, ['knowledgebase']],
   [/^web\/src\/components\/activity\/BetGamesPanel\.vue$/, ['activity', 'member-design']],
   [/^web\/src\/components\/subscription\/HostLinkRow\.vue$/, ['member', 'member-design']],
-  [/^web\/src\/components\/hourly\/(?:HourlyAllowanceGraph\.vue|hourlyAllowance\.ts)$/, ['hourly', 'settings', 'member-design']],
   [/^web\/src\/components\/common\/(?:Demo|illustrationTimeline)/, ['demonstrations', 'knowledgebase']],
-  [/^web\/src\/components\/catalog\/(?:BillingDemo|HourlyBillingScene|TrafficBillingScene|HourlyDemoAllowanceGraph|TrafficUsageGraph|billingDemo)/, ['demonstrations', 'knowledgebase']],
+  [/^web\/src\/components\/catalog\/(?:BillingDemo|HourlyBillingScene|TrafficBillingScene|TrafficUsageGraph|billingDemo)/, ['demonstrations', 'knowledgebase']],
   [/^web\/src\/components\/diy\/(?:RoutingDemo|RoutingFlowGraph)/, ['demonstrations', 'knowledgebase']],
   [/^web\/src\/components\/knowledge\//, ['knowledgebase']],
   [/^web\/src\/components\/admin\/backups\//, ['backups']],

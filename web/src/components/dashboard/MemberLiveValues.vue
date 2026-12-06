@@ -3,36 +3,39 @@ import { computed } from 'vue'
 import type { DeepReadonly } from '@/api/types'
 import type { XNodeUserMetrics } from '@/api/xnodeMember'
 import { useI18n } from '@/i18n'
-import { formatBytes } from '@/utils/format'
 import MemberMetricValue from './MemberMetricValue.vue'
+import { buildBandwidthTiles, buildCapacityTiles } from './liveMetricItems'
 
 const props = defineProps<{ metrics: DeepReadonly<XNodeUserMetrics> | null }>()
 const { t } = useI18n()
-const rates = computed(() => [
-  { key: 'download', icon: 'i-ph-arrow-down', bytes: props.metrics?.downloadBytesPerSecond },
-  { key: 'upload', icon: 'i-ph-arrow-up', bytes: props.metrics?.uploadBytesPerSecond },
-].map(rate => {
-  const [value, unit] = rate.bytes != null && Number.isFinite(rate.bytes) && rate.bytes >= 0 ? formatBytes(rate.bytes).split(' ') : []
-  return { ...rate, value: value ?? null, unit: unit ? t('statistics.perSecond', { value: unit }) : undefined }
-}))
-const connections = computed(() => [
-  { key: 'activeConnections', value: props.metrics ? String(props.metrics.connections) : null },
-  { key: 'openConnections', value: props.metrics?.totalConnections ?? null },
-])
+const rates = computed(() => buildBandwidthTiles(props.metrics, t))
+const capacities = computed(() => buildCapacityTiles(props.metrics))
 </script>
 
 <template>
   <div class="member-live-values">
-    <dl class="member-live-values__rates">
-      <div v-for="rate in rates" :key="rate.key" class="member-live-values__rate" :data-metric="rate.key">
-        <dt><UIcon :name="rate.icon" aria-hidden="true" />{{ t(`xnode.${rate.key}`) }}</dt>
+    <dl class="member-live-values__rates" role="group" :aria-label="t('memberNodes.bandwidthGroup')">
+      <div
+        v-for="rate in rates"
+        :key="rate.key"
+        class="live-tile"
+        :class="{ 'live-tile--hero': rate.hero }"
+        :data-metric="rate.key"
+      >
+        <dt><UIcon :name="rate.icon" aria-hidden="true" /><span>{{ t(rate.labelKey) }}</span></dt>
         <dd><MemberMetricValue :value="rate.value" :unit="rate.unit" /></dd>
       </div>
     </dl>
-    <dl class="member-live-values__connections">
-      <div v-for="count in connections" :key="count.key" :data-metric="count.key">
-        <dt>{{ t(`memberNodes.${count.key}`) }}</dt>
-        <dd><MemberMetricValue :value="count.value" /></dd>
+    <dl class="member-live-values__connections" role="group" :aria-label="t('memberNodes.capacityGroup')">
+      <div
+        v-for="item in capacities"
+        :key="item.key"
+        class="live-tile live-tile--compact"
+        :class="{ 'live-tile--exceeded': item.exceeded }"
+        :data-metric="item.key"
+      >
+        <dt><UIcon :name="item.icon" aria-hidden="true" /><span>{{ t(item.labelKey) }}</span></dt>
+        <dd><MemberMetricValue :value="item.value" /></dd>
       </div>
     </dl>
     <p class="member-live-values__hint">{{ t('memberNodes.activeConnectionsHint') }}</p>
@@ -40,20 +43,24 @@ const connections = computed(() => [
 </template>
 
 <style scoped>
-.member-live-values { container: live-values / inline-size; }
-.member-live-values__rates, .member-live-values__connections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1.25rem; margin: 0; }
-.member-live-values__rate, .member-live-values__connections > div { min-width: 0; }
-.member-live-values dt { display: flex; align-items: center; gap: .35rem; color: var(--text-muted); font-size: .75rem; overflow-wrap: anywhere; }
-.member-live-values dd { margin: .35rem 0 0; color: var(--text); font-size: 1.65rem; font-weight: 600; line-height: 1.25; }
-.member-live-values__rates dt > :first-child { flex: 0 0 auto; color: var(--accent); }
-.member-live-values__connections { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--line); }
-.member-live-values__connections dd { font-size: 1.05rem; }
-.member-live-values__hint { margin: .75rem 0 0; color: var(--text-faint); font-size: .7rem; line-height: 1.5; }
-@container live-values (min-width: 28rem) {
-  .member-live-values__connections > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .65rem; }
-  .member-live-values__connections dd { margin: 0; }
+.member-live-values { container: live-values / inline-size; display: grid; gap: .75rem; }
+.member-live-values__rates, .member-live-values__connections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: 0; }
+.live-tile { min-width: 0; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-raised); display: grid; gap: .35rem; align-content: start; }
+.live-tile--hero { border-top: 2px solid var(--accent-line); }
+.live-tile--exceeded { border-color: color-mix(in srgb, var(--warning) 55%, var(--line)); background: color-mix(in srgb, var(--warning-soft) 40%, var(--surface-raised)); }
+.live-tile dt { display: flex; align-items: center; gap: .32rem; color: var(--text-muted); font-size: .74rem; line-height: 1.3; overflow-wrap: anywhere; }
+.live-tile dt > :first-child { flex: 0 0 auto; color: var(--accent); }
+.live-tile--exceeded dt > :first-child { color: var(--warning); }
+.live-tile dd { margin: 0; color: var(--text); font-size: 1.32rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.live-tile--compact dd { font-size: 1.05rem; }
+.member-live-values__hint { margin: 0; color: var(--text-faint); font-size: .74rem; line-height: 1.45; }
+@container live-values (max-width: 270px) {
+  .member-live-values__rates, .member-live-values__connections { grid-template-columns: minmax(0, 1fr); }
 }
-@container live-values (max-width: 15rem) {
-  .member-live-values__connections { grid-template-columns: minmax(0, 1fr); }
+@container live-values (max-width: 479px) {
+  .live-tile[data-metric='totalRate'], .live-tile[data-metric='activeIps'] { grid-column: 1 / -1; }
+}
+@container live-values (min-width: 480px) {
+  .member-live-values__rates, .member-live-values__connections { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 </style>

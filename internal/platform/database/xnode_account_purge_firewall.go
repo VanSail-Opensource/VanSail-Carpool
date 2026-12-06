@@ -14,7 +14,7 @@ import (
 // the existing versioned firewall delivery queue. Pending delivery still commits
 // the release; offline members never become a fabricated successful receipt.
 func (s *Store) ReleaseAccountPurgeExemptions(ctx context.Context, target model.AccountPurge, jobID string) (bool, error) {
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
 		_, allowed, err := s.accountNativePurgeGuardTx(ctx, tx, target, jobID)
 		if err != nil || !allowed {
 			return false, err

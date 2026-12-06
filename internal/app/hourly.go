@@ -24,7 +24,6 @@ func newHourlyWorkflows(store *database.Store, policy hourlybilling.PolicySource
 	if err := worker.Register(hourlybilling.SettlementJob, service); err != nil {
 		return nil, err
 	}
-	native.SetHourlyExtraBuyer(service)
 	return service, nil
 }
 

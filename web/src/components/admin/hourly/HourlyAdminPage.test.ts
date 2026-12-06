@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({ policy: vi.fn(), offers: vi.fn(), savePolicy: vi
 vi.mock('@/api/hourly', () => ({ hourlyApi: api }))
 vi.mock('@/api/client', () => ({ api }))
 const snapshot: HourlyPolicySnapshot = {
-  version: 'read-version', policy: { salesEnabled: false, dailyAllowanceBytes: '1000', reducedRateBytesPerSecond: '1000', extraGBPriceTXBMinor: '100', activationHours: 1, cooldownSeconds: 0 },
+  version: 'read-version', policy: { salesEnabled: false, activationHours: 1 },
 }
 const button = defineComponent({ props: { label: { type: String, default: '' }, disabled: Boolean }, emits: ['click'], setup: (props, { emit }) => () => h('button', { disabled: props.disabled, onClick: () => emit('click') }, props.label) })
 const passthrough = { template: '<div><slot /></div>' }

@@ -19,6 +19,9 @@ const validPolicies = shallowRef(true)
     <fieldset :disabled="!canSave" class="contents">
       <div class="global-fields">
         <UFormField :label="t('xnode.connectionLimit')" :description="t('xnode.connectionLimitHint')"><UInput v-model.number="draft.connectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
+        <UFormField :label="t('xnode.establishedConnectionLimit')" :description="t('xnode.establishedConnectionLimitHint')"><UInput v-model.number="draft.establishedConnectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
+        <UFormField :label="t('xnode.activeIpLimit')" :description="t('xnode.activeIpLimitHint')"><UInput v-model.number="draft.activeIpLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
+        <UFormField :label="t('xnode.blockNewAfterSeconds')" :description="t('xnode.blockNewAfterSecondsHint')"><UInput v-model.number="draft.blockNewAfterSeconds" type="number" min="0" max="86400" class="w-full" /></UFormField>
         <UFormField :label="t('xnode.blockedPorts')" :description="t('xnode.blockedPortsHint')"><UInput v-model="draft.blockedPorts" class="w-full" /></UFormField>
         <UFormField :label="t('xnode.geoIpUrl')"><UInput v-model="draft.geoIpUrl" type="url" class="w-full" /></UFormField>
         <UFormField :label="t('xnode.geoSiteUrl')"><UInput v-model="draft.geoSiteUrl" type="url" class="w-full" /></UFormField>

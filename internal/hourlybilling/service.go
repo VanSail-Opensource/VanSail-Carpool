@@ -35,21 +35,6 @@ type nativeCoordinator interface {
 	CloseHourlyOwnerIfIdle(context.Context, string, int64, string) error
 }
 
-type fundScope struct {
-	owner      string
-	generation int64
-	day        string
-}
-
-type fundIntent struct {
-	id       string
-	snapshot model.HourlyPolicySnapshot
-	input    database.HourlyExtraFundingInput
-	running  bool
-}
-
-// Service contains no competing queue. Commands use providerops; renewals use
-// the shared outbox; native delivery uses the existing per-node executor.
 type Service struct {
 	store            *database.Store
 	policy           PolicySource
@@ -57,14 +42,13 @@ type Service struct {
 	vault            *secret.Vault
 	now              func() time.Time
 	mu               sync.Mutex
-	funds            map[fundScope]fundIntent
 	dueAfter         string
 	deliveryCursors  map[string]deliveryCursor
 	deliverySequence uint64
 }
 
 func New(store *database.Store, policy PolicySource, native *xnode.Service, vault *secret.Vault) *Service {
-	s := &Service{store: store, policy: policy, vault: vault, now: time.Now, funds: map[fundScope]fundIntent{}, deliveryCursors: map[string]deliveryCursor{}}
+	s := &Service{store: store, policy: policy, vault: vault, now: time.Now, deliveryCursors: map[string]deliveryCursor{}}
 	if native != nil {
 		s.native = native
 	}

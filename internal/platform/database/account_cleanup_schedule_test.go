@@ -107,7 +107,7 @@ func TestCleanupFinalRefreshWakesSameCanonicalPurgeJob(t *testing.T) {
 }
 
 func insertOutbox(ctx context.Context, s *Store, kind, payload string, at time.Time) error {
-	_, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) { return true, insertOutboxTx(ctx, tx, kind, payload, at, at) })
+	_, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) { return true, insertOutboxTx(ctx, tx, kind, payload, at, at) })
 	return err
 }
 

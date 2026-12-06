@@ -108,3 +108,34 @@ of a historical reset draft, new/empty editor, forecast loading and error states
 localized placeholders, contained mobile layout and desktop layout. Hosted
 regressions exercise concurrent retirement joins/settlement, exact fee plus
 reservation refunds, replay and hidden old draws without new debits.
+
+
+## Hourly traffic limit system
+
+Removed the pay-by-hour traffic limit system: daily full-speed allowances,
+combined reduced-speed throttling, automatic decimal-GB extra-traffic purchases
+(`PUT /api/v1/hourly/extra-traffic`, `HourlyExtraPreference`, `HourlyAccountUsage`),
+the in-memory central allocator (`internal/hourly`) and its 8,192-owner
+capacity cap (`HOURLY_CAPACITY`), durable byte-credit issuance/reservations/proofs,
+X-Node `wire.User.Hourly` / `X-XNode-Hourly` enforcement, and the associated
+member/admin allowance/throttle/extra-purchase UI components and forms.
+
+Pay-by-hour enrollments (`hourly_offers`, `hourly_enrollments`,
+`hourly_settlements`, minimum enable hours, hourly prices/renewals, voluntary
+and administrator disables, fixed-term blocking, Usage Breakdown attribution,
+and exported subscriptions with exact `paidThrough` expiry) remain fully
+supported as unmetered time-billed access compiling standard `wire.User`
+records (`AccountingPeriod` + `ValidUntil`).
+
+Schema migration `00052_retire_hourly_traffic_limits.sql` archives
+`hourly_extra_purchases` rows into `audit_events`
+(`action = 'hourly.retired_extra_purchase'`), bumps `xnode_compile_revision` when
+preparing or active hourly enrollments exist so existing nodes recompile without
+stale hourly limits, and drops `hourly_extra_purchases`,
+`hourly_account_preferences`, `hourly_credit_days`, `hourly_credit_reservations`,
+and `hourly_credit_agent_sequences`. Legacy encrypted `xnode.hourly_policy`
+records containing retired fields remain readable without failing decoding or
+changing their optimistic CAS version; subsequent saves write only
+`salesEnabled` and `activationHours`. Historical `ledger_entries`
+(`kind = 'hourly_extra_gb'`) remain immutable and continue accounting into
+Usage Breakdown `unallocatedMinor` totals alongside archived `audit_events`.

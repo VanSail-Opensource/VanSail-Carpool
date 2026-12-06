@@ -21,7 +21,7 @@ func (s *Store) SaveHourlyOffer(ctx context.Context, actor string, next model.Ho
 		next.HourlyPriceTXBMinor < 0 || next.RequiredHours < 0 || next.RequiredHours > model.MaxHourlyRequiredHours || next.Enabled && next.HourlyPriceTXBMinor == 0 {
 		return model.HourlyOffer{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyOffer, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyOffer, error) {
 		if err := catalogAdminActorTx(ctx, tx, actor); err != nil {
 			return model.HourlyOffer{}, err
 		}

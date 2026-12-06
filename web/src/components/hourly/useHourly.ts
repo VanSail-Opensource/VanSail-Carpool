@@ -51,19 +51,6 @@ export function useHourly() {
     const version = data.value.value?.policy.version ?? ''
     return run(`disable:${id}:${version}`, key => hourlyApi.disable(id, version, key))
   }
-  async function extra(enabled: boolean): Promise<boolean> {
-    const snapshot = data.value.value?.policy
-    if (!active || !snapshot || !data.liveReady.value || busy.value) return false
-    submitting.value = true
-    actionError.value = null
-    try {
-      await hourlyApi.extra(enabled, snapshot.version, snapshot.policy.extraGBPriceTXBMinor)
-      if (!active) return false
-      await data.refresh()
-      return active
-    } catch (caught) { if (active) actionError.value = hourlyError(caught); return false }
-    finally { if (active) submitting.value = false }
-  }
   onScopeDispose(() => { active = false; keys.clear() })
-  return { ...data, operation, busy, submitting, actionError, activate, disable, extra }
+  return { ...data, operation, busy, submitting, actionError, activate, disable }
 }

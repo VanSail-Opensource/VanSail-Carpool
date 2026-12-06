@@ -20,10 +20,10 @@ type HourlyDisableInput struct {
 // A new activation may be purchased immediately under the current terms.
 func (s *Store) DisableHourlyEnrollment(ctx context.Context, input HourlyDisableInput,
 	snapshot model.HourlyPolicySnapshot, _ time.Time) (model.HourlyEnrollment, error) {
-	if !validHourlyCreditName(input.OwnerID) || input.AccountGeneration < 0 || input.EnrollmentID == "" {
+	if !validHourlyName(input.OwnerID) || input.AccountGeneration < 0 || input.EnrollmentID == "" {
 		return model.HourlyEnrollment{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
 		if err := lockHourlyOwnerTx(ctx, tx, input.OwnerID, input.AccountGeneration); err != nil {
 			return model.HourlyEnrollment{}, err
 		}
@@ -76,7 +76,7 @@ func (s *Store) DueHourlyOwners(ctx context.Context, at time.Time, limit int) ([
 // immediately skip is not re-admitted on every scheduler tick. An expired
 // boundary is always admitted so the definitive suspension still happens there.
 func (s *Store) DueHourlyOwnersPage(ctx context.Context, at time.Time, afterOwner string, limit int) ([]HourlyDueOwner, error) {
-	if limit < 1 || limit > 200 || afterOwner != "" && !validHourlyCreditName(afterOwner) {
+	if limit < 1 || limit > 200 || afterOwner != "" && !validHourlyName(afterOwner) {
 		return nil, ErrConflict
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.owner_id,e.account_generation FROM hourly_enrollments e

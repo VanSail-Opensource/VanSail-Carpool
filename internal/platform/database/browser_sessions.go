@@ -12,7 +12,7 @@ import (
 
 // CreateBrowserSession adds an independent browser session without replacing Mini App or other device sessions.
 func (s *Store) CreateBrowserSession(ctx context.Context, hash []byte, userID string, now, expires time.Time) error {
-	_, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
+	_, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
 		var active bool
 		if e := tx.QueryRowContext(ctx, `SELECT account_status='active' AND bot_blocked=0 FROM users WHERE id=$1 FOR UPDATE`, userID).Scan(&active); e != nil {
 			return false, e
@@ -40,7 +40,7 @@ func (s *Store) BrowserSession(ctx context.Context, hash []byte, now time.Time) 
 
 // RenewBrowserSession extends only a live session, at most daily; the bearer and signing key remain stable.
 func (s *Store) RenewBrowserSession(ctx context.Context, hash []byte, now, expires time.Time) (bool, error) {
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
 		var rawExpiry, rawRenewed string
 		err := tx.QueryRowContext(ctx, `SELECT expires_at,renewed_at FROM sessions WHERE token_hash=$1 AND scope='browser' FOR UPDATE`, hash).Scan(&rawExpiry, &rawRenewed)
 		if errors.Is(err, sql.ErrNoRows) {

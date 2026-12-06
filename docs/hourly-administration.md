@@ -3,19 +3,22 @@
 `internal/admin/hourly_policy.go` reads complete encrypted administrator terms
 and supplies `HourlyPolicy(context.Context)` to the native service composition.
 Decryption and `model.ValidateHourlyPolicy` run outside the database. Missing
-configuration returns `model.DefaultHourlyPolicy`: sales off, no invented traffic
-or extra prices, a 168-hour minimum enable period, and no reactivation wait. Previously stored
-cooldown values are ignored; prior debits and paid-through timestamps are unchanged.
-An existing unreadable, incomplete, unknown-field, or invalid document fails
-closed; it does not receive the absent-document defaults.
+configuration returns `model.DefaultHourlyPolicy`: sales off and a 168-hour
+minimum enable period. Previously stored retired traffic-limit fields
+(`dailyAllowanceBytes`, `reducedRateBytesPerSecond`, `extraGBPriceTXBMinor`,
+`cooldownSeconds`) are safely ignored when decoding legacy encrypted records;
+prior debits and paid-through timestamps are unchanged. An existing
+unreadable, incomplete, unknown-field, or invalid document fails closed; it does
+not receive the absent-document defaults.
 
-`SaveHourlyPolicy` accepts the current opaque version and a complete policy.
-`internal/platform/database/hourly_settings.go` fingerprints the exact encrypted
-document using SHA-256. `hourly_settings_save.go` commits the replacement and a
-redacted audit in one SQL-only retry transaction. First-time setup uses an
-advisory transaction lock, and existing rows use `FOR UPDATE` to reject stale
-drafts and serialize with wallet operations. Generic settings writes explicitly
-reject `xnode.hourly_policy`.
+`SaveHourlyPolicy` accepts the current opaque version and a complete policy
+(`salesEnabled` and `activationHours`). `internal/platform/database/hourly_settings.go`
+fingerprints the exact encrypted document using SHA-256.
+`hourly_settings_save.go` commits the replacement and a redacted audit in one
+SQL-only retry transaction. First-time setup uses an advisory transaction lock,
+and existing rows use `FOR UPDATE` to reject stale drafts and serialize with
+wallet operations. Generic settings writes explicitly reject
+`xnode.hourly_policy`.
 
 Commerce receives a validated `model.HourlyPolicySnapshot` from the service.
 Before a debit, `lockHourlyPolicyVersionTx` reads the stored ciphertext's version
@@ -25,12 +28,10 @@ An absent row has no version and cannot authorize commerce. This reuses the
 existing settings relation rather than persisting a second policy copy.
 
 The `SalesEnabled` switch controls new activation. It does not hide the terms
-needed to enforce paid access or renew existing hourly enrollments. Daily
-allowance and reduced rate use bytes and bytes per second; extra pricing uses
-minor TXB per decimal GB (1,000,000,000 bytes). Zero extra price means extras are
-unavailable. `model.HourlyActivationMinimum` multiplies the effective minimum
-hours by the accepted hourly price. Preparation does not reserve funds; a
-successful activation debits that exact amount atomically with paid access.
+needed to enforce paid access or renew existing hourly enrollments.
+`model.HourlyActivationMinimum` multiplies the effective minimum hours by the
+accepted hourly price. Preparation does not reserve funds; a successful
+activation debits that exact amount atomically with paid access.
 
 `internal/admin/hourly_offers.go` lists and validates separate squad offers.
 `internal/platform/database/hourly_offers.go` reads only explicit configured

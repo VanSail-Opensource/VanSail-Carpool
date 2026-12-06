@@ -65,31 +65,3 @@ func nextUsageEnrollment(t *testing.T, s *Store, u model.User, at time.Time) xno
 	}
 	return p
 }
-
-func settledUsageCredit(t *testing.T, s *Store, owner string, at time.Time) model.HourlyCreditProof {
-	t.Helper()
-	ctx := context.Background()
-	agent := strings.Repeat("c", 32)
-	if err := s.SaveXNodeNode(ctx, xnode.Node{ID: "usage-credit-node", Name: "Credit", ConfigID: "config", SettingsCipher: "encrypted", Enabled: true, MultiplierFP: xnode.MultiplierScale}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.BindXNodeAgent(ctx, "usage-credit-node", agent); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.EnsureHourlyCreditDay(ctx, owner, 0, at.Format(time.DateOnly), 1000); err != nil {
-		t.Fatal(err)
-	}
-	r, err := s.ReserveHourlyCredit(ctx, model.HourlyCreditRequest{ReservationID: "usage-retained-credit", OwnerID: owner, AccountGeneration: 0, DayUTC: at.Format(time.DateOnly), NodeID: "usage-credit-node", AgentID: agent, BootID: strings.Repeat("d", 32), SessionID: strings.Repeat("e", 32), Kind: "free", ByteCeiling: 10})
-	if err != nil {
-		t.Fatal(err)
-	}
-	p := model.HourlyCreditProof{HourlyCreditRequest: r.HourlyCreditRequest, IssueSequence: r.IssueSequence, AdmittedUploadBytes: 3, AdmittedDownloadBytes: 4, UnusedBytes: 3}
-	p.Digest, err = hourlyCreditProofDigest(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = s.ApplyHourlyCreditProof(ctx, p.NodeID, p.AgentID, p); err != nil {
-		t.Fatal(err)
-	}
-	return p
-}

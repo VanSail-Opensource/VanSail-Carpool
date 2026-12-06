@@ -50,7 +50,7 @@ func (s *Service) PreflightHourlyEnrollment(ctx context.Context, enrollment stri
 			return ready, ErrConflict
 		}
 		if sources[node] && !slices.ContainsFunc(config.Users, func(user wire.User) bool {
-			return int64(user.ID) == p.ProxyUserID && user.Hourly != nil && user.BlockNew && user.AccountingPeriod == p.PeriodID
+			return int64(user.ID) == p.ProxyUserID && user.Hourly == nil && user.BlockNew && user.AccountingPeriod == p.PeriodID
 		}) {
 			return ready, ErrConflict
 		}

@@ -158,5 +158,15 @@ facts, contracts, purchases and financial records remain untouched.
 `pricing_summary_upgrade_test.go` rehearses the populated 49-to-50 transition,
 compares every source/financial table fingerprint, verifies preserved old metrics
 and explicit uncertainty, rejects sealed rewrites, and checks restart idempotency.
-The database-level `pricing_summary_*_test.go` fixtures cover shared writer gates,
+The database-level `pricing_calibration_*` / `pricing_validation_*` regressions cover shared writer gates,
 late source updates, conflict-ignored inserts and retained metric evidence.
+
+## Retiring hourly traffic limits
+
+Schema 52 archives any settled `hourly_extra_purchases` receipts into
+`audit_events` (`hourly.retired_extra_purchase`), records a retirement summary
+audit event, bumps `xnode_compile_revision` when preparing or active hourly
+enrollments exist, and drops the operational daily-pool, extra-traffic,
+preference, and byte-credit reservation tables without rewriting immutable
+ledger rows or time-billing settlements. `usageBreakdownUnallocatedTx` reads
+those archived `hourly_extra_purchases` audit records joined with `ledger_entries`.

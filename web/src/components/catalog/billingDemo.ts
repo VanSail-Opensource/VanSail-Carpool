@@ -17,19 +17,16 @@ export const billingDemoSteps = {
   hourly: [
     { id: 'reviewEnable', icon: 'i-ph-wallet-bold', points: ['i-ph-clock-bold', 'i-ph-coins-bold', 'i-ph-check-circle-bold'] },
     { id: 'enable', icon: 'i-ph-play-circle-bold', points: ['i-ph-play-circle-bold', 'i-ph-clock-bold', 'i-ph-coins-bold'] },
-    { id: 'renew', icon: 'i-ph-clock-clockwise-bold', points: ['i-ph-moon-bold', 'i-ph-hard-drives-bold', 'i-ph-stop-circle-bold'] },
-    { id: 'pool', icon: 'i-ph-circles-three-bold', points: ['i-ph-users-three-bold', 'i-ph-lightning-bold', 'i-ph-shield-check-bold'] },
-    { id: 'throttle', icon: 'i-ph-gauge-bold', points: ['i-ph-gauge-bold', 'i-ph-toggle-left-bold', 'i-ph-clock-bold'] },
-    { id: 'consent', icon: 'i-ph-toggle-right-bold', points: ['i-ph-tag-bold', 'i-ph-check-circle-bold', 'i-ph-clock-countdown-bold'] },
-    { id: 'extra', icon: 'i-ph-rocket-launch-bold', points: ['i-ph-cube-bold', 'i-ph-coins-bold', 'i-ph-gauge-bold'] },
-    { id: 'optOut', icon: 'i-ph-shield-check-bold', points: ['i-ph-toggle-left-bold', 'i-ph-prohibit-bold', 'i-ph-stack-bold'] },
-    { id: 'disable', icon: 'i-ph-stop-circle-bold', points: ['i-ph-coins-bold', 'i-ph-hourglass-bold', 'i-ph-stack-bold'] },
-    { id: 'midnight', icon: 'i-ph-moon-stars-bold', points: ['i-ph-calendar-check-bold', 'i-ph-hourglass-bold', 'i-ph-stop-circle-bold'] },
+    { id: 'unlimited', icon: 'i-ph-gauge-bold', points: ['i-ph-arrows-down-up-bold', 'i-ph-infinity-bold', 'i-ph-wallet-bold'] },
+    { id: 'renew', icon: 'i-ph-clock-clockwise-bold', points: ['i-ph-moon-bold', 'i-ph-hard-drives-bold', 'i-ph-coins-bold'] },
+    { id: 'disable', icon: 'i-ph-stop-circle-bold', points: ['i-ph-stop-circle-bold', 'i-ph-coins-bold', 'i-ph-arrow-clockwise-bold'] },
+    { id: 'suspend', icon: 'i-ph-warning-circle-bold', points: ['i-ph-wallet-bold', 'i-ph-shield-check-bold', 'i-ph-play-circle-bold'] },
   ],
 } as const
 
-// Illustrative snapshots only: traffic uses whole binary-GB blocks; hourly
-// extras use decimal GB. No values enter account state, quotes or APIs.
+// Illustrative snapshots only: traffic uses whole binary-GB blocks; pay by hour
+// bills time per enabled squad without byte quotas. No values enter account
+// state, quotes or APIs.
 export const trafficDemoFrames = [
   { usageMiB: 0 }, { usageMiB: 0 }, { usageMiB: 100 },
   { usageMiB: 512 }, { usageMiB: 1536 }, { usageMiB: 1536 },
@@ -37,16 +34,12 @@ export const trafficDemoFrames = [
 ] as const
 
 export const hourlyDemoFrames = [
-  { time: '12:00', balance: '10.00', debit: '0.00', remaining: 100 },
-  { time: '12:00', balance: '8.00', debit: '2.00', remaining: 100 },
-  { time: '14:00', balance: '7.00', debit: '1.00', remaining: 100 },
-  { time: '14:10', balance: '7.00', debit: '0.00', remaining: 50 },
-  { time: '14:20', balance: '7.00', debit: '0.00', remaining: 0 },
-  { time: '14:20', balance: '7.00', debit: '0.00', remaining: 0 },
-  { time: '14:25', balance: '6.80', debit: '0.20', remaining: 100 },
-  { time: '14:30', balance: '6.80', debit: '0.00', remaining: 60 },
-  { time: '14:40', balance: '6.80', debit: '0.00', remaining: 60 },
-  { time: '00:00', balance: '6.80', debit: '0.00', remaining: 100 },
+  { time: '12:00', balance: '3.50', debit: '0.00' },
+  { time: '12:00', balance: '1.50', debit: '2.00' },
+  { time: '13:15', balance: '1.50', debit: '0.00' },
+  { time: '14:00', balance: '0.50', debit: '1.00' },
+  { time: '14:20', balance: '0.50', debit: '0.00' },
+  { time: '15:00', balance: '0.50', debit: '0.00' },
 ] as const
 
 /** Usage moves continuously; the wallet changes only at block boundaries. */
@@ -65,27 +58,20 @@ export function trafficDemoState(step: number, phase: number) {
   }
 }
 
-/** Reviewed minimum, upfront payment and extra-traffic consent stay distinct. */
+/** Reviewed minimum, upfront payment and hourly renewal stay distinct with no traffic quota. */
 export function hourlyDemoState(step: number, phase: number) {
   const current = hourlyDemoFrames[step] ?? hourlyDemoFrames[0]
   const previous = hourlyDemoFrames[Math.max(0, step - 1)] ?? hourlyDemoFrames[0]
-  const actionAt = step === 2 ? .62 : step === 6 ? .52 : .32
+  const actionAt = step === 3 ? .62 : .32
   const acted = phase >= actionAt
-  const reset = step === 9 && phase >= .55
-  const extra = (step > 6 || (step === 6 && acted)) && !reset
-  let remaining: number = current.remaining
-  if (step === 3 || step === 4) remaining = previous.remaining + (current.remaining - previous.remaining) * ease(between(phase, .08, .7))
-  if (step === 6 && !acted) remaining = 0
-  if (step === 7) remaining = 100 - 40 * ease(between(phase, .04, .3))
-  if (step === 9 && !reset) remaining = 60
-  const charging = [1, 2, 6].includes(step)
+  const charging = step === 1 || step === 3
   const balance = charging && !acted ? previous.balance : current.balance
-  const enabled = step === 0 ? false : step === 1 ? acted : step < 8 || (step === 8 && !acted)
-  const autoBuy = (step === 5 && phase >= .3) || step === 6 || (step === 7 && phase < .32)
+  const enabled = step === 0 ? false : step === 1 ? acted : step < 4 || (step === 4 && !acted)
+  const suspended = step === 5 && acted
+  const trafficProgress = step < 2 ? 0 : step === 2 ? Math.round(100 * ease(between(phase, .08, .85))) : 100
   return {
-    remaining, balance, enabled, autoBuy, extra, reset,
+    balance, enabled, suspended, trafficProgress,
     debit: charging && acted ? current.debit : '0.00',
-    time: step === 2 && !acted ? '13:59' : step === 9 && !reset ? '23:59' : current.time,
-    reduced: enabled && remaining <= 0,
+    time: step === 3 && !acted ? '13:59' : step === 5 && !acted ? '14:59' : current.time,
   }
 }

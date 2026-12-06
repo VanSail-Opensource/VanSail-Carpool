@@ -33,7 +33,7 @@ func (r *hourlyPolicyTestRepository) CompareAndSwapHourlyPolicy(_ context.Contex
 	return r.record, nil
 }
 
-func TestHourlyPolicyEncryptedCASAndPausedSalesKeepEnforcementTerms(t *testing.T) {
+func TestHourlyPolicyEncryptedCASAndPausedSalesKeepActivationTerms(t *testing.T) {
 	ctx := context.Background()
 	repo := &hourlyPolicyTestRepository{adminSettingsRepository: newAdminSettingsRepository()}
 	settings := NewSettingsService(repo, testVault(t))
@@ -43,8 +43,7 @@ func TestHourlyPolicyEncryptedCASAndPausedSalesKeepEnforcementTerms(t *testing.T
 		t.Fatal("unconfigured policy did not retain disabled defaults", err)
 	}
 	policy := initial.Policy
-	policy.SalesEnabled, policy.ReducedRateBytesPerSecond = true, 125000
-	policy.DailyAllowanceBytes, policy.ExtraGBPriceTXBMinor = 3_000_000_000, 123
+	policy.SalesEnabled, policy.ActivationHours = true, 24
 	first, err := service.SaveHourlyPolicy(ctx, "admin", initial.Version, policy)
 	if err != nil || len(first.Version) != 64 || strings.Contains(repo.record.Ciphertext, "salesEnabled") {
 		t.Fatal("policy was not encrypted and versioned", err)
@@ -59,8 +58,8 @@ func TestHourlyPolicyEncryptedCASAndPausedSalesKeepEnforcementTerms(t *testing.T
 		t.Fatal("policy edit did not produce a new ciphertext version", err)
 	}
 	read, err = settings.HourlyPolicy(ctx)
-	if err != nil || read != paused || read.Policy.ReducedRateBytesPerSecond != 125000 || read.Policy.DailyAllowanceBytes != 3_000_000_000 {
-		t.Fatal("pausing new sales hid existing enforcement terms", err)
+	if err != nil || read != paused || read.Policy.ActivationHours != 24 {
+		t.Fatal("pausing new sales hid existing activation terms", err)
 	}
 	before := repo.record
 	if _, err = service.SaveHourlyPolicy(ctx, "admin", first.Version, policy); !errors.Is(err, database.ErrConflict) || repo.record != before || repo.saves != 2 {
@@ -71,17 +70,12 @@ func TestHourlyPolicyEncryptedCASAndPausedSalesKeepEnforcementTerms(t *testing.T
 	}
 }
 
-func TestLegacyHourlyCooldownDoesNotChangeReviewedPolicyVersion(t *testing.T) {
+func TestLegacyHourlyTrafficAndCooldownTermsRetireWithoutChangingVersion(t *testing.T) {
 	ctx := context.Background()
 	repo := &hourlyPolicyTestRepository{adminSettingsRepository: newAdminSettingsRepository()}
 	settings := NewSettingsService(repo, testVault(t))
-	legacy := model.DefaultHourlyPolicy()
-	legacy.CooldownSeconds = 86400
-	raw, err := json.Marshal(legacy)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ciphertext, err := settings.vault.Encrypt(database.HourlyPolicySettingKey, string(raw))
+	raw := `{"salesEnabled":true,"dailyAllowanceBytes":"3000000000","reducedRateBytesPerSecond":"125000","extraGBPriceTXBMinor":"123","activationHours":168,"cooldownSeconds":86400}`
+	ciphertext, err := settings.vault.Encrypt(database.HourlyPolicySettingKey, raw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,8 +84,9 @@ func TestLegacyHourlyCooldownDoesNotChangeReviewedPolicyVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	snapshot, err := settings.HourlyPolicy(ctx)
-	if err != nil || snapshot.Policy != model.DefaultHourlyPolicy() || snapshot.Version != record.Version || repo.record != record {
-		t.Fatal("read must retire only the wait without rewriting saved terms", err)
+	want := model.HourlyPolicy{SalesEnabled: true, ActivationHours: 168}
+	if err != nil || snapshot.Policy != want || snapshot.Version != record.Version || repo.record != record {
+		t.Fatal("read must retire only traffic limit and cooldown fields without rewriting saved terms", snapshot, err)
 	}
 }
 
@@ -111,9 +106,10 @@ func TestHourlyPolicyInvalidWritesAndStoredDocumentsFailClosed(t *testing.T) {
 	for _, raw := range []string{
 		`{}`,
 		`{"activationHours":168}`,
+		`{"salesEnabled":false}`,
 		string(defaults) + ` {}`,
 		strings.TrimSuffix(string(defaults), "}") + `,"unexpected":true}`,
-		`{"activationHours":0,"cooldownSeconds":86400}`,
+		`{"salesEnabled":false,"activationHours":0,"cooldownSeconds":86400}`,
 	} {
 		ciphertext, err := settings.vault.Encrypt(database.HourlyPolicySettingKey, raw)
 		if err != nil {

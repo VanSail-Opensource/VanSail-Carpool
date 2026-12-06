@@ -5,10 +5,9 @@ import { AnimatePresence, motion } from 'motion-v'
 import type { AdminHourlySquad } from '@/api/adminOperations'
 import InlineNotice from '@/components/common/InlineNotice.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import HourlyAccountingStatus from '@/components/hourly/HourlyAccountingStatus.vue'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { useI18n } from '@/i18n'
-import { formatBytes, formatDateTime, formatMoney } from '@/utils/format'
+import { formatDateTime, formatMoney } from '@/utils/format'
 import { useAdminUserHourly } from './useAdminUserHourly'
 
 const props = defineProps<{ userId: string }>()
@@ -25,7 +24,6 @@ const columns = computed(() => [
   { id: 'actions', header: t('adminWorkspace.actions') },
 ])
 const tableKey = computed(() => squads.value.map(squad => `${squad.enrollmentId}:${squad.status}`).join(','))
-const usage = computed(() => view.value?.usage ?? null)
 
 function tone(status: AdminHourlySquad['status']): 'neutral' | 'success' | 'warning' | 'danger' {
   if (status === 'active') return 'success'
@@ -68,10 +66,7 @@ async function confirmDisable(): Promise<void> {
         <div><dt>{{ t('hourly.admin.user.balance') }}</dt><dd>{{ formatMoney(view.balance) }}</dd></div>
         <div><dt>{{ t('hourly.admin.salesEnabled') }}</dt><dd>{{ t(view.policy.policy.salesEnabled ? 'common.enabled' : 'hourly.admin.user.salesPausedShort') }}</dd></div>
         <div><dt>{{ t('hourly.admin.activationHours') }}</dt><dd>{{ view.policy.policy.activationHours }}</dd></div>
-        <div><dt>{{ t('hourly.dailyAllowance') }}</dt><dd>{{ usage ? t('hourly.admin.user.usageFacts', { used: formatBytes(usage.freeUsedBytes), total: formatBytes(usage.freeAllowanceBytes) }) : t('common.notAvailable') }}</dd></div>
-        <div><dt>{{ t('hourly.admin.user.extraPreference') }}</dt><dd>{{ t(view.extraPreference.extraEnabled ? 'hourly.admin.user.extraEnabled' : 'hourly.admin.user.extraDisabled') }}</dd></div>
       </dl>
-      <HourlyAccountingStatus :usage="usage" :show-historical="true" />
       <AnimatePresence mode="wait" :initial="false">
         <motion.div :key="tableKey" :initial="reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }" :animate="{ opacity: 1, y: 0 }" :exit="{ opacity: 0 }" :transition="{ duration: reducedMotion ? 0.08 : 0.18, ease: 'easeOut' }">
           <UTable class="admin-table" :data="squads" :columns="columns" tabindex="0" role="region" :aria-label="t('hourly.admin.user.title')">
@@ -101,5 +96,5 @@ async function confirmDisable(): Promise<void> {
 .hourly-profile__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1.5rem; margin: 0 0 1rem; font-size: .8rem; }
 .hourly-profile__facts dt { color: var(--text-muted); font-size: .72rem; }
 .hourly-profile__facts dd { margin: .2rem 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-@media (min-width: 900px) { .hourly-profile__facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .hourly-profile__facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

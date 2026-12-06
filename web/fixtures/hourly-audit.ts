@@ -8,7 +8,7 @@ import { setExperience } from '@/utils/experience'
 import { installHapticClickFeedback } from '@/utils/telegram'
 import { initializeBrowserTheme, setBrowserTheme } from '@/browser/theme'
 import { setLocale, t } from '@/i18n'
-import type { HourlyPolicy, HourlyExtraPreference } from '@/api/hourly'
+import type { HourlyPolicy } from '@/api/hourly'
 import { hourlyRequiredHours } from '@/components/hourly/hourlyHours'
 import '@/styles/main.css'
 import '@/browser/styles.css'
@@ -50,7 +50,7 @@ window.fetch = async (input, init) => {
   if (params.has('conflict') && method !== 'GET') return response({ code: 'CONFLICT', message: 'fixture' }, 409)
   if (url.pathname === '/api/v1/hourly' && method === 'GET') return response(fixture.view)
   if (url.pathname === '/api/v1/admin/hourly-policy') {
-    if (method === 'PUT') { fixture.policy.policy = { ...(body.policy as HourlyPolicy), cooldownSeconds: 0 }; fixture.policy.version += '-next'; fixture.view.policy = fixture.policy }
+    if (method === 'PUT') { fixture.policy.policy = { ...(body.policy as HourlyPolicy) }; fixture.policy.version += '-next'; fixture.view.policy = fixture.policy }
     return response(fixture.policy)
   }
   if (url.pathname === '/api/v1/admin/hourly-offers') return response(fixture.offers)
@@ -60,10 +60,6 @@ window.fetch = async (input, init) => {
     const offer = { groupId, enabled: Boolean(body.enabled), hourlyPrice: hourlyMoney(String(body.hourlyPriceTXBMinor)), requiredHours: Number(body.requiredHours), revision: String(BigInt(String(body.revision)) + 1n), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
     fixture.offers = [...fixture.offers.filter(value => value.groupId !== groupId), offer]
     return response(offer)
-  }
-  if (url.pathname === '/api/v1/hourly/extra-traffic') {
-    fixture.view.extraPreference = { extraEnabled: Boolean(body.enabled), acceptedExtraPriceTXBMinor: body.acceptedPriceTXBMinor as string | undefined, updatedAt: new Date().toISOString() } satisfies HourlyExtraPreference
-    return response(fixture.view.extraPreference)
   }
   if (url.pathname === '/api/v1/hourly/activate' || /\/enrollments\/[^/]+\/disable$/.test(url.pathname)) {
     const id = url.pathname.split('/').at(-2)
@@ -103,6 +99,6 @@ window.fetch = async (input, init) => {
   })
   return response({ items: [] })
 }
-const app = createApp(HourlyAudit, { admin, catalog: params.has('catalog'), settings: params.has('settings') })
+const app = createApp(HourlyAudit, { admin, catalog: params.has('catalog') })
 app.config.globalProperties.$t = t
 app.use(createPinia()).use(createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: HourlyAudit }] })).use(ui).mount('#app')

@@ -9,8 +9,9 @@ import MemberLiveValues from './MemberLiveValues.vue'
 const initial = (): { metrics: XNodeUserMetrics; deadline: number } => ({
   metrics: {
     activityStatus: 'online', activityExpiresAt: '2026-10-19T00:00:15Z', fetchedAt: '2026-10-19T00:00:00Z',
-    connections: 1, totalConnections: '1', uploadBytesPerSecond: 0, downloadBytesPerSecond: 0,
-    incomplete: false, limited: false, reasons: [],
+    connections: 1, totalConnections: '1', activeIps: 1,
+    uploadBytesPerSecond: 0, downloadBytesPerSecond: 0, incomplete: false, limited: false, reasons: [],
+    exceededReasons: [], blockPendingSeconds: null,
   },
   deadline: performance.now() + 60_000,
 })
@@ -68,12 +69,23 @@ describe('MemberLiveMetrics', () => {
   })
 
   it('preserves fresh zero and incomplete states and retires activity on unmount', async () => {
-    observation.value = { ...initial(), metrics: { ...initial().metrics, activityStatus: 'offline', connections: 0, incomplete: true } }
+    observation.value = {
+      ...initial(),
+      metrics: {
+        ...initial().metrics,
+        activityStatus: 'offline',
+        connections: 0,
+        incomplete: true,
+        exceededReasons: ['global_connection_limit'],
+        blockPendingSeconds: 7,
+      },
+    }
     const onActivity = vi.fn()
     const wrapper = shallowMount(MemberLiveMetrics, { props: { onActivity } })
     expect(onActivity).toHaveBeenLastCalledWith('offline')
     expect(wrapper.getComponent(MemberLiveValues).props('metrics')?.connections).toBe(0)
     expect(wrapper.text()).toContain('memberNodes.incomplete')
+    expect(wrapper.text()).toContain('memberNodes.blockPending')
     expect(wrapper.get('[role="status"]').text()).toBe('dashboard.offline')
     wrapper.unmount()
     expect(onActivity).toHaveBeenLastCalledWith('unavailable')

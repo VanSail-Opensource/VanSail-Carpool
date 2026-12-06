@@ -37,27 +37,22 @@ Canonical catalog, purchase and monetary contracts: `commerce.go`.
 
 ## Hourly accounting
 
-`hourly_credit.go` defines internal owner/generation/day byte-credit obligations,
-directional progress and immutable proof partitions. These contracts use exact
-integers; public transports must select approved fields and encode large counts
-as decimal strings. Financial obligations outlive operational account closure.
-
-`hourly_policy.go` defines explicit administrator units, disabled-by-default
-policies and independent squad offers. `hourly_commerce.go` defines activation
-scopes, immutable hour/GB receipts and opt-in price consent. Principal IDs and
+`hourly_policy.go` defines explicit administrator time-billing defaults (`ActivationHours`,
+`SalesEnabled`) and independent squad offers. `hourly_commerce.go` defines activation
+scopes and immutable time-billing settlement receipts. Principal IDs and
 lifecycle generations stay private; large public counts use decimal strings.
 `Purchase.PurchasedTermSeconds` records future original purchased validity;
 older terms are neither inferred nor rewritten.
 
-`hourly_validation.go` shares strict policy units and overflow-safe activation
-eligibility across administration and wallet entry points. Eligibility does not
-reserve or debit the threshold amount.
+`hourly_validation.go` validates activation-hours bounds, integer price strings,
+and overflow-safe activation eligibility across administration and wallet entry
+points. Eligibility does not reserve or debit the threshold amount.
 
-`hourly_view.go` defines owner-scoped catalog, readiness and committed daily
-traffic projections without exposing credentials or live rate allocations.
+`hourly_view.go` defines owner-scoped catalog and readiness projections without
+exposing credentials.
 
-`hourly_validation_test.go` covers disabled defaults, explicit invalid units,
-duration and eligibility multiplication bounds, and exact decimal-string JSON.
+`hourly_validation_test.go` covers disabled defaults, explicit invalid inputs,
+and duration and eligibility multiplication bounds.
 
 `account_cleanup.go` defines private bot-health, durable probe and classified
 response contracts. They carry numeric bot identity, account generation and

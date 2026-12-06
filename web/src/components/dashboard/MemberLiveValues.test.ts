@@ -11,17 +11,20 @@ vi.mock('@/i18n', () => ({
 
 const metrics: XNodeUserMetrics = {
   activityStatus: 'online', activityExpiresAt: null, fetchedAt: '2026-11-22T00:00:00Z',
-  connections: 3, totalConnections: '9007199254740993', uploadBytesPerSecond: 1024,
-  downloadBytesPerSecond: 2097152, incomplete: false, limited: false, reasons: [],
+  connections: 3, totalConnections: '9007199254740993', activeIps: 2, uploadBytesPerSecond: 1024,
+  downloadBytesPerSecond: 2097152, incomplete: true, limited: false, reasons: [],
+  exceededReasons: [], blockPendingSeconds: null,
 }
 
 describe('member live values', () => {
-  it('separates transfer rates from exact active and open counts', () => {
+  it('separates transfer rates from exact active, open, and IP counts', () => {
     const wrapper = mount(MemberLiveValues, { props: { metrics }, global: { stubs: { UIcon: true } } })
     expect(wrapper.get('[data-metric="download"] dd').text()).toBe('2MiB/s')
     expect(wrapper.get('[data-metric="upload"] dd').text()).toBe('1KiB/s')
+    expect(wrapper.get('[data-metric="totalRate"] dd').text()).toBe('2MiB/s')
     expect(wrapper.get('[data-metric="activeConnections"] dd').text()).toBe('3')
     expect(wrapper.get('[data-metric="openConnections"] dd').text()).toBe('9007199254740993')
+    expect(wrapper.get('[data-metric="activeIps"] dd').text()).toBe('2')
     expect(wrapper.text()).toContain('memberNodes.activeConnectionsHint')
     expect(wrapper.find('[aria-live]').exists()).toBe(false)
     wrapper.unmount()

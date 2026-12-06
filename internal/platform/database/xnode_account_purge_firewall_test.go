@@ -60,7 +60,7 @@ func TestAccountPurgeFirewallReleaseIsScopedDurableAndWaitsForDelivery(t *testin
 		t.Fatal("shared prefix removed or private revoke missing", page, err)
 	}
 	check := func() error {
-		_, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) { return true, accountPurgeExemptionsReadyTx(ctx, tx, target.UserID) })
+		_, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) { return true, accountPurgeExemptionsReadyTx(ctx, tx, target.UserID) })
 		return err
 	}
 	if err = check(); !errors.Is(err, xnode.ErrAccessAccountingPending) {

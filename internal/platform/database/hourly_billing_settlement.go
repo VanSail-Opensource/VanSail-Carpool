@@ -16,14 +16,14 @@ import (
 // deterministic.
 func (s *Store) SettleHourlyOwnerAvailable(ctx context.Context, owner string, generation int64,
 	snapshot model.HourlyPolicySnapshot, delivery []HourlyDeliveryReady, _ time.Time) (HourlyOwnerSettlementResult, error) {
-	if !validHourlyCreditName(owner) || generation < 0 {
+	if !validHourlyName(owner) || generation < 0 {
 		return HourlyOwnerSettlementResult{}, ErrConflict
 	}
 	guards, err := hourlyDeliveryGuards(delivery)
 	if err != nil {
 		return HourlyOwnerSettlementResult{}, err
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (HourlyOwnerSettlementResult, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (HourlyOwnerSettlementResult, error) {
 		if err := lockHourlyOwnerTx(ctx, tx, owner, generation); err != nil {
 			return HourlyOwnerSettlementResult{}, err
 		}

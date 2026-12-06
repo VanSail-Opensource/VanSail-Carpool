@@ -5,18 +5,15 @@ import { allBrowserScopes, memberBrowserScopes, adminBrowserScopes, browserRecov
 import { selectBrowserRecovery } from './browser-recovery-selection.mjs'
 
 test('focused PRs select related suites without unrelated administrator recovery', () => {
-  assert.deepEqual(selectBrowserRecovery(['web/src/components/hourly/HourlyAllowance.vue']).scopes, ['hourly', 'settings'])
+  assert.deepEqual(selectBrowserRecovery(['web/src/components/hourly/HourlySquadCard.vue']).scopes, ['hourly', 'settings'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/admin/database/DatabaseRecordEditor.vue']).scopes, ['admin-database'])
   assert.deepEqual(selectBrowserRecovery(['web/scripts/browser-xnode-creation.mjs']).scopes, ['xnode-creation'])
-  assert.deepEqual(selectBrowserRecovery(['web/scripts/browser-hourly-preferences.mjs']).scopes, ['hourly'])
   assert.deepEqual(selectBrowserRecovery(['web/scripts/browser-member-design-checks.mjs']).scopes, ['member-design'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/activity/BetGamesPanel.vue']).scopes, ['activity', 'member-design'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/subscription/HostLinkRow.vue']).scopes, ['member', 'member-design'])
-  assert.deepEqual(selectBrowserRecovery(['web/src/components/hourly/HourlyAllowanceGraph.vue']).scopes, ['hourly', 'settings', 'member-design'])
-  assert.deepEqual(selectBrowserRecovery(['web/src/components/hourly/hourlyAllowance.ts']).scopes, ['hourly', 'settings', 'member-design'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/catalog/BillingDemo.vue']).scopes, ['demonstrations', 'knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/catalog/TrafficUsageGraph.vue']).scopes, ['demonstrations', 'knowledgebase'])
-  assert.deepEqual(selectBrowserRecovery(['web/src/components/catalog/HourlyDemoAllowanceGraph.vue']).scopes, ['demonstrations', 'knowledgebase'])
+  assert.deepEqual(selectBrowserRecovery(['web/src/components/catalog/HourlyBillingScene.vue']).scopes, ['demonstrations', 'knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/diy/RoutingFlowGraph.vue']).scopes, ['demonstrations', 'knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/common/DemoPlayer.vue']).scopes, ['demonstrations', 'knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/common/DemoFlow.vue']).scopes, ['demonstrations', 'knowledgebase'])
@@ -37,7 +34,7 @@ test('member theme and browser theme have independent recovery scope', () => {
 })
 
 test('documentation, unit-only and backend-only PRs need no browser job', () => {
-  const paths = ['AGENTS.md', 'docs/agent-tooling.md', 'web/src/components/hourly/HourlyPage.test.ts', 'web/scripts/browser-recovery-scope.regressions.mjs', 'internal/hourly/service.go']
+  const paths = ['AGENTS.md', 'docs/agent-tooling.md', 'web/src/components/hourly/HourlyPage.test.ts', 'web/scripts/browser-recovery-scope.regressions.mjs', 'internal/hourlybilling/service.go']
   assert.deepEqual(selectBrowserRecovery(paths).scopes, [])
 })
 

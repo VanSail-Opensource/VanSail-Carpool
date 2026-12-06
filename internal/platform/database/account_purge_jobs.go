@@ -9,7 +9,7 @@ import (
 // FenceAccountPurge serializes pre-attempt supersession with operation workers.
 // The generation's accepted grace evidence always precedes any local mutation.
 func (s *Store) FenceAccountPurge(ctx context.Context, user string, generation int64, at time.Time) error {
-	_, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (struct{}, error) {
+	_, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (struct{}, error) {
 		valid, err := s.accountCleanupAdmissionTx(ctx, tx, user, generation, at)
 		if err != nil {
 			return struct{}{}, err

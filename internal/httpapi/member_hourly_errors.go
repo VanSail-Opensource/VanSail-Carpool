@@ -47,8 +47,6 @@ func (s *Server) hourlyMemberFailure(w http.ResponseWriter, r *http.Request, err
 		status, code, message = http.StatusConflict, "HOURLY_LEGACY_ACTIVE", "A fixed-term purchase blocks hourly activation."
 	case errors.Is(err, database.ErrStockUnavailable):
 		status, code, message = http.StatusConflict, "SQUAD_STOCK_UNAVAILABLE", "This squad has no available places."
-	case errors.Is(err, database.ErrHourlyCapacity):
-		status, code, message = http.StatusConflict, "HOURLY_CAPACITY", "Hourly account capacity is currently occupied."
 	case errors.Is(err, database.ErrActivationCodeRequired):
 		status, code, message = http.StatusUnprocessableEntity, "SQUAD_ACTIVATION_REQUIRED", "An activation code is required for this squad."
 	case errors.Is(err, database.ErrActivationCodeInvalid), errors.Is(err, database.ErrActivationCodeExtra):

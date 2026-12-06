@@ -3,28 +3,22 @@ package httpapi
 import "github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 
 // Presence is part of a complete policy replacement. Missing/null fields must
-// not silently clear prices or disable offers. The retired cooldown is optional.
+// not silently clear activation bounds or pause offers.
 type adminHourlyPolicyInput struct {
 	Version *string `json:"version"`
 	Policy  *struct {
-		SalesEnabled              *bool   `json:"salesEnabled"`
-		DailyAllowanceBytes       *int64  `json:"dailyAllowanceBytes,string"`
-		ReducedRateBytesPerSecond *uint64 `json:"reducedRateBytesPerSecond,string"`
-		ExtraGBPriceTXBMinor      *int64  `json:"extraGBPriceTXBMinor,string"`
-		ActivationHours           *int64  `json:"activationHours"`
-		CooldownSeconds           *int64  `json:"cooldownSeconds"`
+		SalesEnabled    *bool  `json:"salesEnabled"`
+		ActivationHours *int64 `json:"activationHours"`
 	} `json:"policy"`
 }
 
 func (input adminHourlyPolicyInput) snapshot() (model.HourlyPolicySnapshot, bool) {
 	p := input.Policy
-	if input.Version == nil || p == nil || p.SalesEnabled == nil || p.DailyAllowanceBytes == nil ||
-		p.ReducedRateBytesPerSecond == nil || p.ExtraGBPriceTXBMinor == nil || p.ActivationHours == nil {
+	if input.Version == nil || p == nil || p.SalesEnabled == nil || p.ActivationHours == nil {
 		return model.HourlyPolicySnapshot{}, false
 	}
 	return model.HourlyPolicySnapshot{Version: *input.Version, Policy: model.HourlyPolicy{
-		SalesEnabled: *p.SalesEnabled, DailyAllowanceBytes: *p.DailyAllowanceBytes,
-		ReducedRateBytesPerSecond: *p.ReducedRateBytesPerSecond, ExtraGBPriceTXBMinor: *p.ExtraGBPriceTXBMinor,
+		SalesEnabled:    *p.SalesEnabled,
 		ActivationHours: *p.ActivationHours,
 	}}, true
 }

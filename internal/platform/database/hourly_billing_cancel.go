@@ -13,10 +13,10 @@ import (
 // definitive failure. Original owner/wallet locks wait out an uncertain commit;
 // a paid or otherwise transitioned enrollment is never cancelled by this path.
 func (s *Store) CancelHourlyPreparation(ctx context.Context, owner string, generation int64, enrollment string, _ time.Time) (model.HourlyEnrollment, error) {
-	if !validHourlyCreditName(owner) || generation < 0 || enrollment == "" {
+	if !validHourlyName(owner) || generation < 0 || enrollment == "" {
 		return model.HourlyEnrollment{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (model.HourlyEnrollment, error) {
 		if err := lockHourlyOwnerTx(ctx, tx, owner, generation); err != nil {
 			return model.HourlyEnrollment{}, err
 		}

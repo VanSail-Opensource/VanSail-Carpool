@@ -3,6 +3,16 @@ import { xnodeApi, type XNodeGlobal } from '@/api/xnode'
 import { localizedError } from '@/i18n'
 import { createLatestRequest } from '@/utils/latestRequest'
 
+const normalizeDraft = (value: XNodeGlobal): XNodeGlobal => ({
+  ...value,
+  establishedConnectionLimit: value.establishedConnectionLimit ?? 0,
+  activeIpLimit: value.activeIpLimit ?? 0,
+  blockNewAfterSeconds: value.blockNewAfterSeconds ?? 0,
+  automaticWhitelist: value.automaticWhitelist ?? { enabled: true, durationHours: 24 },
+  sourceGeoIp: value.sourceGeoIp ?? { enabled: false, selectors: ['geoip:cn'] },
+  blockedDomains: value.blockedDomains ?? [],
+})
+
 export function useXNodeGlobalSettings(part?: 'automaticWhitelist') {
   const draft = ref<XNodeGlobal | null>(null)
   const loading = shallowRef(true)
@@ -22,7 +32,7 @@ export function useXNodeGlobalSettings(part?: 'automaticWhitelist') {
     try {
       const value = await xnodeApi.global(controller.signal)
       if (!latest.isCurrent(ticket)) return
-      draft.value = { ...value, automaticWhitelist: value.automaticWhitelist ?? { enabled: true, durationHours: 24 }, sourceGeoIp: value.sourceGeoIp ?? { enabled: false, selectors: ['geoip:cn'] }, blockedDomains: value.blockedDomains ?? [] }
+      draft.value = normalizeDraft(value)
       loaded.value = true
     } catch (caught) { if (latest.isCurrent(ticket)) error.value = localizedError(caught, 'xnode.loadFailed') }
     finally { if (latest.isCurrent(ticket)) loading.value = false }
@@ -37,7 +47,7 @@ export function useXNodeGlobalSettings(part?: 'automaticWhitelist') {
       // changes; the dedicated form uses a server-side locked field merge.
       if (!part) delete body.automaticWhitelist
       const value = await xnodeApi.saveGlobal(body, part)
-      if (latest.isCurrent(ticket)) draft.value = value
+      if (latest.isCurrent(ticket)) draft.value = normalizeDraft(value)
     }
     catch (caught) { if (latest.isCurrent(ticket)) error.value = localizedError(caught, 'xnode.saveFailed') }
     finally { if (latest.isCurrent(ticket)) busy.value = false }

@@ -13,10 +13,10 @@ import (
 // An advisory lock serializes absent-row setup; FOR UPDATE also serializes
 // existing-row changes with the commerce transaction's FOR SHARE version fence.
 func (s *Store) CompareAndSwapHourlyPolicy(ctx context.Context, actor, expectedVersion, ciphertext string) (HourlyPolicyRecord, error) {
-	if actor == "" || ciphertext == "" || len(ciphertext) > maxHourlyPolicyCipherBytes || expectedVersion != "" && !validHourlyCreditHex(expectedVersion, 64) {
+	if actor == "" || ciphertext == "" || len(ciphertext) > maxHourlyPolicyCipherBytes || expectedVersion != "" && !validHourlyHex(expectedVersion, 64) {
 		return HourlyPolicyRecord{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (HourlyPolicyRecord, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (HourlyPolicyRecord, error) {
 		if err := catalogAdminActorTx(ctx, tx, actor); err != nil {
 			return HourlyPolicyRecord{}, err
 		}

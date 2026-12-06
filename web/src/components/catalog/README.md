@@ -19,8 +19,8 @@ and coupon components below remain in those supported flows.
   while keeping the mode controls available.
 - `BillingDemo.vue` opens from the current mode's icon-led demonstration button.
   It composes `TrafficBillingScene.vue` or `HourlyBillingScene.vue` as a persistent
-  mock interface with animated, semantic two-dimensional usage graphs, driven by the
-  player's continuous animation-frame clock. Nine traffic and ten hourly chapters each last 3.2 seconds. The pure
+  mock interface driven by the player's continuous animation-frame clock.
+  Nine traffic and six hourly chapters each last 3.2 seconds. The pure
   synthetic presentation functions in `billingDemo.ts` interpolate usage while
   keeping wallet debits discrete at their purchase boundaries. The shared
   `useIllustrationPlayback` owns seek, pause/resume, replay, chapter selection,
@@ -74,14 +74,13 @@ icon rows, and the activity/action area stays at the bottom of each card. This
 keeps row order consistent with keyboard and reading order. The 140ms mode
 entrance is interruptible and disabled by reduced-motion preferences.
 
-`TrafficUsageGraph.vue` draws upload/download totals and consumed/prepaid segments for two binary-GB blocks. `HourlyDemoAllowanceGraph.vue` connects squad icons to one shared pool and a speed meter. Both take synthetic values and the shared clock; neither schedules timers, reads accounts or sends requests.
+`TrafficUsageGraph.vue` draws upload/download totals and consumed/prepaid segments for two binary-GB blocks. It takes synthetic values and the shared clock; it never schedules timers, reads accounts or sends requests.
 
 The traffic demonstration follows native block accounting: 100 MiB of usage in
 the rolling 72-hour window triggers the first binary 1 GiB block, additional
 usage buys whole blocks, a reconnect retains unexpired credit, and unused
 credit expires 72 hours after the latest purchase without an idle debit. Funding, per-node credit and Usage Breakdown are separate short chapters.
-The hourly demonstration covers minimum-duration prepayment, renewal after paid coverage ends, shared daily allowance, reduced speed, consented decimal-GB extras,
-voluntary disable without a prepaid-time refund, and the UTC-day reset. Eligible members can re-enable immediately with fresh consent and a new upfront charge. Eligibility, explicit consent and confirmed funding are separate steps; opting out preserves purchased credit. These visuals explain the
+The hourly demonstration covers minimum-duration prepayment, unlimited speed/traffic during paid hours, hourly renewal (including when idle), voluntary disable without a prepaid-time refund, and clean expiry suspension on insufficient balance. Eligible members can re-enable immediately with fresh consent and a new upfront charge. These visuals explain the
 server rules; they never calculate a member quote or authorize access.
 
 Hidden PAYG squads are omitted from Explore/subscription output while server

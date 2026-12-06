@@ -18,7 +18,7 @@ func (s *Store) EnqueueAccountCleanupChecks(ctx context.Context, at time.Time, l
 	if limit < 1 || limit > 64 || at.IsZero() {
 		return ErrConflict
 	}
-	_, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
+	_, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) {
 		h, e := lockCleanupHealth(ctx, tx, true)
 		if e != nil || !cleanupVerified(h, at) || s.cleanupAdmins.Load() == nil {
 			return false, e
@@ -113,7 +113,7 @@ func cleanupDailySlot(id string, at time.Time) time.Time {
 
 // AccountCleanupProbe refuses canceled, expired, foreign-bot or protected work.
 func (s *Store) AccountCleanupProbe(ctx context.Context, user string, generation int64, nonce string) (*model.AccountCleanupProbe, error) {
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (*model.AccountCleanupProbe, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (*model.AccountCleanupProbe, error) {
 		h, e := lockCleanupHealth(ctx, tx, false)
 		if e != nil || !cleanupVerified(h, time.Now().UTC()) {
 			return nil, e

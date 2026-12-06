@@ -14,7 +14,7 @@ func hourlyDeliveryGuards(delivery []HourlyDeliveryReady) (map[string]HourlyDeli
 	}
 	result := make(map[string]HourlyDeliveryReady, len(delivery))
 	for _, proof := range delivery {
-		if !validHourlyCreditName(proof.EnrollmentID) {
+		if !validHourlyName(proof.EnrollmentID) {
 			return nil, ErrConflict
 		}
 		if _, exists := result[proof.EnrollmentID]; exists {

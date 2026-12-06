@@ -34,7 +34,23 @@ xnodeMemberApi.previewRouting = async () => ({ paths: [], trace: null })
 xnodeMemberApi.metrics = async () => {
   if (params.has('metrics-error')) throw new ApiError(503, { code: 'XNODE_UNAVAILABLE', message: '' })
   if (params.has('slow')) await new Promise(resolve => setTimeout(resolve, 1200))
-  return { activityStatus: params.has('unknown') ? 'unavailable' : params.has('offline') ? 'offline' : 'online', activityExpiresAt: params.has('unknown') ? null : new Date(Date.now() + (params.has('expire') ? 1000 : 15000)).toISOString(), connections: params.has('offline') ? 0 : 3, uploadBytesPerSecond: params.has('offline') ? 0 : 1000, downloadBytesPerSecond: 0, limited: params.has('policy-expired'), incomplete: params.has('unknown'), reasons: params.has('policy-expired') ? [{ nodeId: 'hdnl', reason: 'expired', scope: 'new_connection' }] : [], fetchedAt: new Date().toISOString() }
+  const noNodes = params.has('zero-balance') && !params.has('hourly') && !params.has('combo')
+  const offline = params.has('offline') || noNodes
+  return {
+    activityStatus: noNodes || params.has('unknown') ? 'unavailable' : params.has('offline') ? 'offline' : 'online',
+    activityExpiresAt: noNodes || params.has('unknown') ? null : new Date(Date.now() + (params.has('expire') ? 1000 : 15000)).toISOString(),
+    connections: offline ? 0 : params.has('exceeding') ? 12 : 3,
+    totalConnections: noNodes ? null : offline ? '0' : '12',
+    activeIps: offline ? 0 : 2,
+    uploadBytesPerSecond: offline ? 0 : 131072,
+    downloadBytesPerSecond: offline ? 0 : 2621440,
+    limited: params.has('policy-expired'),
+    incomplete: params.has('unknown'),
+    reasons: params.has('policy-expired') ? [{ nodeId: 'hdnl', reason: 'expired', scope: 'new_connection' }] : [],
+    exceededReasons: params.has('exceeding') ? ['global_connection_limit'] : [],
+    blockPendingSeconds: params.has('exceeding') ? 9 : null,
+    fetchedAt: new Date().toISOString(),
+  }
 }
 let usageReads = 0
 usageBreakdownApi.get = async () => {
@@ -78,7 +94,7 @@ const fixturePurchase = { id:'fixture-purchase',comboId:'fixture-combo',comboNam
 api.getDashboard = async () => {
   if (params.has('home-slow')) await new Promise(resolve => setTimeout(resolve, 10_000))
   if (params.has('home-error')) throw new ApiError(502, { code: 'DASHBOARD_UNAVAILABLE', message: '' })
-  return ({ user: {}, balance: { currency: 'TXB', minor: params.has('zero-balance') ? '0' : '12345', display: params.has('zero-balance') ? '0.00 TXB' : '123.45 TXB' }, activePurchase: params.has('combo') ? fixturePurchase : null, queuedPurchase: null, statisticsStale: false, fetchedAt: at(0), subscriptionUrl: 'https://subscription.example/import', statistics: { usedTrafficBytes: '12345678900', lifetimeTrafficBytes: '22345678900', trafficLimitBytes: '100000000000', onlineAt: at(0), lastTrafficResetAt: params.has('noreset') ? null : at(-day), categories: [], sparklineData: [], topNodes: [] } }) as never
+  return ({ subscriptionReady: params.has('hourly') || params.has('combo') || !params.has('zero-balance'), user: {}, balance: { currency: 'TXB', minor: params.has('zero-balance') ? '0' : '12345', display: params.has('zero-balance') ? '0.00 TXB' : '123.45 TXB' }, activePurchase: params.has('combo') ? fixturePurchase : null, queuedPurchase: null, statisticsStale: false, fetchedAt: at(0), subscriptionUrl: 'https://subscription.example/import', statistics: { usedTrafficBytes: '12345678900', lifetimeTrafficBytes: '22345678900', trafficLimitBytes: '100000000000', onlineAt: at(0), lastTrafficResetAt: params.has('noreset') ? null : at(-day), categories: [], sparklineData: [], topNodes: [] } }) as never
 }
 api.getCatalog = async () => ({ combos: [], addons: [], nodes: [] })
 api.getBalance = async () => {

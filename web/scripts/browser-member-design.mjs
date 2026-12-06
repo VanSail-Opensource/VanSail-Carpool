@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { inspectBetLabel, inspectHostName, inspectAllowanceLegend, settleCardEntry } from './browser-member-design-checks.mjs'
+import { inspectBetLabel, inspectHostName, settleCardEntry } from './browser-member-design-checks.mjs'
 
 // Each case mounts real member components with isolated, constructed data.
 const pages = [
@@ -170,7 +170,6 @@ export async function memberDesignScenarios(scenario, size) {
       await settled(page, selector)
       assert.match(await page.locator('html').getAttribute('lang'), /^en/)
       if (name === 'explore-hourly') { await page.getByRole('button', { name: 'Charge by hour', exact: true }).click(); await settled(page, '.hourly-page__squads') }
-      if (name === 'explore-hourly') await inspectAllowanceLegend(page)
       if (name.startsWith('explore-')) await inspectCatalogHeader(page)
     })
   }
@@ -183,7 +182,6 @@ export async function memberDesignScenarios(scenario, size) {
       if (name === 'explore-hourly') {
         await page.locator('.catalog-experience__modes button').nth(1).click()
         await settled(page, '.hourly-page__squads')
-        await inspectAllowanceLegend(page)
       }
       if (name.startsWith('explore-')) await inspectCatalogHeader(page)
       if (name === 'diy') {

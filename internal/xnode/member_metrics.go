@@ -2,6 +2,7 @@ package xnode
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"time"
 )
@@ -9,7 +10,10 @@ import (
 func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, error) {
 	identity, err := m.service.repo.XNodeIdentityByUser(ctx, userID)
 	if err != nil {
-		return UserMetrics{}, err
+		if !errors.Is(err, ErrNotFound) {
+			return UserMetrics{}, err
+		}
+		identity = Identity{UserID: userID}
 	}
 	nodes, reasons, err := m.service.metricNodeScope(ctx, identity)
 	if err != nil {
@@ -19,11 +23,19 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 	if err != nil {
 		return UserMetrics{}, err
 	}
-	result := UserMetrics{ActivityStatus: "unavailable", Reasons: reasons, Limited: len(reasons) > 0, FetchedAt: m.service.now()}
+	if reasons == nil {
+		reasons = []UserLimit{}
+	}
+	result := UserMetrics{
+		ActivityStatus: "unavailable",
+		Reasons:        reasons,
+		Limited:        len(reasons) > 0,
+		FetchedAt:      m.service.now(),
+	}
 	var offlineExpiry, onlineExpiry time.Time
 	var totalConnections big.Int
-	totalsAvailable := len(nodes) > 0
-	id := int(identity.ProxyUserID)
+	onlineOpenNodes, onlineLegacyNodes := 0, 0
+	activeIPs := map[string]struct{}{}
 	principals, err := m.service.MemberPrincipals(ctx, userID, "")
 	if err != nil {
 		return result, err
@@ -34,16 +46,22 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		snapshot := m.live[nodeID]
 		if !nodes[nodeID] || m.peers[nodeID] == nil || !activityAvailable(snapshot, result.FetchedAt, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds) {
 			result.Incomplete = true
-			totalsAvailable = false
 			continue
 		}
 		hasTotals := m.peers[nodeID].openConnections
-		if !hasTotals {
-			totalsAvailable = false
+		if hasTotals {
+			onlineOpenNodes++
+		} else {
+			onlineLegacyNodes++
 		}
 		for _, principal := range principals {
 			id := int(principal)
 			result.Connections = addConnectionCount(result.Connections, int64(snapshot.report.Users.Connections[id]))
+			for _, rawIP := range snapshot.report.Users.ActiveIPs[id] {
+				if canonical, ok := normalizeActiveIP(rawIP); ok {
+					activeIPs[canonical] = struct{}{}
+				}
+			}
 			rate := snapshot.report.Users.Rates[id]
 			online := snapshot.report.Users.Connections[id] > 0 || rate.UploadBytesPerSecond > 0 || rate.DownloadBytesPerSecond > 0
 			if hasTotals {
@@ -64,15 +82,19 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 			result.DownloadBytesPerSecond = addMetricRate(result.DownloadBytesPerSecond, rate.DownloadBytesPerSecond)
 			status := snapshot.report.Users.Status[id]
 			if status.Limited {
-				reason := status.Reason
-				if reason == "block_new" && m.globalBlocks[id] {
-					reason = "global_connection_limit"
+				if status.Reason == "block_new" && m.isMemberBlockedLocked(userID, principals) {
+					for _, reason := range m.memberBlockReasonsLocked(userID) {
+						result.Reasons = append(result.Reasons, UserLimit{NodeID: nodeID, Reason: reason, Scope: status.Scope})
+					}
+				} else {
+					result.Reasons = append(result.Reasons, UserLimit{NodeID: nodeID, Reason: status.Reason, Scope: status.Scope})
 				}
-				result.Reasons = append(result.Reasons, UserLimit{NodeID: nodeID, Reason: reason, Scope: status.Scope})
 				result.Limited = true
 			}
 		}
 	}
+	totalsAvailable := onlineOpenNodes > 0 && onlineLegacyNodes == 0
+	result.ActiveIPs = len(activeIPs)
 	if !onlineExpiry.IsZero() {
 		result.ActivityStatus, result.ActivityExpiresAt = "online", &onlineExpiry
 	} else if totalsAvailable && !result.Incomplete && !offlineExpiry.IsZero() {
@@ -82,11 +104,33 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		count := totalConnections.String()
 		result.TotalConnections = &count
 	}
-	if m.globalBlocks[id] {
+	userBlocked := m.isMemberBlockedLocked(userID, principals)
+	exceeded := exceededMemberLimitReasons(global, result.Connections, &totalConnections, totalsAvailable, result.ActiveIPs)
+	var blockPending *int
+	if userBlocked {
 		result.Limited = true
 		if len(result.Reasons) == 0 {
-			result.Reasons = append(result.Reasons, UserLimit{Reason: "global_connection_limit", Scope: "new_connection"})
+			for _, reason := range m.memberBlockReasonsLocked(userID) {
+				result.Reasons = append(result.Reasons, UserLimit{Reason: reason, Scope: "new_connection"})
+			}
+		}
+	} else if len(exceeded) > 0 && global.BlockNewAfterSeconds > 0 {
+		delay := time.Duration(global.BlockNewAfterSeconds) * time.Second
+		remaining := delay
+		if since, ok := m.exceededSince[userID]; ok && !result.FetchedAt.Before(since) {
+			remaining = delay - result.FetchedAt.Sub(since)
+		}
+		if remaining > 0 {
+			sec := int((remaining + time.Second - 1) / time.Second)
+			if sec > global.BlockNewAfterSeconds {
+				sec = global.BlockNewAfterSeconds
+			}
+			if sec > 0 {
+				blockPending = &sec
+			}
 		}
 	}
+	result.ExceededReasons = exceeded
+	result.BlockPendingSeconds = blockPending
 	return result, nil
 }

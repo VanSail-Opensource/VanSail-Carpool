@@ -37,11 +37,16 @@ func hourlyUsageScopeTx(ctx context.Context, tx *sql.Tx, buffer *nativeReportBuf
 
 // Original scopes are immutable; the existing period locks precede this batched
 // read. Each input node/enrollment pair has one bounded lookup, not one SQL call.
-func loadHourlyUsageScopes(ctx context.Context, tx *sql.Tx, reports []xnode.TrafficCommit) (map[hourlyUsageKey]hourlyUsageScope, error) {
+func loadHourlyUsageScopes(ctx context.Context, tx *sql.Tx, reports []xnode.TrafficCommit, periods map[string]nativePeriodValue) (map[hourlyUsageKey]hourlyUsageScope, error) {
 	keys := map[hourlyUsageKey]bool{}
 	for _, report := range reports {
 		for _, sample := range report.Report.HourlySamples {
 			keys[hourlyUsageKey{sample.EnrollmentID, report.NodeID}] = true
+		}
+		for _, sample := range report.Report.Samples {
+			if period, ok := periods[sample.AccountingPeriod]; ok && period.hourlyEnrollment != "" {
+				keys[hourlyUsageKey{period.hourlyEnrollment, report.NodeID}] = true
+			}
 		}
 	}
 	ordered := make([]hourlyUsageKey, 0, len(keys))

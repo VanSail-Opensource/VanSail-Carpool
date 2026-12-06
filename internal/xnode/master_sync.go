@@ -26,53 +26,14 @@ func (m *Master) reconcile(ctx context.Context) error {
 	}
 	now := m.service.now()
 	paid := map[int]string{}
-	if global.ConnectionLimit > 0 {
-		observed := map[int]bool{}
-		m.mu.RLock()
-		for id := range m.peers {
-			snapshot := m.live[id]
-			if native[id] && activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds) {
-				for user, count := range snapshot.report.Users.Connections {
-					if count > 0 {
-						observed[user] = true
-					}
-				}
-			}
-		}
-		m.mu.RUnlock()
-		ids := make([]int, 0, len(observed))
-		for id := range observed {
-			ids = append(ids, id)
-		}
+	if hasAnyBlockLimit(global) {
+		ids := m.collectObservedPrincipals(native, now, global)
 		paid, err = m.service.observedPrincipalOwners(ctx, ids)
 		if err != nil {
 			return err
 		}
 	}
-	m.mu.Lock()
-	totals := map[string]int64{}
-	peers := []*agentPeer{}
-	for id, peer := range m.peers {
-		peers = append(peers, peer)
-		snapshot := m.live[id]
-		if native[id] && activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds) {
-			for user, count := range snapshot.report.Users.Connections {
-				if owner := paid[user]; owner != "" {
-					totals[owner] = addConnectionCount(totals[owner], int64(count))
-				}
-			}
-		}
-	}
-	blocks := map[int]bool{}
-	if global.ConnectionLimit > 0 {
-		for id, owner := range paid {
-			if totals[owner] >= int64(global.ConnectionLimit) {
-				blocks[id] = true
-			}
-		}
-	}
-	m.globalBlocks = blocks
-	m.mu.Unlock()
+	peers := m.evaluateGlobalBlocks(now, global, native, paid)
 	if err = m.syncPeers(ctx, peers, now); err != nil {
 		return err
 	}

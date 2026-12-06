@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
@@ -14,9 +15,6 @@ import (
 
 var (
 	ErrHourlySalesDisabled   = errors.New("hourly sales are disabled")
-	ErrHourlyExtraDisabled   = errors.New("hourly extra traffic is not authorized")
-	ErrHourlyNotExhausted    = errors.New("funded hourly traffic is not fully consumed")
-	ErrHourlyDemandStale     = errors.New("hourly funding requires fresh pending payload")
 	ErrHourlyDeliveryPending = errors.New("hourly native delivery proof is unavailable")
 )
 
@@ -59,9 +57,9 @@ type HourlyDeliveryReady struct {
 }
 
 func hourlyActivationFingerprint(input HourlyActivationInput) (string, error) {
-	if !validHourlyCreditName(input.OwnerID) || !validHourlyCreditName(input.GroupID) ||
-		!validHourlyCreditName(input.ActivationKey) || input.AccountGeneration < 0 ||
-		input.ExpectedOfferRevision <= 0 || !validHourlyCreditHex(input.ExpectedPolicyVersion, 64) {
+	if !validHourlyName(input.OwnerID) || !validHourlyName(input.GroupID) ||
+		!validHourlyName(input.ActivationKey) || input.AccountGeneration < 0 ||
+		input.ExpectedOfferRevision <= 0 || !validHourlyHex(input.ExpectedPolicyVersion, 64) {
 		return "", ErrConflict
 	}
 	encoded, err := json.Marshal([]any{input.GroupID, input.ExpectedPolicyVersion, input.ExpectedOfferRevision})
@@ -98,4 +96,41 @@ func enqueueHourlySyncTx(ctx context.Context, tx *sql.Tx, owner string, at time.
 		return err
 	}
 	return insertOutboxTx(ctx, tx, "xnode_sync_user", string(payload), at, at)
+}
+
+func validHourlyName(value string) bool {
+	if value == "" || len(value) > 128 || strings.HasPrefix(value, "_xnode_") {
+		return false
+	}
+	for _, c := range value {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("._-", c)) {
+			return false
+		}
+	}
+	return true
+}
+
+func validHourlyHex(value string, length int) bool {
+	if len(value) != length {
+		return false
+	}
+	for _, c := range value {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func lockHourlyOwnerTx(ctx context.Context, tx *sql.Tx, owner string, generation int64) error {
+	var status string
+	var current int64
+	err := tx.QueryRowContext(ctx, `SELECT account_status,account_generation FROM users WHERE id=$1 FOR NO KEY UPDATE`, owner).Scan(&status, &current)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err == nil && (status != "active" || current != generation) {
+		return ErrAccountUnavailable
+	}
+	return err
 }

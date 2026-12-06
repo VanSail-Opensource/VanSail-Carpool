@@ -50,3 +50,24 @@ func recordHourlyUsageTx(ctx context.Context, tx *sql.Tx, node string, sample wi
 	key := usageMinuteKey{owner: scope.owner, mode: "hourly", reference: sample.EnrollmentID, principal: scope.principal, period: scope.period, node: node, minute: stamp(sample.Through.UTC().Truncate(time.Minute))}
 	return stageUsageMinute(ctx, tx, buffer, key, rawUsageValue(sample.From, sample.Through, scope.generation, sample.UploadBytes, sample.DownloadBytes))
 }
+
+func recordHourlySampleUsageTx(ctx context.Context, tx *sql.Tx, node string, sample wire.TrafficSample, period nativePeriodValue, buffer *nativeReportBuffer) error {
+	if period.hourlyEnrollment == "" {
+		return nil
+	}
+	if sample.Through.After(time.Now().Add(5*time.Minute)) || sample.From.After(sample.Through) {
+		return xnode.ErrInvalid
+	}
+	scope, err := hourlyUsageScopeTx(ctx, tx, buffer, hourlyUsageKey{period.hourlyEnrollment, node})
+	if err != nil {
+		return err
+	}
+	if scope.owner != period.hourlyOwner || scope.generation < 0 || scope.generation != period.hourlyGeneration || scope.principal != int64(sample.UserID) || scope.period != sample.AccountingPeriod {
+		return xnode.ErrInvalid
+	}
+	if !scope.paid || sample.UploadBytes == 0 && sample.DownloadBytes == 0 || sample.Through.Before(time.Now().UTC().Add(-xnode.PAYGWindow-time.Minute)) {
+		return nil
+	}
+	key := usageMinuteKey{owner: scope.owner, mode: "hourly", reference: period.hourlyEnrollment, principal: scope.principal, period: scope.period, node: node, minute: stamp(sample.Through.UTC().Truncate(time.Minute))}
+	return stageUsageMinute(ctx, tx, buffer, key, rawUsageValue(sample.From, sample.Through, scope.generation, sample.UploadBytes, sample.DownloadBytes))
+}

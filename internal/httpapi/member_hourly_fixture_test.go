@@ -48,7 +48,7 @@ func newMemberHourlyFixture(t *testing.T) memberHourlyFixture {
 	}
 	s.deps.Settings = admin.NewSettingsService(s.deps.Store, vault)
 	policy := model.DefaultHourlyPolicy()
-	policy.SalesEnabled, policy.DailyAllowanceBytes, policy.ReducedRateBytesPerSecond, policy.ExtraGBPriceTXBMinor = true, 9007199254740993, 1024, 25
+	policy.SalesEnabled = true
 	snapshot, err := s.deps.Settings.SaveHourlyPolicy(ctx, actor.ID, "", policy)
 	if err != nil {
 		t.Fatal(err)

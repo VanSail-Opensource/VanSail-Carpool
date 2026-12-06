@@ -33,9 +33,29 @@ func TestUsageHistorySharesSingleAndBatchJournalDeduplication(t *testing.T) {
 			if err = s.db.QueryRow(`SELECT account_generation FROM xnode_usage_minutes WHERE billing_mode='combo'`).Scan(&generation); err != nil || generation != nil {
 				t.Fatal("unknown legacy generation was inferred", generation, err)
 			}
-			var credits int
-			if err = s.db.QueryRow(`SELECT COUNT(*) FROM hourly_credit_reservations`).Scan(&credits); err != nil || credits != 0 {
-				t.Fatal("raw presentation history mutated quota obligations", credits, err)
+		})
+	}
+}
+
+func TestUsageHistoryRecordsHourlyFromOrdinaryTrafficSamples(t *testing.T) {
+	for _, batch := range []bool{false, true} {
+		t.Run(fmt.Sprint("batch=", batch), func(t *testing.T) {
+			s, identity, period, p, at := usageHistoryFixture(t)
+			report := usageHistoryReport(identity, period, p, at, 1)
+			report.HourlySamples = nil
+			for range 2 {
+				if err := commitUsageHistoryFixture(t, s, report, batch); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rows, _, err := s.XNodeUsageHistory(context.Background(), identity.UserID, at.Add(-time.Minute), at.Add(time.Second))
+			if err != nil || len(rows) != 2 {
+				t.Fatal("ordinary hourly traffic sample missing or duplicated", rows, err)
+			}
+			for _, row := range rows {
+				if row.BillingMode == "hourly" && (row.ReferenceID != p.EnrollmentID || row.UploadBytes != "1" || row.DownloadBytes != "0") {
+					t.Fatal("ordinary hourly traffic sample lost enrollment attribution", row)
+				}
 			}
 		})
 	}

@@ -33,7 +33,7 @@ func (r *hourlyRecoveryTrafficRepository) RecordXNodeTraffic(_ context.Context, 
 	return errHourlyRecoveryPersist
 }
 
-func TestHourlyMixedJournalSurvivesLostAdmissionCapability(t *testing.T) {
+func TestHourlyMixedJournalSurvivesRemovedEnforcement(t *testing.T) {
 	repo := &hourlyRecoveryTrafficRepository{}
 	m := NewMaster(NewService(repo, nil, nil, nil, nil), nil)
 	peer := &agentPeer{nodeID: "node", agentID: masterHourlyAgent, bootID: masterHourlyBoot, trafficStreams: true, ctx: context.Background()}
@@ -43,17 +43,8 @@ func TestHourlyMixedJournalSurvivesLostAdmissionCapability(t *testing.T) {
 		Traffic: wire.Traffic{7: {19, 23}}, DroppedHourlySamples: 2,
 		HourlySamples: []wire.HourlySample{{Owner: wire.HourlyOwner{ID: "owner", Generation: 4}, CounterGeneration: 1, EnrollmentID: "paid-enrollment", UserID: 7, AccountingPeriod: "paid-period", DayUTC: at.Format(time.DateOnly), From: at, Through: at.Add(time.Second), UploadBytes: 11, DownloadBytes: 13}}}
 	message := wire.New("traffic.report", report.ID, 0, report)
-	// The current connection has no hourly session after admission/storage
-	// failure. Its authenticated old mixed journal must reach the transaction
-	// unchanged. The persistence error must remain visible to journal retry.
 	if err := m.commitTraffic(context.Background(), peer, message); !errors.Is(err, errHourlyRecoveryPersist) || repo.calls != 1 || !reflect.DeepEqual(repo.report, report) {
-		t.Fatal("historical accounting depended on live admission or changed evidence", err, repo.calls)
-	}
-	if m.HourlyCapable(peer.nodeID) {
-		t.Fatal("historical receipt support authorized live hourly access")
-	}
-	if err := m.receiveHourly(context.Background(), peer, wire.New("hourly.demand", "", 0, wire.HourlyDemandBatch{}), at); !errors.Is(err, ErrInvalid) {
-		t.Fatal("historical receipt opened the live hourly lane", err)
+		t.Fatal("historical accounting depended on live enforcement or changed evidence", err, repo.calls)
 	}
 	for _, invalid := range []wire.TrafficReport{
 		{ID: report.ID, StreamID: "44444444444444444444444444444444", HourlySamples: report.HourlySamples},
@@ -72,10 +63,9 @@ func TestHourlyMixedJournalSurvivesLostAdmissionCapability(t *testing.T) {
 
 type hourlyReceiptRepository struct{ *hourlySocketRepository }
 
-// Hide optional stream methods while retaining credit/history interfaces.
+// Hide optional stream methods while retaining history compatibility interface.
 type hourlyWithoutStreamsRepository struct {
 	Repository
-	hourlyCreditRepository
 	HourlyTrafficHistoryRepository
 }
 
@@ -85,24 +75,19 @@ func TestHourlyHistoricalReceiptOfferRequiresBootStreamRepositoryAndOffer(t *tes
 			base := masterHourlyRepo()
 			var repo Repository = base
 			if !streams {
-				repo = hourlyWithoutStreamsRepository{base, base, base}
+				repo = hourlyWithoutStreamsRepository{base, base}
 			}
 			m := NewMaster(NewService(repo, nil, nil, nil, nil), nil)
 			request := httptest.NewRequest(http.MethodGet, "/xnode", nil)
 			request.Header.Set(wire.TrafficStreamHeader, offer)
 			response := http.Header{}
-			if session := m.hourlyOffer(request, response); session != "" {
-				t.Fatal("historical receipt created a live admission offer")
-			}
+			m.hourlyAccountingOffer(request, response)
 			want := streams && offer == wire.TrafficStreamFormat
 			if (response.Get(wire.HourlyAccountingHeader) == wire.HourlyAccountingFormat) != want {
 				t.Fatal("historical receipt compatibility mismatched stream support", streams, offer)
 			}
-			request.Header.Set(wire.HourlyHeader, wire.HourlyFormat)
-			request.Header.Set(wire.HourlySessionHeader, masterHourlySession)
-			response = http.Header{}
-			if session := m.hourlyOffer(request, response); (session == masterHourlySession) != want || (response.Get(wire.HourlyHeader) == wire.HourlyFormat) != want {
-				t.Fatal("live hourly offer omitted required boot-stream support", streams, offer)
+			if response.Get(wire.HourlyHeader) != "" {
+				t.Fatal("live hourly enforcement header advertised after retirement")
 			}
 		}
 	}
@@ -110,13 +95,10 @@ func TestHourlyHistoricalReceiptOfferRequiresBootStreamRepositoryAndOffer(t *tes
 
 func TestHourlyTLSHelloCannotOmitTrafficStreamCapability(t *testing.T) {
 	m, server, token := masterHourlyFixture(t, masterHourlyRepo())
-	socket, response := masterHourlySocketWithStream(t, server, token, masterHourlySession, wire.HourlyFormat, true, false)
+	socket, _ := masterHourlySocketWithStream(t, server, token, false)
 	defer socket.Close()
-	if response.Header.Get(wire.HourlyHeader) != wire.HourlyFormat {
-		t.Fatal("HTTP offer fixture did not reach provisional live negotiation")
-	}
 	peer := waitMasterHourlyPeer(t, m)
-	if peer.trafficStreams || peer.hourlySession != "" || m.HourlyCapable(peer.nodeID) {
-		t.Fatal("hello omitted the accounting stream but gained live hourly authority")
+	if peer.trafficStreams {
+		t.Fatal("hello omitted the accounting stream but enabled stream state")
 	}
 }

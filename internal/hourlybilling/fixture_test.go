@@ -103,7 +103,7 @@ func commerceFixture(t *testing.T) (*Service, model.User, *fixturePolicy, *fixtu
 		t.Fatal(err)
 	}
 	policy := model.DefaultHourlyPolicy()
-	policy.SalesEnabled, policy.ReducedRateBytesPerSecond, policy.ExtraGBPriceTXBMinor = true, 1024, 25
+	policy.SalesEnabled = true
 	reader := &fixturePolicy{snapshot: model.HourlyPolicySnapshot{Version: record.Version, Policy: policy}}
 	if err = store.SaveXNodeGroup(ctx, xnode.Group{ID: "hourly-group", Name: "Hourly", Enabled: true}); err != nil {
 		t.Fatal(err)

@@ -47,8 +47,6 @@ func (s *Service) withCompileReads(node ...string) *Service {
 	}
 	next := NewService(repo, s.settings, s.vault, s.publicURL, s.validationQueue)
 	next.master, next.now = s.master, s.now
-	next.hourlyPolicyProvider = s.hourlyPolicyProvider
-	next.hourlyExtraBuyer = s.hourlyExtraBuyer
 	next.policyAssets = s.policyAssets
 	next.routingAssets = s.routingAssets
 	next.routingOverrides = s.routingOverrides

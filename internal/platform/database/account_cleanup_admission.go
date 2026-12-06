@@ -10,7 +10,7 @@ import (
 // AccountCleanupAdmissionValid rechecks exact current-generation final evidence.
 // Callers performing SQL mutations use the transaction helper before other locks.
 func (s *Store) AccountCleanupAdmissionValid(ctx context.Context, id string, generation int64, at time.Time) (bool, error) {
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (bool, error) { return s.accountCleanupAdmissionTx(ctx, tx, id, generation, at) })
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (bool, error) { return s.accountCleanupAdmissionTx(ctx, tx, id, generation, at) })
 }
 
 func (s *Store) accountCleanupAdmissionTx(ctx context.Context, tx *sql.Tx, id string, generation int64, at time.Time) (bool, error) {
@@ -21,7 +21,7 @@ func (s *Store) accountCleanupAdmissionTx(ctx context.Context, tx *sql.Tx, id st
 // AccountCleanupAdmissionReason explains a genuine dependency without changing
 // accounting, delivery retries, candidate evidence or user lifecycle state.
 func (s *Store) AccountCleanupAdmissionReason(ctx context.Context, id string, generation int64, at time.Time) (string, error) {
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (string, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (string, error) {
 		_, reason, err := s.accountCleanupAdmissionStatusTx(ctx, tx, id, generation, at)
 		return reason, err
 	})

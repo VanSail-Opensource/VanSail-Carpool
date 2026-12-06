@@ -1,11 +1,11 @@
 # Hourly administration
 
-`HourlyAdminPage.vue` loads the encrypted-policy projection, separate offers and
-existing X-Node squads. `HourlyPolicyForm.vue` uses Nuxt UI Form with Zod and
-accepts human transfer units: sizes such as `1GB`/`500MiB` become exact bytes and
-speeds such as `100Mbps`/`12.5MB/s` become exact bytes per second through
-`../../../utils/transferUnits.ts`; plain integers remain exact bytes or bytes per
-second. Existing values are shown in a round-trippable unit form.
+`HourlyAdminPage.vue` loads the encrypted-policy projection (`salesEnabled` and
+`activationHours`), separate offers and existing X-Node squads.
+`HourlyPolicyForm.vue` uses Nuxt UI Form with Zod to configure whether new
+hourly activations are allowed and the default minimum enable hours (1 through
+2,562,047); pay-by-hour traffic limits, speed throttles and automatic extra-traffic
+purchases are retired.
 `HourlyOfferForm.vue` configures one squad's independent hourly price and
 per-offer required-balance hours; it writes `requiredHours` as an integer from
 1 through 2,562,047 and shows the effective hours plus the resulting required
@@ -14,8 +14,7 @@ threshold, matching the server's effective-hours rule. The offers list excludes
 pay-as-you-go squads (`billingMode: "payg"`), because Charge by traffic sells
 independently per GB and never participates in hourly access.
 
-Policy writes omit the deprecated cooldown field and carry the exact loaded
-ciphertext-fingerprint version; offer
+Policy writes carry the exact loaded ciphertext-fingerprint version; offer
 writes carry the exact revision, with zero creating an unconfigured offer.
 Conflicts retain drafts and require a deliberate refresh/review. The API server
 remains authoritative for money bounds, activation eligibility and concurrency.

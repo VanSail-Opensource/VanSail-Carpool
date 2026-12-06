@@ -20,6 +20,9 @@ type nativePeriodValue struct {
 	used                   int64
 	payg                   bool
 	historyOwner, purchase string
+	hourlyEnrollment       string
+	hourlyOwner            string
+	hourlyGeneration       int64
 }
 
 // These maps live only inside one serializable transaction. Financial/admission
@@ -76,7 +79,7 @@ func nativePeriodTx(ctx context.Context, tx *sql.Tx, b *nativeReportBuffer, id s
 		return value, nil
 	}
 	var value nativePeriodValue
-	err := tx.QueryRowContext(ctx, `SELECT p.proxy_user_id,p.status,p.used_bytes,EXISTS(SELECT 1 FROM xnode_payg_accounts a WHERE a.period_id=p.id),COALESCE(CASE WHEN i.user_id=c.user_id THEN c.user_id END,''),COALESCE(p.purchase_id,'') FROM xnode_periods p LEFT JOIN purchases c ON c.id=p.purchase_id LEFT JOIN xnode_identities i ON i.proxy_user_id=p.proxy_user_id WHERE p.id=$1`, id).Scan(&value.owner, &value.status, &value.used, &value.payg, &value.historyOwner, &value.purchase)
+	err := tx.QueryRowContext(ctx, `SELECT p.proxy_user_id,p.status,p.used_bytes,EXISTS(SELECT 1 FROM xnode_payg_accounts a WHERE a.period_id=p.id),COALESCE(CASE WHEN i.user_id=c.user_id THEN c.user_id END,''),COALESCE(p.purchase_id,''),COALESCE(he.id,''),COALESCE(he.owner_id,''),COALESCE(he.account_generation,-1) FROM xnode_periods p LEFT JOIN purchases c ON c.id=p.purchase_id LEFT JOIN xnode_identities i ON i.proxy_user_id=p.proxy_user_id LEFT JOIN hourly_enrollments he ON he.period_id=p.id AND he.proxy_user_id=p.proxy_user_id WHERE p.id=$1`, id).Scan(&value.owner, &value.status, &value.used, &value.payg, &value.historyOwner, &value.purchase, &value.hourlyEnrollment, &value.hourlyOwner, &value.hourlyGeneration)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = xnode.NewTrafficPeriodMissing(id)
 	}

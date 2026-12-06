@@ -2,14 +2,10 @@ package model
 
 import "time"
 
-// HourlyPolicy stores administrator terms using explicit payload and TXB units.
+// HourlyPolicy stores administrator terms for pay-by-hour time billing.
 type HourlyPolicy struct {
-	SalesEnabled              bool   `json:"salesEnabled"`
-	DailyAllowanceBytes       int64  `json:"dailyAllowanceBytes,string"`
-	ReducedRateBytesPerSecond uint64 `json:"reducedRateBytesPerSecond,string"`
-	ExtraGBPriceTXBMinor      int64  `json:"extraGBPriceTXBMinor,string"`
-	ActivationHours           int64  `json:"activationHours"`
-	CooldownSeconds           int64  `json:"cooldownSeconds"`
+	SalesEnabled    bool  `json:"salesEnabled"`
+	ActivationHours int64 `json:"activationHours"`
 }
 
 // DefaultHourlyPolicy leaves sales and unconfigured prices disabled.

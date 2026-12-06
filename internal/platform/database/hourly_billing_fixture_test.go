@@ -15,8 +15,7 @@ func hourlyBillingFixture(t *testing.T) (*Store, model.HourlyPolicySnapshot, Hou
 	u := createTestUser(t, s, 89710)
 	ctx := context.Background()
 	policy := model.DefaultHourlyPolicy()
-	policy.SalesEnabled, policy.DailyAllowanceBytes = true, 1000
-	policy.ReducedRateBytesPerSecond, policy.ExtraGBPriceTXBMinor = 1024, 25
+	policy.SalesEnabled = true
 	record, err := s.CompareAndSwapHourlyPolicy(ctx, hourlyBillingAdmin(t, s), "", "opaque-billing-policy-fixture")
 	if err != nil {
 		t.Fatal(err)

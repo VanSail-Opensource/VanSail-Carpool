@@ -23,32 +23,27 @@ counts distinct active owners across grandfathered and hourly seats; unpaid
 preparation does not reserve a seat. Mutating admissions lock sorted groups and
 stock rows before checking capacity; pure quotes remain advisory.
 
-Global encrypted hourly settings are decrypted by an attached typed service
-provider, outside database Store. Master combines those terms with current paid
-enrollments for its four-second memory-only policy cache. Pausing sales preserves
-existing paid access. An optional buyer callback runs in the existing credit
-worker and receives only server-observed pending bytes/time and owner/node/day.
-Its original socket receipt survives coalescing and database waits. Zero hints,
-confirmed-activity prefetch and idle/disconnected reservations cannot buy extras.
-Wallet code separately rechecks opt-in price consent, actual exhaustion, held
-bytes and funds; issuance can consume only durable already-funded credit.
+Live pay-by-hour deployments emit standard `wire.User` entries with explicit
+`AccountingPeriod` and `ValidUntil` bounds (`wire.User.Hourly` is nil).
+Enrolled access is unmetered during paid hours; pausing sales preserves
+existing paid access without inventing traffic caps or wallet charges.
 
 Idle last-benefit closure names the terminal enrollment and captures only that
 principal/period. Under the users-row lifecycle lock, a newer paid/preparing
-benefit supersedes an owner-wide RAM stop, including within the same generation.
-Purge uses a separate exact current purging generation and historical upper bound;
-admins and superseded generations cannot pass. Resume shares that lock. Actor
-work after release closes only captured periods and inspects credit evidence;
-it never re-stops a newly resumed owner from each historical row.
+benefit supersedes an owner-wide stop, including within the same generation.
+Purge uses a separate exact current purging generation and historical upper
+bound; admins and superseded generations cannot pass. Resume shares that lock.
+Actor work after release closes only captured periods; it never re-stops a newly
+resumed owner from each historical row.
 
-Accepted combo and hourly raw observations enter the same savepoint, transaction
-and replay cursor as native traffic. Batched ingestion preloads scope and period
+Accepted combo, ordinary hourly `TrafficSample`, and draining legacy
+`HourlySamples` observations enter the same savepoint, transaction, and replay
+cursor as native traffic. Batched ingestion preloads scope and period
 references, stages each report separately and accepts its buffer only after all
-validation succeeds. A history/storage failure prevents commit and ACK. Hourly
-native samples remain on the existing accounting path but are not added a second
-time to presentation traffic; only `HourlySamples` represent admitted hourly
-ingress. Successful Begin may precede a failed native write, so those raw counts
-must not be compared with native-writer-success counts or charged again.
+validation succeeds. A history/storage failure prevents commit and ACK. Ordinary
+`TrafficSample`s targeting paid hourly periods record `billing_mode = 'hourly'`
+entries in `xnode_usage_minutes`, avoiding duplicate attribution when legacy
+`HourlySamples` already covered the same `AccountingPeriod` in that report.
 
 Hourly samples require the original owner/generation/enrollment/principal/period,
 a retained paid receipt and recorded node participant. Historical closed scopes

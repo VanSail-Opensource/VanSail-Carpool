@@ -94,30 +94,20 @@ remain unallocated. It sends no external requests
 and cannot substitute current prices or invented empty history for unavailable
 records. `usage_breakdown_test.go` covers those public interface guarantees.
 
-`hourly_coordinator.go` runs the optional two-second account rate controller;
-`hourly_policy.go` defines the future commerce policy repository and a cloned,
-four-second eligibility cache. Missing commerce support grants no hourly access.
-`hourly_connection.go` installs authority only after the supported session offer
-and hello capability, and preserves allocation on disconnect. `hourly_receive.go`
-validates live demand/individual or batched ACKs while forwarding financial
-progress after enrollment closure. `hourly_lane.go` keeps bounded hourly database
-work separate from command results and traffic acknowledgments.
-`hourly_grant_sender.go` coalesces bounded per-peer intents; `hourly_grants.go`
-sends each frame through the existing per-node queue outside all control locks.
-The independent memory-only allocator lives in `internal/hourly`; public readiness
-uses `Master.HourlyCapable` for every source/transit participant. Full behavior and
-the capability/commerce separation are in `docs/hourly-master-enforcement.md`.
-`hourly_history.go` separately gates both live negotiation and historical receipt
-advertisement on an implemented atomic history writer. Production Store now
-implements it with the single/batch journal transaction; mixed reports cannot be
-ACKed by a repository without it.
-`hourly_history_test.go` covers false readiness and ordinary-traffic continuity.
+`hourly_history.go` negotiates historical receipt compatibility (`X-XNode-Hourly-Accounting`)
+when boot-scoped streams and an implemented atomic history writer are ready;
+mixed draining journals cannot be ACKed by a repository without it.
+`hourly_history_test.go` covers false readiness and ordinary-traffic continuity;
+`hourly_traffic_recovery_test.go` covers retained mixed-journal ingestion.
+`hourly_fixture_test.go` provides shared test storage/service fixtures for hourly native lifecycle and history tests.
 
 Hourly native entry points are `PrepareHourlyPrincipal`,
 `HourlySquadReadiness`, `PreflightHourlyEnrollment`, `SyncHourlyEnrollment`,
 `CloseHourlyOwnerIfIdle`, `CloseHourlyOwnerForPurge` and `ResumeHourlyOwner`.
 `hourly_principals.go` defines immutable enrollment projections and dormant
-credential preparation. `hourly_compile.go` applies exact paid boundaries;
+credential preparation. `hourly_compile.go` emits ordinary `AccountingPeriod` +
+`ValidUntil` `wire.User` entries (without `wire.User.Hourly` quota/rate
+enforcement) using exact paid boundaries.
 `hourly_compile_reads.go` retains owner/node-scoped reads only within one compile.
 `hourly_inventory.go` keeps distinct billing/endpoint identities for subscription
 and routing; `hourly_subscription.go` represents unmetered traffic without a hard
@@ -125,35 +115,22 @@ quota and exposes the exact paid expiry. `hourly_readiness.go`,
 `hourly_preflight.go` and `hourly_deployment.go` require compatible source/transit
 participants, validate an unpaid local preview, and verify exact applied scope.
 `hourly_lifecycle.go` orders idle/purge retirement and resume on the shared owner
-row; actor work never re-marks newer same-generation benefits after that lock.
-`hourly_policy_provider.go` composes encrypted settings outside Store;
-`hourly_extra.go` supplies the internal fresh-demand buyer extension through the
-existing credit worker. Providers are attached before starting Master workers.
+row.
 `usage_history.go` exposes bounded owner-scoped observations and explicit
 coverage. `hourly_native_fixture_test.go` and `hourly_native_test.go` cover real TLS
 native publication, dormant preparation, exact renewal and prepaid exports.
-`hourly_capabilities_test.go` covers independent live/history native capabilities;
-`hourly_extra_test.go` checks original positive-demand freshness and prevents
-activity-only, held-credit or disconnected purchases.
 `hourly_preparation_test.go` confirms never-issued cancelled preparations without
 waiting for an offline agent or creating credentials.
 `hourly_native_agent_test.go` owns the native TLS fixture's single-writer applied
-state/telemetry loop. `hourly_demand_policy_test.go` fences hints delayed across
-policy removal. Readiness also checks the allocator's current-paid/retained-owner
-capacity union and cold-start quiet; wallet admission independently fences the
-global distinct-active-owner ceiling before charging.
+state/telemetry loop.
 `hourly_entitlements.go` adds current paid hourly benefits to existing manual
 connection controls, owner metrics and customization tags; automatic observation
 and community membership policies remain independent and unchanged.
 See `docs/hourly-native-history.md` for lifecycle, timestamp and data-flow limits.
 
-Hosted `hourly_fixture_test.go`, `hourly_socket_test.go`, `hourly_lane_test.go`,
-`hourly_policy_test.go`, `hourly_receive_test.go`, `hourly_grants_test.go` and
-`hourly_delivery_test.go` cover TLS negotiation, replacement sessions, blocked
-credit isolation, strict policy/ACK scope and exact serialized grant delivery.
 `../httpapi/hourly_command_boundary_test.go` covers the HTTP and service boundary:
-credit installation, sealing and proof ACKs remain private coordinator operations,
-and rejection precedes receipt replay, persistence and node reads.
+internal `hourly.credit.*` command names remain permanently rejected before receipt
+replay, persistence, or node reads.
 
 `firewall_records.go` defines the read-only active-record search contract.
 `firewall_filter.go` compiles bounded nested AND/OR predicates; its hosted
@@ -1441,54 +1418,6 @@ unfinished same-purchase period before returning a quiesced total. Node removal
 uses the mandatory removal-fenced sealer; it never invokes an unqualified
 legacy or stream participant write.
 
-`hourly_credit_*.go` extends the established per-node queue with funded-only,
-durable shared byte reservations, adaptive delivery and exact seal/ACK recovery.
-Retirement keeps offline/unknown obligations pending and preserves agent control.
-See [hourly credit delivery](../../docs/hourly-credit-delivery.md) for repository
-interfaces, worker bounds, retry ordering and lifecycle extension points.
-
-Credit delivery responsibilities:
-
-- `hourly_credit_repository.go` defines the durable production interface;
-  `hourly_credit_receive.go` authenticates progress/proofs and commits before ACK.
-- `hourly_credit_queue.go` bounds coalesced state; `hourly_credit_worker.go`
-  schedules fair work with the service clock and bounded per-agent concurrency.
-- `hourly_credit_demand.go` filters admission hints; `hourly_credit_sizing.go`
-  derives disposable throughput estimates from confirmed usage and RPC latency.
-- `hourly_credit_producer.go` reconciles retained obligations before allocation;
-  `hourly_credit_replenish.go` reserves only free or already-funded bytes.
-- `hourly_credit_intent.go` resolves uncertain SQL outcomes;
-  `hourly_credit_order.go` discovers lower issues before installing later credit.
-- `hourly_credit_delivery.go` sends exact install/seal/ACK arguments through the
-  existing node queue; `hourly_credit_retirement.go` exposes lifecycle fences.
-- Hosted `hourly_credit_integration_fixture_test.go` and
-  `hourly_credit_integration_test.go` exercise PostgreSQL and real TLS sockets.
-- `hourly_credit_intent_test.go`, `hourly_credit_order_test.go` and
-  `hourly_credit_uncertain_test.go` cover ambiguity and predecessor ordering.
-- `hourly_credit_idle_test.go`, `hourly_credit_prefetch_test.go`,
-  `hourly_credit_residual_test.go` and `hourly_credit_sizing_test.go` cover bounded
-  activity, replenishment and exact residual availability.
-- `hourly_credit_clock_test.go` checks injected-clock scheduling and retry edges.
-- `hourly_credit_demand_test.go` checks cold zero/unknown-hint suppression after
-  completed scans while preserving positive-demand and financial recovery wakes.
-- `hourly_traffic_recovery_test.go` keeps complete mixed journals admissible after
-  hourly storage/admission failure without enabling live grants or commands.
-
-Hourly inbound capacity is implemented by `hourly_lane.go` (validated routing),
-`hourly_lane_control.go` and `hourly_lane_live.go` (bounded owner coalescing and
-fair live-control batches), plus `hourly_lane_financial.go` and
-`hourly_lane_financial_worker.go` (cumulative/proof retention, bounded SQL turns
-and fair retry). `hourly_lane_control_test.go` checks full 8192-owner captures,
-receipt stability and native-drain ACK ordering. `hourly_lane_financial_test.go`
-checks capacity, cancellation, conflicting scope and exact replay;
-`hourly_lane_retry_test.go` checks poisoned-proof/progress isolation.
-`hourly_lane_capacity_test.go` sends a full owner/ACK burst through TLS while
-SQL blocks and verifies native journal/command continuity. Bounds and the agent
-replay obligations are documented in `docs/hourly-master-enforcement.md`.
-
-`hourly_receive_batch_test.go` checks batched allocator admission/ACK adapters,
-original socket receipts and owner/node policy boundaries.
-
 Account cleanup enters `CloseAccountPeriods(ctx, model.AccountPurge, jobID)` in
 `account_purge.go`. The exact purging generation and retained-generation bound
 are rechecked under the database lifecycle/evidence lock before cursor updates,
@@ -1705,3 +1634,18 @@ barrier evidence while clearing live participants for the next closure.
 Stale repairs cannot reopen a purged generation or replace a newer closure.
 Paid-window selection and compile deadlines preserve nanoseconds from stored
 terms, including fractional and whole-second boundaries.
+
+`master_connection_limits.go` tracks memory-only continuous exceedance state per
+owner across `GlobalConfig` admission limits (`connectionLimit` traffic-active,
+`establishedConnectionLimit` open flows on `open_connections_v1` peers, and
+`activeIpLimit` canonical client IPs deduplicated via `ActiveIPs`). When any
+configured limit is strictly exceeded for at least `blockNewAfterSeconds`
+seconds without interruption, `block_new` activates across the owner's paid
+principals; brief drops within limits reset the countdown immediately.
+`UserMetrics` and `Metrics` keep `totalConnections` available when another node
+in scope is offline, disconnected or stale while at least one online peer
+reports `open_connections_v1` coverage and no online available peer lacks it;
+member `UserMetrics` also tolerates unprovisioned accounts without an
+identity record and returns `activeIps`, `exceededReasons`, and `blockPendingSeconds`.
+`connection_limits_test.go` verifies delay timers, reset behavior,
+cross-node IP deduplication, offline-node tolerance, and unprovisioned reads.

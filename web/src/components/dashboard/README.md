@@ -33,7 +33,7 @@ additionally require the persisted entrance preference; Knowledgebase stays avai
 
 The IP Lookup entrance in `ComingSoonLinks.vue` remains available to members with positive balance or an active combo when the feature is enabled; it uses its own availability gate rather than the paid community preference.
 
-`MemberLiveMetrics.vue` polls owner-scoped, memory-only metrics every five seconds while visible, with incomplete coverage and localized limitation reasons.
+`MemberLiveMetrics.vue` renders on `UserHome.vue` for all members (fixed-term, PAYG, pay-by-hour, and unactivated zero-balance accounts), polling owner-scoped, memory-only metrics every five seconds while visible, with incomplete-node warnings, pending block-delay countdowns, and localized limitation reasons. `MemberLiveValues.vue` and `liveMetricItems.ts` display download/upload/combined bandwidth alongside traffic-active connections, established connections, and distinct active IPs using a container-query grid.
 
 `MemberLiveValues.vue` groups upload and download rates above separate traffic-active
 and open connection counts. Each changed numeric text node settles with a short

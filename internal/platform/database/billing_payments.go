@@ -57,7 +57,7 @@ func (s *Store) ExpirePaymentOrder(ctx context.Context, orderID, provider string
 // ExpireStalePaymentOrders closes locally expired attempts without crediting them.
 
 func (s *Store) ExpireStalePaymentOrders(ctx context.Context, now time.Time) error {
-	_, err := hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (struct{}, error) {
+	_, err := readCommittedTransaction(ctx, s, func(tx *sql.Tx) (struct{}, error) {
 		return struct{}{}, expireStalePaymentsTx(ctx, tx, now)
 	})
 	return err

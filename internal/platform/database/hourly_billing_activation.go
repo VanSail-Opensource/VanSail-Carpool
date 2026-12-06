@@ -16,7 +16,7 @@ func (s *Store) CommitHourlyActivation(ctx context.Context, input HourlyCommitIn
 	if err != nil || input.EnrollmentID == "" || input.ProxyUserID <= 0 || input.PeriodID == "" {
 		return HourlyActivationResult{}, ErrConflict
 	}
-	return hourlyCreditTransaction(ctx, s, func(tx *sql.Tx) (HourlyActivationResult, error) {
+	return readCommittedTransaction(ctx, s, func(tx *sql.Tx) (HourlyActivationResult, error) {
 		if err := lockHourlyOwnerTx(ctx, tx, input.OwnerID, input.AccountGeneration); err != nil {
 			return HourlyActivationResult{}, err
 		}
@@ -71,9 +71,6 @@ func (s *Store) CommitHourlyActivation(ctx context.Context, input HourlyCommitIn
 		if input.ExpectedCompileRevision <= 0 || revision != input.ExpectedCompileRevision ||
 			input.Delivery.CompileRevision > 0 && input.Delivery.CompileRevision != input.ExpectedCompileRevision {
 			return HourlyActivationResult{}, ErrHourlyDeliveryPending
-		}
-		if err = requireHourlyOwnerCapacityTx(ctx, tx, e.OwnerID, e.AccountGeneration, maxHourlyActiveOwners); err != nil {
-			return HourlyActivationResult{}, err
 		}
 		receipt, err := prepayHourlyMinimumTx(ctx, tx, e, offer, snapshot, now)
 		if err != nil {

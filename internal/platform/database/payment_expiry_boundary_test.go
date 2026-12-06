@@ -31,7 +31,7 @@ func TestPaymentExpiryUsesExactStoredDeadline(t *testing.T) {
 				if path == "scanner" {
 					err = store.ExpireStalePaymentOrders(ctx, tc.now)
 				} else {
-					_, err = hourlyCreditTransaction(ctx, store, func(tx *sql.Tx) (struct{}, error) { return struct{}{}, expireStalePaymentsTx(ctx, tx, tc.now) })
+					_, err = readCommittedTransaction(ctx, store, func(tx *sql.Tx) (struct{}, error) { return struct{}{}, expireStalePaymentsTx(ctx, tx, tc.now) })
 				}
 				if err != nil {
 					t.Fatal(err)

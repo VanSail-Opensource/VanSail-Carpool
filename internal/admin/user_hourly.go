@@ -2,7 +2,6 @@ package admin
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
@@ -15,9 +14,6 @@ import (
 type adminHourlyRepository interface {
 	UserByID(context.Context, string) (model.User, error)
 	Balance(context.Context, string) (model.Money, error)
-	HourlyExtraPreference(context.Context, string, int64) (model.HourlyExtraPreference, error)
-	HourlyCreditDay(context.Context, string, int64, string) (model.HourlyCreditDay, error)
-	HourlyCreditAccounting(context.Context, string, int64, string) (model.HourlyAccountingStatus, bool, error)
 	ListAdminHourlyEnrollments(context.Context, string, int64) ([]database.AdminHourlyEnrollment, error)
 }
 
@@ -39,17 +35,15 @@ type AdminHourlySquad struct {
 }
 
 // AdminHourlyView is the owner-scoped administrator projection: policy, wallet,
-// extra preference, current UTC-day usage, and every enrollment status.
+// and every enrollment status.
 type AdminHourlyView struct {
-	Policy          model.HourlyPolicySnapshot  `json:"policy"`
-	Balance         model.Money                 `json:"balance"`
-	ExtraPreference model.HourlyExtraPreference `json:"extraPreference"`
-	Usage           *model.HourlyAccountUsage   `json:"usage"`
-	Squads          []AdminHourlySquad          `json:"squads"`
+	Policy  model.HourlyPolicySnapshot `json:"policy"`
+	Balance model.Money                `json:"balance"`
+	Squads  []AdminHourlySquad         `json:"squads"`
 }
 
-// AdminHourly builds the projection from existing accounting reads. It never
-// creates allowance rows and never exposes credential material.
+// AdminHourly builds the projection from existing accounting reads without
+// exposing credential material.
 func (s *Service) AdminHourly(ctx context.Context, userID string) (AdminHourlyView, error) {
 	repository, ok := s.repository.(adminHourlyRepository)
 	if !ok || s.settings == nil {
@@ -69,13 +63,6 @@ func (s *Service) AdminHourly(ctx context.Context, userID string) (AdminHourlyVi
 	if view.Balance, err = repository.Balance(ctx, user.ID); err != nil {
 		return AdminHourlyView{}, err
 	}
-	if view.ExtraPreference, err = repository.HourlyExtraPreference(ctx, user.ID, user.AccountGeneration); err != nil {
-		return AdminHourlyView{}, err
-	}
-	now := s.now().UTC()
-	if view.Usage, err = adminHourlyUsage(ctx, repository, user, view.Policy.Policy, now); err != nil {
-		return AdminHourlyView{}, err
-	}
 	enrollments, err := repository.ListAdminHourlyEnrollments(ctx, user.ID, user.AccountGeneration)
 	if err != nil {
 		return AdminHourlyView{}, err
@@ -87,28 +74,4 @@ func (s *Service) AdminHourly(ctx context.Context, userID string) (AdminHourlyVi
 			ActivatedAt: item.ActivatedAt, DisabledAt: item.DisabledAt, CreatedAt: item.CreatedAt})
 	}
 	return view, nil
-}
-
-// adminHourlyUsage reuses the member accounting projection without granting or
-// reserving anything.
-func adminHourlyUsage(ctx context.Context, repository adminHourlyRepository, owner model.User,
-	policy model.HourlyPolicy, now time.Time) (*model.HourlyAccountUsage, error) {
-	day := now.UTC().Format(time.DateOnly)
-	usage := &model.HourlyAccountUsage{DayUTC: day, FreeAllowanceBytes: policy.DailyAllowanceBytes,
-		ReducedRateBytesPerSecond: policy.ReducedRateBytesPerSecond,
-		ExtraExpiresAt:            now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)}
-	value, err := repository.HourlyCreditDay(ctx, owner.ID, owner.AccountGeneration, day)
-	if err != nil && !errors.Is(err, database.ErrNotFound) {
-		return nil, err
-	}
-	if err == nil {
-		usage.FreeAllowanceBytes, usage.FreeUsedBytes, usage.FreeReservedBytes = value.FreeAllowanceBytes, value.FreeAdmittedBytes, value.FreeReservedBytes
-		usage.ExtraFundedBytes, usage.ExtraUsedBytes, usage.ExtraReservedBytes = value.ExtraFundedBytes, value.ExtraAdmittedBytes, value.ExtraReservedBytes
-	}
-	accounting, pending, err := repository.HourlyCreditAccounting(ctx, owner.ID, owner.AccountGeneration, day)
-	if err != nil {
-		return nil, err
-	}
-	usage.AccountingPending, usage.Accounting = pending, &accounting
-	return usage, nil
 }

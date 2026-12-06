@@ -64,8 +64,8 @@ func TestHourlyNativePreparationRenewalAndExportKeepExactEnrollmentScope(t *test
 			t.Fatal(compiled.Users, err)
 		}
 		user := compiled.Users[0]
-		if user.Hourly == nil || user.Hourly.EnrollmentID != p.EnrollmentID || user.Hourly.Owner.ID != f.user.ID || user.AccountingPeriod != p.PeriodID || user.ValidUntil == nil || !user.ValidUntil.Equal(paid) || iteration > 0 && user.UUID != uuid {
-			t.Fatal("renewal reset scope or padded paid access", user)
+		if user.Hourly != nil || user.AccountingPeriod != p.PeriodID || user.ValidUntil == nil || !user.ValidUntil.Equal(paid) || iteration > 0 && user.UUID != uuid {
+			t.Fatal("renewal reset scope, set hourly quota, or padded paid access", user)
 		}
 		uuid = user.UUID
 	}

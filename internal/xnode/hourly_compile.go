@@ -13,7 +13,7 @@ import (
 // lease or legacy continuity allowance may extend it beyond purchased access.
 func (s *Service) hourlyUsers(ctx context.Context, node Node, inbounds map[string]map[string]any) ([]wire.User, error) {
 	result := []wire.User{}
-	if node.RemovingAt != nil || node.RetiredAt != nil || s.master == nil || !s.master.HourlyCapable(node.ID) {
+	if node.RemovingAt != nil || node.RetiredAt != nil {
 		return result, nil
 	}
 	principals, err := s.hourlyPrincipals(ctx, "", node.ID)
@@ -72,7 +72,7 @@ func (s *Service) hourlyUsers(ctx context.Context, node Node, inbounds map[strin
 			return nil, e
 		}
 		until := p.PaidThrough.UTC()
-		user := wire.User{ID: int(p.ProxyUserID), UUID: credentials.UUID, AccountingPeriod: p.PeriodID, ValidUntil: &until, Hourly: &wire.HourlyUser{Owner: wire.HourlyOwner{ID: p.OwnerID, Generation: uint64(p.AccountGeneration)}, EnrollmentID: p.EnrollmentID}, Credentials: map[string]json.RawMessage{}}
+		user := wire.User{ID: int(p.ProxyUserID), UUID: credentials.UUID, AccountingPeriod: p.PeriodID, ValidUntil: &until, Credentials: map[string]json.RawMessage{}}
 		user.BlockNew = preview
 		seen := map[string]bool{}
 		for _, binding := range group.Bindings {
