@@ -33,11 +33,26 @@ while `legacyBlocked` is set.
 `HourlySquadCard.vue` reuses the catalog `SquadPricingCard` presentation, adding
 a localized enrollment status badge, paid-through time, the hourly renewal rate
 (including idle hours), upfront minimum enable cost/hours, activation
-eligibility, and capacity continuity. `HourlyPage.vue` shows the owner's wallet
-balance and active squad count above the cards, plus one billing note stating
-that paid hours include unmetered traffic and that enabled squads renew even
-when idle. Enable/disable is a compact 44px toggle sitting beside the fact line;
-blocked items explain their reason without emitting mutations.
+eligibility, and capacity continuity. Enable and disable are explicit labelled
+buttons with the squad name in their accessible label; an active squad shows a
+neutral stop action, while an eligible offer shows one primary purchase action.
+`HourlyPage.vue` adds one billing note stating that paid hours include unmetered
+traffic and that enabled squads renew even when idle; it keeps Explore free of
+repeated account totals.
+
+A successful activation mounts `HourlyMoment.vue` in its `acquired` tone: one
+short, non-blocking glass receipt with an animated seal, a small accent burst
+and a card sweep/glow. It states the prepaid hours, the exact amount and
+unmetered traffic, then removes itself. The acknowledgement is driven by the
+settled operation receipt, not the queued request; reduced motion keeps a static
+receipt for a shorter beat and disables particles, sweeps and glow.
+
+Opening the disable confirmation dims and desaturates that card with a slow
+falling mote, so the choice reads as a departure before anything is submitted.
+A settled disable mounts the same component in its `released` tone: a slower,
+muted receipt that states the stopped access and that unused prepaid time is not
+refunded, while the card stays desaturated for the moment. Both overlays never
+capture pointer events and do not move keyboard focus.
 
 When `reasonCode === "capacity"` (shared hourly/fixed-term seat stock is full),
 cards show the localized refusal reason, while existing `active` or `preparing`
@@ -53,8 +68,9 @@ unused prepaid time and requires fresh confirmation/prepayment on re-enable. Bot
 use durable operation receipts and stay fenced on live policy/offer/enrollment
 identity.
 
-`HourlyPage.test.ts` covers the wallet/active summary, status badge and renewal
-copy, funding-suspension notices, activation-code and voluntary-disable consent
+`HourlyPage.test.ts` covers enrollment status, explicit enable/disable actions,
+the acquired and released moments, renewal copy and the billing note,
+funding-suspension notices, activation-code and voluntary-disable consent
 invalidation on offer/enrollment replacement, legacy blocking, and failed
 terminal receipts. `useHourly.test.ts` verifies disposal prevents late replies
 from restarting receipt tracking or refreshes. Copy lives in

@@ -128,7 +128,7 @@ export async function memberDesignScenarios(scenario, size) {
     const card = page.locator('.squad-pricing-card').first()
     await settleCardEntry(page)
     if (size.name === 'desktop') await card.hover()
-    else await card.locator('.hourly-squad__toggle').focus()
+    else await card.locator('.hourly-squad__action').focus()
     // Hold finite decoration at its midpoint only for the visual evidence.
     await card.evaluate(element => {
       for (const animation of element.getAnimations({ subtree: true })) {

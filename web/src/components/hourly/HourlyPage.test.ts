@@ -24,18 +24,59 @@ function setup(query = '') {
     activate: vi.fn().mockResolvedValue(true), disable: vi.fn().mockResolvedValue(true),
     operation: { receipt: shallowRef(query.includes('failed') ? { id: 'failed', kind: 'hourly_access', status: 'failed', errorCode: 'HOURLY_LEGACY_ACTIVE', createdAt: '', updatedAt: '', completedAt: null } satisfies OperationReceipt : null), polling: shallowRef(false), checking: shallowRef(false), error: shallowRef(null), terminal: shallowRef(false), track: vi.fn(), refresh: vi.fn(), reset: vi.fn() },
   } as unknown as ReturnType<typeof useHourly>
-  return mount(HourlyPage, { global: { stubs: { UButton: Button, ConfirmDialog: Confirm, SquadActivationDialog: Code, USwitch: true, StatusBadge: { props: ['label'], template: '<span data-status>{{ label }}</span>' }, SquadPricingCard: { template: '<article><slot name="status" /><slot name="price" /><slot /></article>' }, SquadProfileSummary: true, InlineNotice: { props: ['title'], template: '<div><strong v-if="title">{{ title }}</strong><slot /></div>' }, OperationStatusNotice: { props: ['message'], template: '<p data-operation>{{ message }}</p>' } } } })
+  return mount(HourlyPage, { global: { stubs: { UButton: Button, ConfirmDialog: Confirm, SquadActivationDialog: Code, StatusBadge: { props: ['label'], template: '<span data-status>{{ label }}</span>' }, SquadPricingCard: { template: '<article><slot name="status" /><slot name="price" /><slot /></article>' }, SquadProfileSummary: true, InlineNotice: { props: ['title'], template: '<div><strong v-if="title">{{ title }}</strong><slot /></div>' }, OperationStatusNotice: { props: ['message'], template: '<p data-operation>{{ message }}</p>' } } } })
 }
 beforeEach(() => vi.clearAllMocks())
 
 describe('hourly consent and access controls', () => {
-  it('summarizes the wallet, active squads and hourly renewal terms', () => {
+  it('shows enrollment status and hourly renewal terms without repeating account totals', () => {
     const wrapper = setup('active')
-    expect(wrapper.text()).toContain(t('hourly.balance', { amount: '1000.00 TXB' }))
-    expect(wrapper.text()).toContain(t('hourly.activeCount', { count: 1 }))
     expect(wrapper.text()).toContain(t('hourly.status.active'))
     expect(wrapper.text()).toContain(t('hourly.renewsWhileIdle', { rate: '0.05 TXB' }))
     expect(wrapper.text()).toContain(t('hourly.billingNote'))
+    wrapper.unmount()
+  })
+  it('presents explicit enable and disable actions instead of a switch', () => {
+    const wrapper = setup('active')
+    const labels = wrapper.findAll('button').map(button => button.text())
+    expect(labels).toContain(t('hourly.enableAccess'))
+    expect(labels).toContain(t('hourly.disableAccess'))
+    wrapper.unmount()
+  })
+  it('acknowledges a confirmed activation with a purchase moment', async () => {
+    const wrapper = setup('first')
+    wrapper.findComponent(HourlySquadCard).vm.$emit('activate')
+    await flushPromises()
+    await wrapper.get('[data-confirm] button').trigger('click')
+    await flushPromises()
+    expect(state.activate).toHaveBeenCalled()
+
+    const receipt = state.operation.receipt as unknown as ShallowRef<OperationReceipt | null>
+    receipt.value = { id: 'activated', kind: 'xnode_hourly_activate', status: 'succeeded', createdAt: '', updatedAt: '', completedAt: null }
+    await flushPromises()
+    const moment = wrapper.get('[data-hourly-moment]')
+    expect(moment.attributes('data-tone')).toBe('acquired')
+    expect(moment.text()).toContain(t('hourly.acquiredTitle'))
+    expect(moment.text()).toContain(t('hourly.acquiredBody', { hours: 168, price: '8.40' }))
+    wrapper.unmount()
+  })
+  it('dims a squad while confirming disable and shows a quiet release moment', async () => {
+    const wrapper = setup('active')
+    wrapper.findComponent(HourlySquadCard).vm.$emit('disable')
+    await flushPromises()
+    expect(wrapper.find('.hourly-squad--leaving').exists()).toBe(true)
+    await wrapper.get('[data-confirm] button').trigger('click')
+    await flushPromises()
+    expect(state.disable).toHaveBeenCalled()
+
+    const receipt = state.operation.receipt as unknown as ShallowRef<OperationReceipt | null>
+    receipt.value = { id: 'released', kind: 'xnode_hourly_disable', status: 'succeeded', createdAt: '', updatedAt: '', completedAt: null }
+    await flushPromises()
+    const moment = wrapper.get('[data-hourly-moment]')
+    expect(moment.attributes('data-tone')).toBe('released')
+    expect(moment.text()).toContain(t('hourly.releasedTitle'))
+    expect(moment.text()).toContain(t('hourly.releasedNote'))
+    expect(wrapper.find('.hourly-squad--released').exists()).toBe(true)
     wrapper.unmount()
   })
   it('shows the funding suspension notice only when an enrollment stopped for insufficient funds', async () => {

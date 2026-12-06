@@ -155,6 +155,7 @@ declare module 'vue' {
     HourlyAdminPage: typeof import('./src/components/admin/hourly/HourlyAdminPage.vue')['default']
     HourlyBillingScene: typeof import('./src/components/catalog/HourlyBillingScene.vue')['default']
     HourlyLegacyBlock: typeof import('./src/components/hourly/HourlyLegacyBlock.vue')['default']
+    HourlyMoment: typeof import('./src/components/hourly/HourlyMoment.vue')['default']
     HourlyOfferForm: typeof import('./src/components/admin/hourly/HourlyOfferForm.vue')['default']
     HourlyPage: typeof import('./src/components/hourly/HourlyPage.vue')['default']
     HourlyPolicyForm: typeof import('./src/components/admin/hourly/HourlyPolicyForm.vue')['default']
