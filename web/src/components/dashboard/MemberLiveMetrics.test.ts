@@ -81,7 +81,8 @@ describe('MemberLiveMetrics', () => {
       },
     }
     const onActivity = vi.fn()
-    const wrapper = shallowMount(MemberLiveMetrics, { props: { onActivity } })
+    // The pending-block notice is rendered inside InlineNotice, so the stub must keep its default slot.
+    const wrapper = shallowMount(MemberLiveMetrics, { props: { onActivity }, global: { renderStubDefaultSlot: true } })
     expect(onActivity).toHaveBeenLastCalledWith('offline')
     expect(wrapper.getComponent(MemberLiveValues).props('metrics')?.connections).toBe(0)
     expect(wrapper.text()).toContain('memberNodes.incomplete')
