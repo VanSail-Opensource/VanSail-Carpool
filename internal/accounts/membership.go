@@ -37,7 +37,11 @@ func (s *Service) HasPaidTraffic(ctx context.Context, user model.User) (bool, er
 	if s.eligibility == nil {
 		return false, errors.New("member eligibility is unavailable")
 	}
-	return s.eligibility.HasPaidTraffic(ctx, user.ID, user.AccountGeneration)
+	paid, err := s.eligibility.HasPaidTraffic(ctx, user.ID, user.AccountGeneration)
+	if err != nil {
+		return false, err
+	}
+	return paid, nil
 }
 
 // CheckCommunityMembership asks Telegram for canonical membership facts and

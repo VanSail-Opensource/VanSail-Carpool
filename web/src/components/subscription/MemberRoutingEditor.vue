@@ -61,7 +61,7 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
             <legend class="sr-only">{{ t('managedRouting.ruleNumber', { number: row.index + 1 }) }}</legend>
             <div class="route-rule__header">
               <span class="route-rule__index" aria-hidden="true">{{ row.index + 1 }}</span>
-              <span class="route-rule__summary" :aria-label="t('managedRouting.ruleNumber', { number: row.index + 1 })">
+              <span class="route-rule__summary">
                 <span>{{ row.inbound }}</span>
                 <UIcon name="i-ph-arrow-right" aria-hidden="true" />
                 <span class="route-rule__template">{{ row.template }}</span>
