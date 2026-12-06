@@ -18,8 +18,10 @@ and coupon components below remain in those supported flows.
 - `CatalogChunkState.vue` loads each selected pane or demonstration independently. An explicit retry restores failed local styles and requests the same module in the open document. Switching modes discards late responses and leaves the tab bar available.
 - `BillingDemo.vue` opens from the current mode's icon-led demonstration button.
   It composes `TrafficBillingScene.vue` or `HourlyBillingScene.vue` as a persistent
-  mock interface driven by the player's continuous animation-frame clock.
-  Nine traffic and six hourly chapters each last 3.2 seconds. The pure
+  mock interface with animated, semantic two-dimensional usage graphs, driven by the
+  player's visibility-aware clock. Animated scene updates are capped at 30 per second
+  even on high-refresh screens; captions and chapter controls update when their
+  content changes. Nine traffic and six hourly chapters each last 3.2 seconds. The pure
   synthetic presentation functions in `billingDemo.ts` interpolate usage while
   keeping wallet debits discrete at their purchase boundaries. The shared
   `useIllustrationPlayback` owns seek, pause/resume, replay, chapter selection,

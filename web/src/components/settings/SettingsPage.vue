@@ -27,29 +27,31 @@ onMounted(() => void preferences.refresh())
       <SettingsNavigationRow icon="i-ph-sliders-horizontal-bold" :label="$t('diy.title')" path="/settings/diy" />
     </div>
     <InlineNotice v-if="preferences.error" tone="warning">{{ preferences.error }}<UButton variant="link" :label="$t('common.tryAgain')" @click="preferences.refresh()" /></InlineNotice>
-    <USkeleton v-if="preferences.loading && !preferences.value" class="h-48" />
-    <NotificationSettings />
-    <section class="settings-section">
-      <h2>{{ $t('settings.subscription') }}</h2>
-      <SettingsComboControls />
-      <SettingsPAYGControls />
-    </section>
-    <section class="settings-section">
-      <h2>{{ $t('settings.display') }}</h2>
-      <template v-if="preferences.value?.activeCombo">
-        <SettingsSwitchRow :label="$t('settings.showAroundTx')" :enabled="preferences.value.showAroundTx" :disabled="preferences.blocked" @update="preferences.save({ showAroundTx: $event })" />
-        <SettingsSwitchRow :label="$t('settings.showActivity')" :enabled="preferences.value.showActivity" :disabled="preferences.blocked" @update="preferences.save({ showActivity: $event })" />
-      </template>
-      <div class="settings-selectors"><LanguageControl show-label /><CurrencyControl show-label /></div>
-    </section>
-    <section class="settings-section">
-      <h2>{{ $t('settings.community') }}</h2>
-      <SettingsSwitchRow :label="$t('settings.showReferralUsername')" :description="$t('settings.showReferralUsernameHint')" :enabled="preferences.value?.showReferralUsername ?? true" :disabled="!preferences.value || preferences.blocked" @update="preferences.save({ showReferralUsername: $event })" />
-      <USkeleton v-if="settings.tagLoading.value" class="h-12" />
-      <GroupMemberTagEditor v-else-if="settings.tag.value?.groupJoined" :state="settings.tag.value" :saving="settings.tagSaving.value" :disabled="settings.tagBlocked.value" :error="settings.tagError.value" @save="settings.saveTag" />
-      <InlineNotice v-if="settings.tagError.value && !settings.tag.value?.groupJoined" tone="warning">{{ settings.tagError.value }}<UButton variant="link" :label="$t('common.tryAgain')" @click="settings.loadTag()" /></InlineNotice>
-      <UButton v-else-if="settings.tagError.value" variant="link" :label="$t('common.tryAgain')" :disabled="settings.tagSaving.value" @click="settings.loadTag()" />
-    </section>
+    <p v-if="preferences.loading && !preferences.value" class="sr-only" role="status">{{ $t('common.loading') }}</p>
+    <div class="settings-groups">
+      <NotificationSettings />
+      <section class="settings-section">
+        <h2>{{ $t('settings.subscription') }}</h2>
+        <SettingsComboControls />
+        <SettingsPAYGControls />
+      </section>
+      <section class="settings-section">
+        <h2>{{ $t('settings.display') }}</h2>
+        <template v-if="preferences.value?.activeCombo">
+          <SettingsSwitchRow :label="$t('settings.showAroundTx')" :enabled="preferences.value.showAroundTx" :disabled="preferences.blocked" @update="preferences.save({ showAroundTx: $event })" />
+          <SettingsSwitchRow :label="$t('settings.showActivity')" :enabled="preferences.value.showActivity" :disabled="preferences.blocked" @update="preferences.save({ showActivity: $event })" />
+        </template>
+        <div class="settings-selectors"><LanguageControl show-label /><CurrencyControl show-label /></div>
+      </section>
+      <section class="settings-section">
+        <h2>{{ $t('settings.community') }}</h2>
+        <SettingsSwitchRow v-if="preferences.value" :label="$t('settings.showReferralUsername')" :description="$t('settings.showReferralUsernameHint')" :enabled="preferences.value.showReferralUsername" :disabled="preferences.blocked" @update="preferences.save({ showReferralUsername: $event })" />
+        <USkeleton v-if="settings.tagLoading.value" class="h-12" />
+        <GroupMemberTagEditor v-else-if="settings.tag.value?.groupJoined" :state="settings.tag.value" :saving="settings.tagSaving.value" :disabled="settings.tagBlocked.value" :error="settings.tagError.value" @save="settings.saveTag" />
+        <InlineNotice v-if="settings.tagError.value && !settings.tag.value?.groupJoined" tone="warning">{{ settings.tagError.value }}<UButton variant="link" :label="$t('common.tryAgain')" @click="settings.loadTag()" /></InlineNotice>
+        <UButton v-else-if="settings.tagError.value" variant="link" :label="$t('common.tryAgain')" :disabled="settings.tagSaving.value" @click="settings.loadTag()" />
+      </section>
+    </div>
   </div>
 </template>
 

@@ -86,6 +86,10 @@ func (m *Master) Start(ctx context.Context) error {
 		m.configureAutomaticLeases(global)
 	}
 	m.ctx, m.cancel = context.WithCancel(ctx)
+	if m.logArchive != nil {
+		m.wg.Add(1)
+		go m.pruneLogArchive(m.ctx)
+	}
 	m.wg.Add(1)
 	go m.runAutomaticLeases()
 	if repo, ok := m.service.repo.(TrafficBatchRepository); ok {
