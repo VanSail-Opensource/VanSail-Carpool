@@ -39,16 +39,24 @@ The IP Lookup entrance in `ComingSoonLinks.vue` remains available to members wit
 with the connection and active-IP limit rows. The strip keeps the three rate
 values on one hairline surface and draws a short combined-rate sparkline from
 the mounted panel's own samples; the online status dot breathes and the
-sparkline end point pulses unless reduced motion is requested. When the agent
-supplies admission limits, each count renders as a labelled progress row
-(`value / limit`) with warning treatment at or above the cap. Without limits the
-counts collapse into a quiet three-column list. A changed count shows a brief
+sparkline end point pulses unless reduced motion is requested. The sparkline is
+omitted until there is a real series, so the card has no empty divider. When the
+agent supplies admission limits, each count renders as a labelled progress row
+(`value / limit`) with a percentage chip: accent below 60%, warning from 60% to
+89%, and danger from 90% or when the server reports exceedance. Without limits
+the counts collapse into a quiet three-column list. A changed count shows a brief
 up/down delta chip; first observations and hidden pages stay static. Each changed
 numeric text node still settles in place. Labels and counts wrap on narrow
 panels. Total counts are decimal strings; missing totals from older or
 unavailable agents remain unknown. `memberActivity.ts` projects the server's
 expiring status: a fresh open flow is online even with zero sampled activity;
 offline requires complete fresh coverage reporting no open flows.
+
+`LimitCountdown.vue` renders the backend limit countdown when one exists: a
+growing warning bar until new connections pause, or a draining success bar until
+the temporary block releases. It ticks locally between polls and restarts from
+the server value on every fresh observation; reduced motion keeps the bar static
+while the seconds remain current.
 
 New members without any access see `NewUserJourney.vue` below the animated
 `AddBalanceGuide.vue`: three staggered steps (add balance, choose a squad,

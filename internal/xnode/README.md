@@ -602,6 +602,12 @@ bidirectional firewall confirmation, command results and snapshot replacement.
 Command waiting never occupies the frame-send queue. Connection limits use fresh
 available node counts and block only new admission when the global threshold
 is reached. Missing nodes mark totals incomplete and do not force blocking.
+While active IPs exceed their limit, stale automatic-lease associations for
+unreported addresses are pruned so the member's lease inventory recovers. The
+block stays unlimited while any reported parameter remains above its limit;
+once all are within limits it persists for one `BlockNewAfterSeconds` countdown
+before release. The master cannot revoke an agent's early lease grant, so agent
+deadlines remain authoritative.
 Node liveness uses fresh native telemetry independently of activity capabilities
 and migration ownership; older ready agents and agents awaiting cutover remain
 online while their unsampled counts stay excluded from admission decisions.
@@ -1320,7 +1326,10 @@ interval, using twice the current configured duration. Configuration changes
 apply to future grants/renewals; older global writers preserve existing settings.
 
 `automatic_lease_heap.go` indexes expiry without stale heap entries. Expiry clears
-IP and cached snapshot state without removal commands. `automatic_lease_delivery.go`
+IP and cached snapshot state without removal commands. `automatic_lease_prune.go`
+drops a member's associations for addresses absent from fresh reports while the
+active-IP limit is exceeded, without touching another member's shared grant.
+`automatic_lease_delivery.go`
 builds shared generation-sorted snapshots only after grants, renewals or expiry,
 returns private batches of 256 and tracks bounded durable-ban-release intents.
 Nodes need one acknowledged generation watermark rather than per-IP ACK maps.

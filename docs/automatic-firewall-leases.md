@@ -43,6 +43,15 @@ reports; previously delivered agent deadlines remain effective. An agent process
 restart can recover unexpired kernel deadlines. A new master epoch preserves a
 longer prior deadline until its original expiry.
 
+When a member's reported active IPs exceed the active-IP limit, the master also
+drops that member's lease associations whose address has not appeared in a
+fresh report for the telemetry grace window. Reported IPs still above the limit
+keep the temporary new-connection block; once every reported parameter is
+within its limit, the block remains for one configured `BlockNewAfterSeconds`
+countdown before admission resumes. Stale associations belong to the same
+member only; a lease shared with another member keeps its grant until the normal
+deadline.
+
 ## Accounting, bans and privacy
 
 The lease system releases individual exact-IP bans through the durable firewall

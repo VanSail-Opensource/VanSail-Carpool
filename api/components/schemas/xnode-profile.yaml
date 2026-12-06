@@ -50,6 +50,7 @@ XNodeProfileMetrics:
     reasons: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/reasons' }
     exceededReasons: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/exceededReasons' }
     blockPendingSeconds: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/blockPendingSeconds' }
+    limitCountdown: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/limitCountdown' }
     fetchedAt: { type: string, format: date-time }
     nodes: { type: array, items: { $ref: '#/XNodeProfileNode' } }
     usage: { type: array, maxItems: 7, items: { $ref: '#/XNodeProfileUsage' } }

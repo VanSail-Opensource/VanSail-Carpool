@@ -83,6 +83,7 @@ func (m *Master) evaluateGlobalBlocks(now time.Time, global GlobalConfig, native
 		m.ownerBlocks = map[string]bool{}
 		m.ownerBlockReasons = map[string][]string{}
 		m.exceededSince = map[string]time.Time{}
+		m.blockReleaseAt = map[string]time.Time{}
 		return peers
 	}
 	activeTotals, establishedTotals := map[string]int64{}, map[string]int64{}
@@ -134,23 +135,64 @@ func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid 
 	for owner := range m.exceededSince {
 		owners[owner] = struct{}{}
 	}
+	for owner := range m.ownerBlocks {
+		owners[owner] = struct{}{}
+	}
+	for owner := range m.blockReleaseAt {
+		owners[owner] = struct{}{}
+	}
+	principalsByOwner := map[string][]int64{}
+	for principal, owner := range paid {
+		if owner != "" {
+			principalsByOwner[owner] = append(principalsByOwner[owner], int64(principal))
+		}
+	}
 	nextExceededSince := map[string]time.Time{}
 	nextOwnerBlocks := map[string]bool{}
 	nextOwnerReasons := map[string][]string{}
+	nextReleaseAt := map[string]time.Time{}
 	delay := time.Duration(global.BlockNewAfterSeconds) * time.Second
+	staleAfter := time.Duration(max(30, global.Telemetry.ReportSeconds*5)) * time.Second
 	for owner := range owners {
+		if global.ActiveIPLimit > 0 && len(ipSets[owner]) > global.ActiveIPLimit {
+			// Drop lease records whose address no longer appears in a fresh
+			// report. The reported count still decides whether the block holds.
+			m.automaticLeases.pruneStaleOwnerLeases(principalsByOwner[owner], ipSets[owner], now, staleAfter)
+		}
 		reasons := evaluateOwnerLimitReasons(global, activeTotals[owner], establishedTotals[owner], len(ipSets[owner]))
-		if len(reasons) == 0 {
+		if len(reasons) > 0 {
+			if m.ownerBlocks[owner] {
+				nextOwnerBlocks[owner] = true
+				nextOwnerReasons[owner] = reasons
+				continue
+			}
+			since, ok := m.exceededSince[owner]
+			if !ok || now.Before(since) {
+				since = now
+			}
+			nextExceededSince[owner] = since
+			if delay <= 0 || now.Sub(since) >= delay {
+				nextOwnerBlocks[owner] = true
+				nextOwnerReasons[owner] = reasons
+			}
 			continue
 		}
-		since, ok := m.exceededSince[owner]
-		if !ok || now.Before(since) {
-			since = now
+		// Every parameter is within its limit. A previously blocked owner
+		// keeps the temporary block for one configured interval, then releases.
+		if !m.ownerBlocks[owner] {
+			continue
 		}
-		nextExceededSince[owner] = since
-		if delay <= 0 || now.Sub(since) >= delay {
+		if delay <= 0 {
+			continue
+		}
+		releaseAt, ok := m.blockReleaseAt[owner]
+		if !ok {
+			releaseAt = now.Add(delay)
+		}
+		if now.Before(releaseAt) {
 			nextOwnerBlocks[owner] = true
-			nextOwnerReasons[owner] = reasons
+			nextReleaseAt[owner] = releaseAt
+			nextOwnerReasons[owner] = append([]string(nil), m.ownerBlockReasons[owner]...)
 		}
 	}
 	blocks := map[int]bool{}
@@ -162,6 +204,7 @@ func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid 
 	m.exceededSince = nextExceededSince
 	m.ownerBlocks = nextOwnerBlocks
 	m.ownerBlockReasons = nextOwnerReasons
+	m.blockReleaseAt = nextReleaseAt
 	m.globalBlocks = blocks
 	return peers
 }

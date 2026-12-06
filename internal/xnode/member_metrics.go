@@ -125,6 +125,13 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 				result.Reasons = append(result.Reasons, UserLimit{Reason: reason, Scope: "new_connection"})
 			}
 		}
+		if releaseAt, ok := m.blockReleaseAt[userID]; ok && global.BlockNewAfterSeconds > 0 && releaseAt.After(result.FetchedAt) {
+			remaining := releaseAt.Sub(result.FetchedAt)
+			sec := min(global.BlockNewAfterSeconds, int((remaining+time.Second-1)/time.Second))
+			if sec > 0 {
+				result.LimitCountdown = &LimitCountdown{Kind: "release", RemainingSeconds: sec, TotalSeconds: global.BlockNewAfterSeconds}
+			}
+		}
 	} else if len(exceeded) > 0 && global.BlockNewAfterSeconds > 0 {
 		delay := time.Duration(global.BlockNewAfterSeconds) * time.Second
 		remaining := delay
@@ -138,6 +145,7 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 			}
 			if sec > 0 {
 				blockPending = &sec
+				result.LimitCountdown = &LimitCountdown{Kind: "block_pending", RemainingSeconds: sec, TotalSeconds: global.BlockNewAfterSeconds}
 			}
 		}
 	}

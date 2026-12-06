@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net/netip"
 	"testing"
 	"time"
 
@@ -194,6 +195,78 @@ func TestGlobalBlockDelayAndMultiMetricLimits(t *testing.T) {
 	}
 	if len(metrics.Reasons) == 0 || metrics.Reasons[0].Reason != limitReasonEstablishedConnections {
 		t.Fatalf("expected %s reason, got %+v", limitReasonEstablishedConnections, metrics.Reasons)
+	}
+}
+
+func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testing.T) {
+	global := GlobalConfig{
+		ActiveIPLimit:        1,
+		BlockNewAfterSeconds: 10,
+		Telemetry:            wire.TelemetryPolicy{ReportSeconds: 5, SampleSeconds: 1},
+	}
+	master, _, now := newLimitTestHarness(global)
+	for _, ip := range []string{"8.8.8.8", "9.9.9.9", "7.7.7.7"} {
+		if _, err := master.automaticLeases.manualGrant(1, ip, *now); err != nil {
+			t.Fatalf("manualGrant(%s): %v", ip, err)
+		}
+	}
+	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8", "9.9.9.9"})
+	if err := master.reconcile(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := master.automaticLeases.leases[netip.MustParseAddr("7.7.7.7")]; ok {
+		t.Fatal("stale lease for an unreported IP was retained")
+	}
+	if master.Blocked(1) {
+		t.Fatal("block must wait for the configured continuous exceedance")
+	}
+	if metrics, err := master.UserMetrics(context.Background(), "member"); err != nil || metrics.LimitCountdown == nil ||
+		metrics.LimitCountdown.Kind != "block_pending" || metrics.LimitCountdown.RemainingSeconds != 10 {
+		t.Fatalf("pending countdown = %#v, err = %v", metrics.LimitCountdown, err)
+	}
+
+	// The two reported IPs still exceed the limit, so the block remains
+	// indefinite even though the stale lease was pruned.
+	*now = now.Add(10 * time.Second)
+	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8", "9.9.9.9"})
+	if err := master.reconcile(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !master.Blocked(1) {
+		t.Fatal("reported active IPs above the limit did not block new connections")
+	}
+	if _, ok := master.blockReleaseAt["member"]; ok {
+		t.Fatal("release countdown started while a reported parameter still exceeded")
+	}
+
+	// Once the reported count is within the limit, the temporary block gets a
+	// fresh countdown before it is released.
+	*now = now.Add(time.Second)
+	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8"})
+	if err := master.reconcile(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	releaseAt, ok := master.blockReleaseAt["member"]
+	if !master.Blocked(1) || !ok || !releaseAt.Equal(now.Add(10*time.Second)) {
+		t.Fatalf("release countdown = %v, blocked = %v, want %v", releaseAt, master.Blocked(1), now.Add(10*time.Second))
+	}
+	if metrics, err := master.UserMetrics(context.Background(), "member"); err != nil || !metrics.Limited ||
+		metrics.LimitCountdown == nil || metrics.LimitCountdown.Kind != "release" || metrics.LimitCountdown.RemainingSeconds != 10 {
+		t.Fatalf("release countdown = %#v, limited=%v, err=%v", metrics.LimitCountdown, metrics.Limited, err)
+	}
+
+	*now = now.Add(9 * time.Second)
+	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8"})
+	if err := master.reconcile(context.Background()); err != nil || !master.Blocked(1) {
+		t.Fatalf("block released before the countdown: blocked=%v err=%v", master.Blocked(1), err)
+	}
+	*now = now.Add(time.Second)
+	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8"})
+	if err := master.reconcile(context.Background()); err != nil || master.Blocked(1) {
+		t.Fatalf("block did not release after the countdown: blocked=%v err=%v", master.Blocked(1), err)
+	}
+	if _, ok := master.blockReleaseAt["member"]; ok {
+		t.Fatal("release timer survived an unblock")
 	}
 }
 

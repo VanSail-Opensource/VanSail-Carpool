@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shallowRef } from 'vue'
 import type { XNodeUserMetrics } from '@/api/xnodeMember'
 
+import LimitCountdown from './LimitCountdown.vue'
 import MemberLiveMetrics from './MemberLiveMetrics.vue'
 import MemberLiveValues from './MemberLiveValues.vue'
 
@@ -78,15 +79,15 @@ describe('MemberLiveMetrics', () => {
         incomplete: true,
         exceededReasons: ['global_connection_limit'],
         blockPendingSeconds: 7,
+        limitCountdown: { kind: 'block_pending', remainingSeconds: 7, totalSeconds: 10 },
       },
     }
     const onActivity = vi.fn()
-    // The pending-block notice is rendered inside InlineNotice, so the stub must keep its default slot.
-    const wrapper = shallowMount(MemberLiveMetrics, { props: { onActivity }, global: { renderStubDefaultSlot: true } })
+    const wrapper = shallowMount(MemberLiveMetrics, { props: { onActivity } })
     expect(onActivity).toHaveBeenLastCalledWith('offline')
     expect(wrapper.getComponent(MemberLiveValues).props('metrics')?.connections).toBe(0)
     expect(wrapper.text()).toContain('memberNodes.incomplete')
-    expect(wrapper.text()).toContain('memberNodes.blockPending')
+    expect(wrapper.getComponent(LimitCountdown).props('countdown')).toEqual({ kind: 'block_pending', remainingSeconds: 7, totalSeconds: 10 })
     expect(wrapper.get('[role="status"]').text()).toBe('dashboard.offline')
     wrapper.unmount()
     expect(onActivity).toHaveBeenLastCalledWith('unavailable')

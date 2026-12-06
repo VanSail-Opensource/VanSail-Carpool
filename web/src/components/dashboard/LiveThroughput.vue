@@ -49,7 +49,7 @@ const showLine = computed(() => samples.value.length > 1)
         <span class="live-throughput__value"><MemberMetricValue :value="rate.value" :unit="rate.unit" /></span>
       </div>
     </div>
-    <div class="live-throughput__spark" aria-hidden="true" :data-live="showLine">
+    <div v-if="showLine" class="live-throughput__spark" aria-hidden="true" :data-live="showLine">
       <svg viewBox="0 0 100 36" preserveAspectRatio="none" focusable="false">
         <polyline v-if="showLine" :points="sparkline" />
       </svg>

@@ -12,6 +12,8 @@ export interface BandwidthTile {
   raw: number | null
 }
 
+export type CapacityLevel = 'safe' | 'warn' | 'critical'
+
 export interface CapacityTile {
   key: 'activeConnections' | 'openConnections' | 'activeIps'
   icon: string
@@ -20,6 +22,8 @@ export interface CapacityTile {
   numeric: number | null
   limit: number
   ratio: number
+  percent: number | null
+  level: CapacityLevel
   exceeded: boolean
 }
 
@@ -61,6 +65,18 @@ function ratio(value: number | null, limit: number): number {
   return Math.min(1, Math.max(0, value / limit))
 }
 
+function percent(value: number | null, limit: number): number | null {
+  if (value == null || limit <= 0 || !Number.isFinite(value)) return null
+  return Math.round(Math.min(1, Math.max(0, value / limit)) * 100)
+}
+
+function capacityLevel(value: number | null, limit: number, exceeded: boolean): CapacityLevel {
+  if (limit <= 0 || value == null) return 'safe'
+  if (exceeded || value >= limit * 0.9) return 'critical'
+  if (value >= limit * 0.6) return 'warn'
+  return 'safe'
+}
+
 function openConnectionCount(raw: string | null | undefined): number | null {
   if (raw == null) return null
   const parsed = Number(raw)
@@ -84,6 +100,8 @@ export function buildCapacityTiles(metrics: DeepReadonly<XNodeUserMetrics> | nul
       numeric: active,
       limit: activeLimit,
       ratio: ratio(active, activeLimit),
+      percent: percent(active, activeLimit),
+      level: capacityLevel(active, activeLimit, reasons.includes('global_connection_limit') || (activeLimit > 0 && active != null && active > activeLimit)),
       exceeded: reasons.includes('global_connection_limit') || (activeLimit > 0 && active != null && active > activeLimit),
     },
     {
@@ -94,6 +112,8 @@ export function buildCapacityTiles(metrics: DeepReadonly<XNodeUserMetrics> | nul
       numeric: open,
       limit: openLimit,
       ratio: ratio(open, openLimit),
+      percent: percent(open, openLimit),
+      level: capacityLevel(open, openLimit, reasons.includes('global_established_connection_limit') || (openLimit > 0 && open != null && open > openLimit)),
       exceeded: reasons.includes('global_established_connection_limit') || (openLimit > 0 && open != null && open > openLimit),
     },
     {
@@ -104,6 +124,8 @@ export function buildCapacityTiles(metrics: DeepReadonly<XNodeUserMetrics> | nul
       numeric: ips,
       limit: ipLimit,
       ratio: ratio(ips, ipLimit),
+      percent: percent(ips, ipLimit),
+      level: capacityLevel(ips, ipLimit, reasons.includes('global_active_ip_limit') || (ipLimit > 0 && ips != null && ips > ipLimit)),
       exceeded: reasons.includes('global_active_ip_limit') || (ipLimit > 0 && ips != null && ips > ipLimit),
     },
   ]

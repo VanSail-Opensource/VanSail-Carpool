@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, shallowRef, watch } from 'vue'
 import { xnodeMemberApi } from '@/api/xnodeMember'
-import InlineNotice from '@/components/common/InlineNotice.vue'
 import { useSubscriptionData } from '@/components/subscription/useSubscriptionData'
 import { useI18n } from '@/i18n'
 import { activityDeadline, memberActivity, type ActivityStatus } from './memberActivity'
+import LimitCountdown from './LimitCountdown.vue'
 import MemberLiveValues from './MemberLiveValues.vue'
 
 const emit = defineEmits<{ activity: [value: ActivityStatus] }>()
@@ -43,21 +43,11 @@ onScopeDispose(() => {
   if (expiryTimer) globalThis.clearTimeout(expiryTimer)
   emit('activity', 'unavailable')
 })
-const reasons = computed(() => [...new Set(value.value?.reasons.map(item => {
+const countdown = computed(() => value.value?.limitCountdown ?? null)
+const reasons = computed(() => countdown.value?.kind === 'release' ? [] : [...new Set(value.value?.reasons.map(item => {
   const key = `memberNodes.reasons.${item.reason}`
   return t(key) === key ? t('memberNodes.reasons.unknown') : t(key)
 }) ?? [])])
-const pendingNotice = computed(() => {
-  const metrics = value.value
-  const seconds = metrics?.blockPendingSeconds
-  if (!fresh.value || !metrics || seconds == null || seconds <= 0 || !metrics.exceededReasons.length) return null
-  const names = metrics.exceededReasons.map(reason => {
-    const key = `memberNodes.shortReasons.${reason}`
-    const label = t(key)
-    return label === key ? reason : label
-  })
-  return t('memberNodes.blockPending', { reasons: names.join(t('memberNodes.reasonSeparator')), seconds })
-})
 const statusLabel = computed(() => loading.value && !value.value ? t('common.loading') : t(`dashboard.${activity.value === 'unavailable' ? 'activityUnavailable' : activity.value}`))
 </script>
 
@@ -68,10 +58,10 @@ const statusLabel = computed(() => loading.value && !value.value ? t('common.loa
       <UButton class="member-live-metrics__refresh" variant="ghost" color="neutral" icon="i-ph-arrow-clockwise" :disabled="loading || refreshing" :aria-label="t('common.refresh')" @click="refresh()" />
     </div>
     <MemberLiveValues :metrics="fresh ? value : null" />
+    <LimitCountdown v-if="countdown" :countdown="countdown" />
     <div class="member-live-metrics__notices" aria-live="polite">
       <p v-if="error" class="text-sm text-muted">{{ error }}</p>
       <template v-if="fresh && value">
-        <InlineNotice v-if="pendingNotice" tone="warning">{{ pendingNotice }}</InlineNotice>
         <p v-for="reason in reasons" :key="reason" class="text-sm text-warning">{{ reason }}</p>
         <p v-if="value.incomplete" class="text-xs text-muted">{{ t('memberNodes.incomplete') }}</p>
       </template>

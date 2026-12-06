@@ -186,6 +186,7 @@ declare module 'vue' {
     KnowledgePage: typeof import('./src/components/knowledge/KnowledgePage.vue')['default']
     KnowledgePrompt: typeof import('./src/components/knowledge/KnowledgePrompt.vue')['default']
     LanguageControl: typeof import('./src/components/layout/LanguageControl.vue')['default']
+    LimitCountdown: typeof import('./src/components/dashboard/LimitCountdown.vue')['default']
     LineChart: typeof import('./src/components/charts/LineChart.vue')['default']
     LivePrice: typeof import('./src/components/common/LivePrice.vue')['default']
     LiveSourceNote: typeof import('./src/components/ip-lookup/LiveSourceNote.vue')['default']

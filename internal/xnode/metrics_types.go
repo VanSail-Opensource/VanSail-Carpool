@@ -34,6 +34,12 @@ type NodeMetrics struct {
 	Logs                   []json.RawMessage           `json:"logs"`
 }
 
+type LimitCountdown struct {
+	Kind             string `json:"kind"`
+	RemainingSeconds int    `json:"remainingSeconds"`
+	TotalSeconds     int    `json:"totalSeconds"`
+}
+
 type UserMetrics struct {
 	ActivityStatus    string     `json:"activityStatus"`
 	ActivityExpiresAt *time.Time `json:"activityExpiresAt"`
@@ -42,17 +48,18 @@ type UserMetrics struct {
 	ActiveIPs         int        `json:"activeIps"`
 	// Admission limits mirror the committed global policy. Zero means the
 	// metric is unlimited, so members can render usage without inventing caps.
-	ConnectionLimit            int         `json:"connectionLimit"`
-	EstablishedConnectionLimit int         `json:"establishedConnectionLimit"`
-	ActiveIPLimit              int         `json:"activeIpLimit"`
-	UploadBytesPerSecond       float64     `json:"uploadBytesPerSecond"`
-	DownloadBytesPerSecond     float64     `json:"downloadBytesPerSecond"`
-	Incomplete                 bool        `json:"incomplete"`
-	Limited                    bool        `json:"limited"`
-	Reasons                    []UserLimit `json:"reasons"`
-	ExceededReasons            []string    `json:"exceededReasons"`
-	BlockPendingSeconds        *int        `json:"blockPendingSeconds"`
-	FetchedAt                  time.Time   `json:"fetchedAt"`
+	ConnectionLimit            int             `json:"connectionLimit"`
+	EstablishedConnectionLimit int             `json:"establishedConnectionLimit"`
+	ActiveIPLimit              int             `json:"activeIpLimit"`
+	UploadBytesPerSecond       float64         `json:"uploadBytesPerSecond"`
+	DownloadBytesPerSecond     float64         `json:"downloadBytesPerSecond"`
+	Incomplete                 bool            `json:"incomplete"`
+	Limited                    bool            `json:"limited"`
+	Reasons                    []UserLimit     `json:"reasons"`
+	ExceededReasons            []string        `json:"exceededReasons"`
+	BlockPendingSeconds        *int            `json:"blockPendingSeconds"`
+	LimitCountdown             *LimitCountdown `json:"limitCountdown,omitempty"`
+	FetchedAt                  time.Time       `json:"fetchedAt"`
 }
 type UserLimit struct {
 	NodeID string `json:"nodeId"`

@@ -60,11 +60,13 @@ function limitText(row: (typeof rows.value)[number]): string {
         class="live-limit"
         :class="{ 'live-limit--exceeded': row.exceeded }"
         :data-metric="row.key"
+        :data-level="row.level"
       >
         <div class="live-limit__row">
           <span class="live-limit__label"><UIcon :name="row.icon" aria-hidden="true" /><span>{{ t(row.labelKey) }}</span></span>
           <span class="live-limit__reading">
             <span><strong>{{ row.value ?? t('common.notAvailable') }}</strong><small v-if="row.limit > 0">/ {{ row.limit }}</small></span>
+            <span v-if="row.percent != null" class="live-limit__percent">{{ row.percent }}%</span>
             <span
               v-if="row.trend"
               class="live-limit__trend"
@@ -86,7 +88,7 @@ function limitText(row: (typeof rows.value)[number]): string {
           :aria-valuemax="row.limit"
           :aria-valuetext="limitText(row)"
         >
-          <span :class="{ 'is-exceeded': row.exceeded }" :style="{ transform: `scaleX(${row.ratio})` }" />
+          <span :style="{ transform: `scaleX(${row.ratio})` }" />
         </div>
       </div>
     </section>
@@ -107,7 +109,6 @@ function limitText(row: (typeof rows.value)[number]): string {
         </dd>
       </div>
     </dl>
-    <p v-if="hasLimits" class="member-live-values__hint">{{ t('memberNodes.activeConnectionsHint') }}</p>
   </div>
 </template>
 
@@ -122,22 +123,27 @@ function limitText(row: (typeof rows.value)[number]): string {
 .live-limit__reading { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .38rem; color: var(--text); font-variant-numeric: tabular-nums; }
 .live-limit__reading strong { font: 600 .95rem var(--font-mono); }
 .live-limit__reading small { color: var(--text-faint); font: .68rem var(--font-mono); }
+.live-limit__percent { color: var(--text-faint); font: 600 .64rem var(--font-mono); }
+.live-limit[data-level='warn'] .live-limit__percent,
+.live-limit[data-level='warn'] .live-limit__label,
+.live-limit[data-level='warn'] .live-limit__label :deep(.iconify) { color: var(--warning); }
+.live-limit[data-level='critical'] .live-limit__percent,
+.live-limit[data-level='critical'] .live-limit__label,
+.live-limit[data-level='critical'] .live-limit__label :deep(.iconify) { color: var(--danger); }
 .live-limit__trend { display: inline-flex; align-items: center; gap: .05rem; padding: .06rem .26rem .06rem .18rem; border-radius: 999px; font: 600 .64rem var(--font-mono); line-height: 1.25; }
 .live-limit__trend :deep(.iconify) { font-size: .72rem; }
 .live-limit__trend--up { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); animation: live-trend-in 360ms var(--ease-out) both; }
 .live-limit__trend--down { color: var(--text-muted); background: color-mix(in srgb, var(--text-muted) 10%, transparent); animation: live-trend-in 360ms var(--ease-out) both; }
 .live-limit__meter { height: .32rem; overflow: hidden; border-radius: 999px; background: var(--line); }
 .live-limit__meter > span { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: inherit; background: var(--accent); transition: transform 360ms var(--ease-out), background-color 200ms var(--ease-out); }
-.live-limit__meter > span.is-exceeded { background: var(--warning); }
-.live-limit--exceeded .live-limit__label { color: var(--warning); }
-.live-limit--exceeded .live-limit__label :deep(.iconify) { color: var(--warning); }
+.live-limit[data-level='warn'] .live-limit__meter > span { background: var(--warning); }
+.live-limit[data-level='critical'] .live-limit__meter > span { background: var(--danger); }
 .live-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin: 0; padding-top: .62rem; border-top: 1px solid var(--line); }
 .live-counts__item { display: grid; min-width: 0; gap: .2rem; }
 .live-counts__item dt { display: inline-flex; align-items: center; gap: .28rem; min-width: 0; color: var(--text-faint); font-size: .66rem; line-height: 1.3; }
 .live-counts__item dt :deep(.iconify) { flex: 0 0 auto; color: var(--text-muted); font-size: .82rem; }
 .live-counts__item dt > span { min-width: 0; overflow-wrap: anywhere; }
 .live-counts__item dd { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: 1rem; font-weight: 600; }
-.member-live-values__hint { margin: 0; color: var(--text-faint); font-size: .7rem; line-height: 1.45; }
 @keyframes live-trend-in {
   from { opacity: 0; transform: translateY(-3px); }
   to { opacity: 1; transform: none; }
