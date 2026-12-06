@@ -16,6 +16,7 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/ids"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/purchaseops"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/requestauth"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 	"github.com/go-chi/chi/v5"
@@ -54,6 +55,7 @@ func newMemberHourlyFixture(t *testing.T) memberHourlyFixture {
 		t.Fatal(err)
 	}
 	s.deps.Hourly = hourlybilling.New(s.deps.Store, s.deps.Settings, nil, vault)
+	s.deps.PurchaseOperations = purchaseops.NewService(s.deps.Store, nil)
 	s.deps.Accounts = accounts.NewService(s.deps.Store, nil, nil, nil, nil, nil, []int64{actor.TelegramID}, time.Hour)
 	if err := s.deps.Store.SaveXNodeGroup(ctx, xnode.Group{ID: "member-hourly", Name: "Hourly hidden legacy", Enabled: true}); err != nil {
 		t.Fatal(err)
