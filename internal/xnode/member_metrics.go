@@ -17,7 +17,11 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 	}
 	nodes, reasons, err := m.service.metricNodeScope(ctx, identity)
 	if err != nil {
-		return UserMetrics{}, err
+		// An account without an X-Node identity has no node scope or limits yet.
+		if !errors.Is(err, ErrNotFound) {
+			return UserMetrics{}, err
+		}
+		nodes, reasons = map[string]bool{}, nil
 	}
 	global, err := m.service.Global(ctx)
 	if err != nil {
@@ -38,7 +42,11 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 	activeIPs := map[string]struct{}{}
 	principals, err := m.service.MemberPrincipals(ctx, userID, "")
 	if err != nil {
-		return result, err
+		// An unprovisioned member simply has no principals to report.
+		if !errors.Is(err, ErrNotFound) {
+			return result, err
+		}
+		principals = nil
 	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
