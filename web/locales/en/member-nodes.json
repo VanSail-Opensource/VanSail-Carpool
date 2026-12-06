@@ -3,7 +3,7 @@
     "live": "Live usage",
     "activeConnections": "Traffic-active connections",
     "openConnections": "Established connections",
-    "activeConnectionsHint": "Configured active connection, established connection, and active IP limits apply to new connections after continuous exceedance.",
+    "activeConnectionsHint": "Connection and IP limits pause new connections after sustained exceedance.",
     "combinedRate": "Combined speed",
     "activeIps": "Active IPs",
     "bandwidthGroup": "Live bandwidth",
@@ -15,6 +15,9 @@
       "global_established_connection_limit": "established connection limit",
       "global_active_ip_limit": "active IP limit"
     },
+    "trendUp": "Up {delta}",
+    "trendDown": "Down {delta}",
+    "limitProgress": "{label}: {value} of {limit}",
     "connectionCounts": "{active} / {total}",
     "connectionsLabel": "{active} traffic-active connections / {total} open connections",
     "connectionsHint": "Traffic-active / total open connections. Only traffic-active connections count toward the limit.",

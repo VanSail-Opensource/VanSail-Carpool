@@ -47,7 +47,7 @@ function readAccess(): Promise<{ activeCombo: boolean; balance: { minor: string;
   if (!state.deferAccess) return Promise.resolve(result(true, '100'))
   return new Promise(resolve => { pendingAccess.push({ owner, release: (combo, minor) => resolve(result(combo, minor)) }) })
 }
-api.getCommunityAccess = async () => ({ activeCombo: (await readAccess()).activeCombo })
+api.getCommunityAccess = async () => { const access = await readAccess(); return { activeCombo: access.activeCombo, hasPaidTraffic: access.activeCombo } }
 api.getBalance = async () => ({ balance: (await readAccess()).balance, paymentMethods: [], pendingPaymentOrder: null,
   addAmountLimits: { minimum: { minor: '100', currency: 'TXB', display: '1.00 TXB' }, maximum: { minor: '10000', currency: 'TXB', display: '100.00 TXB' }, updatedAt: now } })
 ipLookupApi.state = async () => ({ enabled: false, lookupFee: null, refreshFee: null, allowance: null })

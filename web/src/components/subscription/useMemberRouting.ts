@@ -40,7 +40,7 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   const traceEndpoints = computed(() => endpointItems.value.filter(endpoint => choices.value.some(choice => choice.inboundNodeId === start.value && choice.inboundEndpointId === endpoint.value)))
   const templates = computed(() => current.value?.templates.map(item => ({ value: item.id, label: item.name })) ?? [])
   const locked = computed(() => busy.value || !!current.value && !['active', 'disabled'].includes(current.value.plan.phase))
-  const routeStatus = computed(() => previewError.value ? 'error' : previewing.value ? 'checking' : locked.value || JSON.stringify(choices.value) !== savedChoices ? 'draft' : current.value?.plan.phase === 'disabled' || current.value?.plan.reason ? 'disabled' : 'active')
+  const routeStatus = computed(() => previewError.value ? 'error' : previewing.value ? 'checking' : locked.value ? 'deploying' : JSON.stringify(choices.value) !== savedChoices ? 'draft' : current.value?.plan.phase === 'disabled' || current.value?.plan.reason ? 'disabled' : 'active')
   const canSave = computed(() => !!current.value && !loading.value && !locked.value && !previewing.value && !previewError.value && !error.value && choices.value.every(c => c.inboundEndpointId && c.outboundEndpointId && c.inboundNodeId && c.outboundNodeId && c.templateId && c.inboundNodeId !== c.outboundNodeId))
   const canSpeedtest = computed(() => routeStatus.value === 'active' && !current.value?.plan.reason && !!trace.value?.rules.length && !!startEndpoint.value && !loading.value && !error.value)
   async function load() {

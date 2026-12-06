@@ -153,10 +153,13 @@ CommunityMembership:
 CommunityAccess:
   type: object
   additionalProperties: false
-  required: [activeCombo]
+  required: [activeCombo, hasPaidTraffic]
   properties:
     activeCombo:
       type: boolean
+    hasPaidTraffic:
+      type: boolean
+      description: The member has purchased, been granted, or held paid traffic access before. The member shell uses this to avoid re-treating a zero-balance returning member as new.
 
 AgreementRequest:
   type: object

@@ -6,6 +6,10 @@ import { useSessionStore } from '@/stores/session'
 interface CommunityAccessContext {
   activeCombo: Readonly<ShallowRef<boolean>>
   positiveBalance: Readonly<ShallowRef<boolean>>
+  // Durable purchase/paid-traffic evidence. Unlike the live balance or the
+  // current combo, it stays true after access expires, so returning members are
+  // never sent back through the limited new-member shell.
+  paidTraffic: Readonly<ShallowRef<boolean>>
   hasAccess: ComputedRef<boolean>
   loading: Readonly<ShallowRef<boolean>>
   refresh: () => Promise<void>
@@ -25,8 +29,9 @@ function createCommunityAccess(eligible: () => boolean): CommunityAccessContext 
   const session = useSessionStore()
   const activeCombo = shallowRef(false)
   const positiveBalance = shallowRef(false)
+  const paidTraffic = shallowRef(false)
   const loading = shallowRef(true)
-  const hasAccess = computed(() => activeCombo.value || positiveBalance.value)
+  const hasAccess = computed(() => activeCombo.value || positiveBalance.value || paidTraffic.value)
   let disposed = false
   let revision = 0
   let pending: Promise<void> | null = null
@@ -40,10 +45,14 @@ function createCommunityAccess(eligible: () => boolean): CommunityAccessContext 
     const request = Promise.all([
       api.getCommunityAccess()
         .then((response) => {
-          if (valid()) activeCombo.value = response.activeCombo
+          if (!valid()) return
+          activeCombo.value = response.activeCombo
+          paidTraffic.value = response.hasPaidTraffic === true
         })
         .catch(() => {
-          if (valid()) activeCombo.value = false
+          if (!valid()) return
+          activeCombo.value = false
+          paidTraffic.value = false
         }),
       api.getBalance()
         .then((response) => {
@@ -67,6 +76,7 @@ function createCommunityAccess(eligible: () => boolean): CommunityAccessContext 
     pending = null
     activeCombo.value = false
     positiveBalance.value = false
+    paidTraffic.value = false
     loading.value = false
   }
   watch(() => eligible() ? session.user?.id ?? null : null, owner => {
@@ -75,7 +85,7 @@ function createCommunityAccess(eligible: () => boolean): CommunityAccessContext 
   }, { immediate: true, flush: 'sync' })
   onScopeDispose(() => { disposed = true; clear() })
 
-  return { activeCombo: readonly(activeCombo), positiveBalance: readonly(positiveBalance), hasAccess, loading: readonly(loading), refresh }
+  return { activeCombo: readonly(activeCombo), positiveBalance: readonly(positiveBalance), paidTraffic: readonly(paidTraffic), hasAccess, loading: readonly(loading), refresh }
 }
 
 export function useCommunityAccess(eligible: () => boolean = () => true): CommunityAccessContext {

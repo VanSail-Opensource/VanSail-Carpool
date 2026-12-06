@@ -30,6 +30,16 @@ func (s *Service) CheckCommunityAccess(ctx context.Context, user model.User) (bo
 	return s.hasActiveCombo(ctx, user.ID)
 }
 
+// HasPaidTraffic reports durable paid-access evidence for the member shell.
+// Unlike CheckCommunityAccess it stays true after an entitlement expires or the
+// wallet reaches zero, so a returning member is never presented as new.
+func (s *Service) HasPaidTraffic(ctx context.Context, user model.User) (bool, error) {
+	if s.eligibility == nil {
+		return false, errors.New("member eligibility is unavailable")
+	}
+	return s.eligibility.HasPaidTraffic(ctx, user.ID, user.AccountGeneration)
+}
+
 // CheckCommunityMembership asks Telegram for canonical membership facts and
 // evaluates the active-combo window separately from membership history.
 func (s *Service) CheckCommunityMembership(ctx context.Context, user model.User) (CommunityMembership, error) {

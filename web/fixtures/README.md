@@ -610,3 +610,11 @@ mocked preferences API, instead of assigning a display-only snapshot.
 confirmed-state path for navigation and Knowledgebase scenarios.
 `detector-retirement-audit.ts` supplies member preferences before mounting
 `DetectorRetirementAudit.vue`; its browser-admin scenario remains independent.
+
+## Member motion and returning-member audit additions
+
+- `payg-audit.html?live` increments the 72-hour summary and every squad's traffic/spending on each poll, so the traffic delta chip, share meter and value summary can be inspected.
+- `detector-retirement-audit.html?member&native&limits` adds admission limits to the member live metrics so the limit progress rows and trend chips can be inspected.
+- `subscription-audit.html?shell&mode=home&zero-balance&paid-traffic` (also `&payg`, `&hourly` or `&combo`) proves a zero-balance returning member keeps the full member shell. `zero-balance` alone shows the add-balance guide and three-step journey.
+- `stablecoin-audit.html?payment` shows the pending transfer watch panel; `payment-return-audit.html?crypto&pending` shows the same notice on the provider-return receipt.
+- `routing-audit.html?diy&populated&split&local-preview&slow` keeps the routing save in flight long enough to inspect the save track and animated graph paths.

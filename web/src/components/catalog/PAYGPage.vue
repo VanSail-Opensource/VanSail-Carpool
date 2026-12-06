@@ -6,12 +6,29 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { useSubscriptionData } from '@/components/subscription/useSubscriptionData'
 import { useI18n } from '@/i18n'
 import { usePreferencesStore } from '@/stores/preferences'
+import type { PAYGSquad } from '@/api/payg'
 import PAYGSquadCard from './PAYGSquadCard.vue'
+import PAYGSummary from './PAYGSummary.vue'
 
 const { t } = useI18n()
 const preferences = usePreferencesStore()
 const { value: data, loading, error, refresh } = useSubscriptionData(paygApi.get, 15_000, 'payg.loadFailed', undefined, '/api/v1/payg')
 const squads = computed(() => data.value?.squads.filter(item => item.squad.paygState !== 'hidden') ?? [])
+const visibleTraffic = computed(() => squads.value.reduce((total, item) => {
+  try {
+    return total + BigInt(item.trafficBytes)
+  } catch {
+    return total
+  }
+}, 0n))
+function trafficShare(item: PAYGSquad): number {
+  if (visibleTraffic.value <= 0n) return 0
+  try {
+    return Number(BigInt(item.trafficBytes) * 1000n / visibleTraffic.value) / 1000
+  } catch {
+    return 0
+  }
+}
 const emit = defineEmits<{ ready: [value: boolean] }>()
 watch(loading, value => emit('ready', !value), { immediate: true })
 </script>
@@ -26,9 +43,12 @@ watch(loading, value => emit('ready', !value), { immediate: true })
     <div v-if="loading" class="payg-page__grid"><span class="sr-only" role="status">{{ $t('common.loading') }}</span><SkeletonBlock v-for="index in 3" :key="index" height="9rem" /></div>
     <template v-else-if="data">
       <p v-if="!squads.length" class="payg-page__empty">{{ t('payg.empty') }}</p>
-      <div v-else class="payg-page__grid payg-page__grid--content">
-        <PAYGSquadCard v-for="(item, index) in squads" :key="item.squad.id" :item="item" :style="{ '--entry-delay': `${Math.min(index, 5) * 30}ms` }" />
-      </div>
+      <template v-else>
+        <PAYGSummary :traffic-bytes="data.trafficBytes" :spent="data.spent" :balance="data.balance" :squad-count="squads.length" />
+        <div class="payg-page__grid payg-page__grid--content">
+          <PAYGSquadCard v-for="(item, index) in squads" :key="item.squad.id" :item="item" :share="trafficShare(item)" :style="{ '--entry-delay': `${Math.min(index, 5) * 30}ms` }" />
+        </div>
+      </template>
     </template>
   </section>
 </template>

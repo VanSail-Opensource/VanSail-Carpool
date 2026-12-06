@@ -21,7 +21,9 @@ const tone = computed(() => props.status === 'available' ? 'green'
 .payg-status-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .payg-status-trigger:active { background: var(--surface-raised); }
 .payg-status-dot { display: block; width: .4375rem; height: .4375rem; border-radius: 50%; background: var(--dot-color); }
-.payg-status-dot--green { --dot-color: var(--ui-success); }
+.payg-status-dot--green { --dot-color: var(--ui-success); animation: payg-status-ready 2.8s ease-in-out infinite; }
+@keyframes payg-status-ready { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ui-success) 0%, transparent); opacity: .72; } 50% { box-shadow: 0 0 0 .18rem color-mix(in srgb, var(--ui-success) 18%, transparent); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .payg-status-dot--green { animation: none; } }
 .payg-status-dot--grey { --dot-color: var(--ui-text-dimmed); }
 .payg-status-dot--red { --dot-color: var(--ui-error); }
 .payg-status-dot--yellow { --dot-color: var(--ui-warning); }

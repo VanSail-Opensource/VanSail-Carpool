@@ -37,14 +37,18 @@ and coupon components below remain in those supported flows.
   Example prices remain explicitly illustrative, and all copy lives in
   `locales/*/payg.json` under `payg.demo`.
 - `PAYGPage.vue` polls owner-scoped availability through the shared
-  subscription-data lifecycle. Account balance and the rolling 72-hour summary
-  are omitted from Explore; authoritative accounting remains unchanged.
-  `PAYGPage.test.ts` covers loading, empty results, hidden account totals and
-  retained inventory after a failed refresh.
-- `PAYGSquadCard.vue` adds
-  per-GiB pricing, availability and raw traffic/spending to the shared card.
+  subscription-data lifecycle. It now leads with `PAYGSummary.vue`: the rolling
+  72-hour data delivered, recorded spending and current balance, with a live
+  flow marker and a “pay only for data you use” value line. Authoritative
+  accounting remains unchanged. `PAYGPage.test.ts` covers loading, empty results
+  and retained inventory after a failed refresh.
+- `PAYGSquadCard.vue` adds per-GiB pricing, availability, raw traffic/spending,
+  a share-of-recent-traffic meter and a short positive traffic delta when a poll
+  shows new usage. Changed traffic, spending and price values settle in place;
+  reduced motion removes the tick, pulse and share transition.
 - `PAYGStatusDot.vue` exposes localized availability through a keyboard/touch
-  popover. Reduced motion disables the opacity/ring animation.
+  popover. Available squads use a soft readiness pulse; reduced motion disables
+  the opacity/ring animation.
 - `CatalogSquadStep.vue` passes active-term add-squad selections to
   `SquadSelector.vue`, which composes `SquadPricingTable.vue` and
   `SquadPricingCard.vue`. `CatalogSquadStep.test.ts` and

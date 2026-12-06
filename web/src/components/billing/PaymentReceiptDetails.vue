@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n'
 import { isBrowserExperience } from '@/utils/experience'
 import { formatDateTime, formatMoney } from '@/utils/format'
 import { paymentChannelLabel } from './paymentOptions'
+import StablecoinWatch from './StablecoinWatch.vue'
 import WalletPaymentSuccess from './WalletPaymentSuccess.vue'
 
 type PaymentReceipt = FeaturePaymentOrder | FeaturePaymentReturnStatus
@@ -62,6 +63,8 @@ const cryptoAmount = computed(() => receipt.value?.actualCryptoAmount && receipt
   ? `${receipt.value.actualCryptoAmount} ${receipt.value.actualCryptoCurrency}`
   : null)
 const showReceipt = computed(() => Boolean(receipt.value) || props.state === 'checking' || props.state === 'pending')
+const stablecoinPending = computed(() => props.state === 'pending' && receipt.value != null
+  && (receipt.value.provider === 'bepusdt' || receipt.value.providerRail.startsWith('usdt.') || receipt.value.providerRail.startsWith('usdc.')))
 
 const receiptFields = computed(() => {
   const details = receipt.value
@@ -103,6 +106,8 @@ function localized(key: string, fallback: string): string {
             :icon="statusIcon"
             :description="description"
           />
+
+          <StablecoinWatch v-if="stablecoinPending" />
 
           <section v-if="showReceipt" class="payment-receipt__amount" :class="{ 'payment-receipt__amount--animated': showWalletAnimation }" :aria-label="balanceLabel">
             <WalletPaymentSuccess v-if="showWalletAnimation && receipt" :amount="receipt.txb" :phase="phase" :progress="progress" hide-done />

@@ -33,6 +33,7 @@
     "loadFailed": "无法加载 DIY 设置，草稿已保留。",
     "conflict": "设置已在其他位置修改。刷新可更新版本并保留草稿，请检查后再次保存。",
     "saved": "订阅设置已保存。",
+    "saving": "正在保存并下发更改。",
     "routingPending": "设置已保存，路由正在等待部署。",
     "routingFailed": "设置已保存，路由需要恢复，请检查部署状态。",
     "validationFailed": "请检查标记的选项后再保存。",

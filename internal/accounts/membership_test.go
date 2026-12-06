@@ -44,6 +44,25 @@ func TestSingleSpaceMembershipRefreshPreservesOtherCurrentFacts(t *testing.T) {
 	}
 }
 
+func TestHasPaidTrafficUsesDurableEvidenceAndGeneration(t *testing.T) {
+	t.Parallel()
+	user := model.User{ID: "user-1", TelegramID: 42, AccountGeneration: 7}
+	repository := &accountsRepository{paidTraffic: true}
+	service := newAccountsServiceForTest(repository, nil, nil, nil, validAccountsSettings(), 1)
+	paid, err := service.HasPaidTraffic(context.Background(), user)
+	if err != nil || !paid || repository.paidTrafficCalls != 1 {
+		t.Fatalf("HasPaidTraffic() = %t, %v; calls = %d", paid, err, repository.paidTrafficCalls)
+	}
+	repository.paidTrafficErr = errors.New("paid traffic read failed")
+	if paid, err := service.HasPaidTraffic(context.Background(), user); !errors.Is(err, repository.paidTrafficErr) || paid {
+		t.Fatalf("HasPaidTraffic() error = %v, paid = %t", err, paid)
+	}
+	noEligibility := NewService(repository, nil, nil, nil, nil, validAccountsSettings(), []int64{1}, time.Hour)
+	if paid, err := noEligibility.HasPaidTraffic(context.Background(), user); err == nil || paid {
+		t.Fatalf("HasPaidTraffic() without eligibility = %t, %v", paid, err)
+	}
+}
+
 func TestCreateCommunityInviteIsPerSpaceAndEntitlementGated(t *testing.T) {
 	t.Parallel()
 

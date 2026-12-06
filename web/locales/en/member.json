@@ -38,6 +38,14 @@
     "billingHourlyCopy": "Enable only the squads you need and pay hour by hour with no traffic cap.",
     "billingTrafficAdvantage": "No commitment — unused balance stays yours.",
     "billingHourlyAdvantage": "Stop anytime it no longer fits — flexible, with no long-term lock-in.",
+    "starterCurrent": "Start here",
+    "starterTitle": "Get connected in three steps",
+    "starterExplore": "Explore plans",
+    "starterSteps": {
+      "addBalance": { "title": "Add balance", "hint": "Your balance stays yours until you use it." },
+      "choose": { "title": "Choose a squad", "hint": "Charge by traffic or by hour. Compare nodes and prices first." },
+      "connect": { "title": "Connect", "hint": "Import your subscription once access is active." }
+    },
     "unavailable": "Dashboard unavailable",
     "loadFailed": "Dashboard data could not be loaded."
   },

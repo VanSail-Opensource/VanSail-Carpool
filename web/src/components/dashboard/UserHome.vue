@@ -15,23 +15,20 @@ import HomeSubscriptionEntrance from '@/components/subscription/HomeSubscription
 import KnowledgeHomeCard from '@/components/knowledge/KnowledgeHomeCard.vue'
 import AddBalanceGuide from './AddBalanceGuide.vue'
 import HomePreferences from './HomePreferences.vue'
+import NewUserJourney from './NewUserJourney.vue'
 import UsagePanel from './UsagePanel.vue'
 import UsageBreakdownPanel from './UsageBreakdownPanel.vue'
 import MemberLiveMetrics from './MemberLiveMetrics.vue'
 import type { ActivityStatus } from './memberActivity'
 
 const { dashboard, loading, refreshing, error, usageRatio, activeSquadNames, load } = useDashboard()
-const { activeCombo: hasValidCombo, refresh: refreshCommunityAccess } = useCommunityAccess()
+const { activeCombo: hasValidCombo, hasAccess: hasMemberAccess, loading: accessLoading, refresh: refreshCommunityAccess } = useCommunityAccess()
 const sessionStore = useSessionStore()
-const positiveBalance = computed(() => {
-  try {
-    return dashboard.value !== null && BigInt(dashboard.value.balance.minor) > 0n
-  } catch {
-    return false
-  }
-})
-const hasAccess = computed(() => hasValidCombo.value || positiveBalance.value || dashboard.value?.activePurchase != null || Boolean(dashboard.value?.subscriptionReady))
-const isNewUser = computed(() => !sessionStore.isAdmin && !hasAccess.value)
+
+// The shell access read covers combo, live balance and durable paid-traffic
+// evidence. Dashboard fields add the current purchase and first-sync state.
+const hasAccess = computed(() => hasMemberAccess.value || dashboard.value?.activePurchase != null || Boolean(dashboard.value?.subscriptionReady))
+const isNewUser = computed(() => !sessionStore.isAdmin && !accessLoading.value && !hasAccess.value)
 // The limit-based Usage meter only describes a fixed-term combo quota. A
 // pay-as-you-go-only account has no meaningful limit percentage, so the panel
 // and its empty state stay hidden while Usage Breakdown remains available.
@@ -136,6 +133,7 @@ function requestTopUp(): void {
           </div>
           <HomeSubscriptionEntrance v-if="hasAccess" />
           <AddBalanceGuide v-else @add-balance="requestTopUp" />
+          <NewUserJourney v-if="isNewUser" />
           <MemberLiveMetrics @activity="activity = $event" />
           <template v-if="hasAccess">
             <UsageBreakdownPanel class="home-layout__usage" />

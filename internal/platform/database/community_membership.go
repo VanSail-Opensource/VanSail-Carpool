@@ -44,6 +44,27 @@ func (s *Store) HasActiveCombo(ctx context.Context, userID string, now time.Time
 	return eligible, nil
 }
 
+// HasPaidTraffic reports durable paid-access evidence for the member shell.
+// It intentionally ignores the current balance and active windows: a member who
+// purchased a combo, PAYG traffic or an hourly enrollment is not new again after
+// their access expires or their wallet reaches zero.
+func (s *Store) HasPaidTraffic(ctx context.Context, userID string, generation int64) (bool, error) {
+	if strings.TrimSpace(userID) == "" {
+		return false, ErrConflict
+	}
+	var exists bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(
+		SELECT 1 FROM purchases WHERE user_id=$1
+		UNION ALL
+		SELECT 1 FROM xnode_payg_accounts WHERE user_id=$1 AND (purchased_bytes>0 OR credit_bytes>0)
+		UNION ALL
+		SELECT 1 FROM hourly_enrollments WHERE owner_id=$1 AND account_generation=$2)`, userID, generation).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("check paid traffic access: %w", err)
+	}
+	return exists, nil
+}
+
 // Preserve exact nanosecond boundaries when retained RFC3339Nano strings use
 // different fractional widths. A paid PAYG row is an independent qualification.
 func memberEligibility(ctx context.Context, reader purchaseSquadQueryer, userID string, now time.Time) (bool, error) {

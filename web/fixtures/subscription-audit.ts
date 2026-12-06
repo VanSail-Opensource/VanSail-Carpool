@@ -93,7 +93,10 @@ api.getAutoRenewal = async () => ({ purchaseId:'fixture-purchase',enabled:true,c
 pricingApi.renewalInfo = async () => ({ policy: { dynamicEnabled: false }, quote: null, graceSeconds: 0 }) as never
 api.getCommunityAccess = async () => {
   if (params.has('access-delay')) await new Promise(resolve => setTimeout(resolve, Number(params.get('access-delay')) || 1800))
-  return { activeCombo: !params.has('inactive') && (!params.has('zero-balance') || params.has('combo')) }
+  return {
+    activeCombo: !params.has('inactive') && (!params.has('zero-balance') || params.has('combo')),
+    hasPaidTraffic: params.has('paid-traffic') || params.has('payg') || params.has('hourly') || params.has('combo'),
+  }
 }
 const fixturePurchase = { id:'fixture-purchase',comboId:'fixture-combo',comboName:'Tokyo monthly',price:{currency:'TXB',minor:'1000',display:'10.00 TXB'},grossPrice:{currency:'TXB',minor:'1000',display:'10.00 TXB'},couponDiscount:{currency:'TXB',minor:'0',display:'0.00 TXB'},couponGrantId:null,validFrom:at(-7*day),validUntil:at(23*day),status:'active',autoRenewEnabled:true,trafficLimitBytes:'100000000000',resetStrategy:'MONTH_ROLLING',squadUuids:['international'],createdAt:at(-7*day),updatedAt:at(0) }
 api.getDashboard = async () => {

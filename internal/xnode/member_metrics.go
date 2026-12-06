@@ -31,10 +31,13 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		reasons = []UserLimit{}
 	}
 	result := UserMetrics{
-		ActivityStatus: "unavailable",
-		Reasons:        reasons,
-		Limited:        len(reasons) > 0,
-		FetchedAt:      m.service.now(),
+		ActivityStatus:             "unavailable",
+		Reasons:                    reasons,
+		Limited:                    len(reasons) > 0,
+		ConnectionLimit:            global.ConnectionLimit,
+		EstablishedConnectionLimit: global.EstablishedConnectionLimit,
+		ActiveIPLimit:              global.ActiveIPLimit,
+		FetchedAt:                  m.service.now(),
 	}
 	var offlineExpiry, onlineExpiry time.Time
 	var totalConnections big.Int

@@ -23,6 +23,12 @@
     "editNode": "Edit routes for {name}",
     "showAll": "Show all routes",
     "ruleNumber": "Rule {number}",
+    "ruleCount": "Rules: {count}",
+    "saveStates": {
+      "saving": { "title": "Saving routes", "hint": "Validating the new path and access." },
+      "deploying": { "title": "Applying routes", "hint": "Sending the path to every node." },
+      "pending": { "title": "Waiting for nodes", "hint": "The new path takes effect after each node confirms." }
+    },
     "moveUp": "Move rule up",
     "moveDown": "Move rule down",
     "empty": "No custom routes. Traffic follows the node's default routing.",
@@ -50,6 +56,7 @@
     "routeState": {
       "active": "Applied",
       "draft": "Unsaved changes",
+      "deploying": "Applying",
       "checking": "Checking route",
       "error": "Route unavailable",
       "disabled": "Needs review"

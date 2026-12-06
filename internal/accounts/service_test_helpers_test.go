@@ -31,6 +31,9 @@ type accountsRepository struct {
 	requiredAgreementIDs []string
 	activeCombo          bool
 	activeComboErr       error
+	paidTraffic          bool
+	paidTrafficErr       error
+	paidTrafficCalls     int
 }
 
 func (r *accountsRepository) UpsertTelegramUser(_ context.Context, _ model.TelegramProfile, admin bool) (model.User, bool, error) {
@@ -66,6 +69,10 @@ func (r *accountsRepository) UpdateCommunityMembership(_ context.Context, _ stri
 }
 func (r *accountsRepository) HasActiveCombo(context.Context, string, time.Time) (bool, error) {
 	return r.activeCombo, r.activeComboErr
+}
+func (r *accountsRepository) HasPaidTraffic(context.Context, string, int64) (bool, error) {
+	r.paidTrafficCalls++
+	return r.paidTraffic, r.paidTrafficErr
 }
 func (r *accountsRepository) CurrentAgreementContract(context.Context) (int, []string, error) {
 	return r.agreementRevision, append([]string(nil), r.requiredAgreementIDs...), nil

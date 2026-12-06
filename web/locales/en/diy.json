@@ -33,6 +33,7 @@
     "loadFailed": "Could not load DIY settings. Your draft is retained.",
     "conflict": "Settings changed elsewhere. Refresh to load current revisions while keeping your draft, then review and save.",
     "saved": "Subscription settings saved.",
+    "saving": "Saving and deploying changes.",
     "routingPending": "Settings saved. Routing deployment is pending.",
     "routingFailed": "Settings are saved. Routing needs recovery; review its deployment status.",
     "validationFailed": "Review the highlighted options before saving.",

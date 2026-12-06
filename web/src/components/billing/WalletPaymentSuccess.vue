@@ -5,10 +5,15 @@ import type { PaymentConfirmationPhase } from '@/composables/usePaymentConfirmat
 import { useI18n } from '@/i18n'
 import { formatMoney } from '@/utils/format'
 
-const props = defineProps<{ amount: FeaturePaymentOrder['txb']; hideDone?: boolean; phase: PaymentConfirmationPhase; progress: number }>()
+const props = defineProps<{ amount: FeaturePaymentOrder['txb']; hideDone?: boolean; phase: PaymentConfirmationPhase; progress: number; kind?: 'transfer' | 'credit' }>()
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 const checkProgress = computed(() => Math.max(0, Math.min(1, (props.progress - 0.7) / 0.3)))
+const detected = computed(() => ['waiting', 'coins'].includes(props.phase))
+const phaseLabel = computed(() => {
+  if (detected.value) return props.kind === 'credit' ? t('cryptoPayment.creditApplied') : t('cryptoPayment.transferDetected')
+  return t('cryptoPayment.balanceCredited')
+})
 const coins = computed(() => Array.from({ length: 7 }, (_, index) => {
   const travel = Math.max(0, Math.min(1, (props.progress / 0.7 - index * 0.065) / 0.58))
   const start = (index % 2 === 0 ? -1 : 1) * (32 + index * 7)
@@ -38,6 +43,10 @@ const coins = computed(() => Array.from({ length: 7 }, (_, index) => {
       </g>
     </svg>
     <div class="wallet-success__receipt" role="status" aria-live="polite" aria-atomic="true">
+      <p class="wallet-success__phase" :data-phase="detected ? 'detected' : 'credited'">
+        <span class="wallet-success__phase-dot" aria-hidden="true" />
+        {{ phaseLabel }}
+      </p>
       <h2>{{ t('cryptoPayment.confirmed') }}</h2>
       <p class="wallet-success__credit">{{ formatMoney(amount) }}</p>
       <p class="wallet-success__detail">{{ t('cryptoPayment.walletCredit') }}</p>
@@ -56,6 +65,15 @@ const coins = computed(() => Array.from({ length: 7 }, (_, index) => {
 .wallet-success__check { fill: none; stroke: var(--success); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .wallet-success__check path { stroke-width: 4; }
 .wallet-success__receipt { display: grid; gap: 0.5rem; }
+.wallet-success__phase { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.wallet-success__phase[data-phase='credited'] { color: var(--success); }
+.wallet-success__phase-dot { width: 0.38rem; height: 0.38rem; border-radius: 50%; background: var(--accent); }
+.wallet-success__phase[data-phase='detected'] .wallet-success__phase-dot { animation: wallet-phase-pulse 1s ease-in-out infinite; }
+.wallet-success__phase[data-phase='credited'] .wallet-success__phase-dot { background: var(--success); }
+@keyframes wallet-phase-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .wallet-success__phase[data-phase='detected'] .wallet-success__phase-dot { animation: none; }
+}
 .wallet-success__receipt h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.025em; }
 .wallet-success__credit { font-size: 1.7rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .wallet-success__detail { color: var(--text-muted); font-size: 0.85rem; }

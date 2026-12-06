@@ -1,12 +1,12 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import type { XNodeUserMetrics } from '@/api/xnodeMember'
 import MemberLiveValues from './MemberLiveValues.vue'
 
 vi.mock('@/composables/useMotionPreferences', () => ({ useMotionPreferences: () => ({ reducedMotion: shallowRef(true) }) }))
 vi.mock('@/i18n', () => ({
-  useI18n: () => ({ t: (key: string, values?: { value: string }) => values ? `${values.value}/s` : key }),
+  useI18n: () => ({ t: (key: string, values?: Record<string, string | number>) => values ? `${values.value ?? key}/s` : key }),
 }))
 
 const metrics: XNodeUserMetrics = {
@@ -15,27 +15,52 @@ const metrics: XNodeUserMetrics = {
   downloadBytesPerSecond: 2097152, incomplete: true, limited: false, reasons: [],
   exceededReasons: [], blockPendingSeconds: null,
 }
+const limited: XNodeUserMetrics = { ...metrics, connectionLimit: 5, establishedConnectionLimit: 10, activeIpLimit: 1 }
 
 describe('member live values', () => {
-  it('separates transfer rates from exact active, open, and IP counts', () => {
+  it('separates transfer rates from exact counts while no limits are configured', () => {
     const wrapper = mount(MemberLiveValues, { props: { metrics }, global: { stubs: { UIcon: true } } })
-    expect(wrapper.get('[data-metric="download"] dd').text()).toBe('2MiB/s')
-    expect(wrapper.get('[data-metric="upload"] dd').text()).toBe('1KiB/s')
-    expect(wrapper.get('[data-metric="totalRate"] dd').text()).toBe('2MiB/s')
-    expect(wrapper.get('[data-metric="activeConnections"] dd').text()).toBe('3')
-    expect(wrapper.get('[data-metric="openConnections"] dd').text()).toBe('9007199254740993')
-    expect(wrapper.get('[data-metric="activeIps"] dd').text()).toBe('2')
-    expect(wrapper.text()).toContain('memberNodes.activeConnectionsHint')
+    expect(wrapper.get('[data-metric="download"]').text()).toContain('2MiB/s')
+    expect(wrapper.get('[data-metric="upload"]').text()).toContain('1KiB/s')
+    expect(wrapper.get('[data-metric="totalRate"]').text()).toContain('2MiB/s')
+    expect(wrapper.get('[data-metric="activeConnections"] dd').text()).toContain('3')
+    expect(wrapper.get('[data-metric="openConnections"] dd').text()).toContain('9007199254740993')
+    expect(wrapper.get('[data-metric="activeIps"] dd').text()).toContain('2')
+    expect(wrapper.find('.live-limits').exists()).toBe(false)
+    expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('memberNodes.activeConnectionsHint')
     expect(wrapper.find('[aria-live]').exists()).toBe(false)
     wrapper.unmount()
   })
 
   it('keeps missing totals unknown while retaining fresh zero rates', async () => {
     const wrapper = mount(MemberLiveValues, { props: { metrics: null }, global: { stubs: { UIcon: true } } })
-    expect(wrapper.findAll('dd').every(value => value.text() === 'common.notAvailable')).toBe(true)
+    expect(wrapper.text()).toContain('common.notAvailable')
     await wrapper.setProps({ metrics: { ...metrics, totalConnections: undefined, downloadBytesPerSecond: 0 } })
-    expect(wrapper.get('[data-metric="openConnections"] dd').text()).toBe('common.notAvailable')
-    expect(wrapper.get('[data-metric="download"] dd').text()).toBe('0B/s')
+    expect(wrapper.get('[data-metric="openConnections"] dd').text()).toContain('common.notAvailable')
+    expect(wrapper.get('[data-metric="download"]').text()).toContain('0B/s')
+    wrapper.unmount()
+  })
+
+  it('renders configured limits as labelled progress rows and highlights exceedance', () => {
+    const wrapper = mount(MemberLiveValues, { props: { metrics: limited }, global: { stubs: { UIcon: true } } })
+    const bars = wrapper.findAll('[role="progressbar"]')
+    expect(bars).toHaveLength(3)
+    expect(bars[0]?.attributes('aria-valuenow')).toBe('3')
+    expect(bars[0]?.attributes('aria-valuemax')).toBe('5')
+    expect(wrapper.get('[data-metric="activeIps"]').classes()).toContain('live-limit--exceeded')
+    expect(wrapper.get('[data-metric="activeConnections"]').classes()).not.toContain('live-limit--exceeded')
+    expect(wrapper.text()).toContain('memberNodes.activeConnectionsHint')
+    wrapper.unmount()
+  })
+
+  it('signals a count direction briefly after a change', async () => {
+    const wrapper = mount(MemberLiveValues, { props: { metrics: limited }, global: { stubs: { UIcon: true } } })
+    await wrapper.setProps({ metrics: { ...limited, connections: 4, activeIps: 3 } })
+    await nextTick()
+    await nextTick()
+    expect(wrapper.get('[data-metric="activeConnections"] .live-limit__trend--up').text()).toContain('1')
+    expect(wrapper.find('[data-metric="activeIps"] .live-limit__trend--up').exists()).toBe(true)
     wrapper.unmount()
   })
 })

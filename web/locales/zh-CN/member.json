@@ -38,6 +38,14 @@
     "billingHourlyCopy": "按需启用车队并按小时付费，不设额外流量限制。",
     "billingTrafficAdvantage": "无需承诺，未使用的余额仍归你所有。",
     "billingHourlyAdvantage": "不合适可随时停用，灵活自由，无需长期绑定。",
+    "starterCurrent": "从这里开始",
+    "starterTitle": "三步开始使用",
+    "starterExplore": "浏览套餐",
+    "starterSteps": {
+      "addBalance": { "title": "添加余额", "hint": "在使用前，余额始终归你所有。" },
+      "choose": { "title": "选择线路", "hint": "按流量或按小时计费，先比较节点与价格。" },
+      "connect": { "title": "连接", "hint": "开通后导入订阅即可使用。" }
+    },
     "unavailable": "仪表盘不可用",
     "loadFailed": "无法加载仪表盘数据。"
   },

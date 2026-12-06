@@ -53,7 +53,7 @@ browserAccessApi.createLink = async () => {
   if (params.has('empty')) throw new ApiError(503, { code: 'UNAVAILABLE', message: '' })
   return { url: `https://panel.example/admin/access#token=constructed-preview-${state.links}`, expiresAt: new Date(Date.now() + 120_000).toISOString() }
 }
-api.getCommunityAccess = async () => ({ activeCombo: true })
+api.getCommunityAccess = async () => ({ activeCombo: true, hasPaidTraffic: true })
 api.getBalance = async () => ({ balance: utilityMoney('98765'), paymentMethods: [], pendingPaymentOrder: null, addAmountLimits: { minimum: utilityMoney('100'), maximum: utilityMoney('1000000'), updatedAt: new Date().toISOString() } })
 ipLookupApi.state = async () => ({ enabled: false }) as Awaited<ReturnType<typeof ipLookupApi.state>>
 preferencesApi.get = async () => structuredClone(fixture.preferences)

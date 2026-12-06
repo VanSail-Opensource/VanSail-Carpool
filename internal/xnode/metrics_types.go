@@ -35,19 +35,24 @@ type NodeMetrics struct {
 }
 
 type UserMetrics struct {
-	ActivityStatus         string      `json:"activityStatus"`
-	ActivityExpiresAt      *time.Time  `json:"activityExpiresAt"`
-	Connections            int64       `json:"connections"`
-	TotalConnections       *string     `json:"totalConnections"`
-	ActiveIPs              int         `json:"activeIps"`
-	UploadBytesPerSecond   float64     `json:"uploadBytesPerSecond"`
-	DownloadBytesPerSecond float64     `json:"downloadBytesPerSecond"`
-	Incomplete             bool        `json:"incomplete"`
-	Limited                bool        `json:"limited"`
-	Reasons                []UserLimit `json:"reasons"`
-	ExceededReasons        []string    `json:"exceededReasons"`
-	BlockPendingSeconds    *int        `json:"blockPendingSeconds"`
-	FetchedAt              time.Time   `json:"fetchedAt"`
+	ActivityStatus    string     `json:"activityStatus"`
+	ActivityExpiresAt *time.Time `json:"activityExpiresAt"`
+	Connections       int64      `json:"connections"`
+	TotalConnections  *string    `json:"totalConnections"`
+	ActiveIPs         int        `json:"activeIps"`
+	// Admission limits mirror the committed global policy. Zero means the
+	// metric is unlimited, so members can render usage without inventing caps.
+	ConnectionLimit            int         `json:"connectionLimit"`
+	EstablishedConnectionLimit int         `json:"establishedConnectionLimit"`
+	ActiveIPLimit              int         `json:"activeIpLimit"`
+	UploadBytesPerSecond       float64     `json:"uploadBytesPerSecond"`
+	DownloadBytesPerSecond     float64     `json:"downloadBytesPerSecond"`
+	Incomplete                 bool        `json:"incomplete"`
+	Limited                    bool        `json:"limited"`
+	Reasons                    []UserLimit `json:"reasons"`
+	ExceededReasons            []string    `json:"exceededReasons"`
+	BlockPendingSeconds        *int        `json:"blockPendingSeconds"`
+	FetchedAt                  time.Time   `json:"fetchedAt"`
 }
 type UserLimit struct {
 	NodeID string `json:"nodeId"`

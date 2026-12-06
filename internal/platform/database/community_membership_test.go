@@ -49,6 +49,35 @@ func TestCommunityMembershipPersistsFactsWithoutOnboardingTransition(t *testing.
 	}
 }
 
+func TestHasPaidTrafficPreservesReturningMemberEvidence(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	store := newTestStore(t)
+	user := createTestUser(t, store, 22006)
+	if paid, err := store.HasPaidTraffic(ctx, user.ID, user.AccountGeneration); err != nil || paid {
+		t.Fatalf("new member paid traffic = %t, %v", paid, err)
+	}
+	combo := saveTestCombo(t, store, "returning-member", 100, 30)
+	now := time.Date(2026, 8, 31, 12, 0, 0, 0, time.UTC)
+	if _, err := store.AdjustBalance(ctx, user.ID, 500, "returning-member", "test credit", now); err != nil {
+		t.Fatal(err)
+	}
+	purchase, err := store.CreatePurchase(ctx, PurchaseInput{UserID: user.ID, ComboID: combo.ID, IdempotencyKey: "returning-member"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.DB().ExecContext(ctx, `UPDATE purchases SET valid_until=$1 WHERE id=$2`, stamp(now.Add(-time.Hour)), purchase.ID); err != nil {
+		t.Fatal(err)
+	}
+	if paid, err := store.HasPaidTraffic(ctx, user.ID, user.AccountGeneration); err != nil || !paid {
+		t.Fatalf("expired purchase lost paid traffic evidence: %t, %v", paid, err)
+	}
+	if _, err := store.HasPaidTraffic(ctx, " ", 0); !errors.Is(err, ErrConflict) {
+		t.Fatalf("empty user = %v, want conflict", err)
+	}
+}
+
 func TestHasActiveComboUsesStrictCurrentActiveWindow(t *testing.T) {
 	t.Parallel()
 

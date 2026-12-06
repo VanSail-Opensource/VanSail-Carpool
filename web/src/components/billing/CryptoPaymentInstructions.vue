@@ -4,6 +4,7 @@ import type { PaymentStage } from '@/composables/usePaymentOrder'
 import { usePaymentCountdown } from '@/composables/usePaymentCountdown'
 import { useI18n } from '@/i18n'
 import CryptoPaymentTransfer from './CryptoPaymentTransfer.vue'
+import StablecoinWatch from './StablecoinWatch.vue'
 
 const props = defineProps<{
   order: FeaturePaymentOrder
@@ -44,10 +45,13 @@ const countdown = usePaymentCountdown(() => props.order.expiresAt)
       data-haptic="confirm"
       @click="emit('recreate')"
     />
-    <div v-else-if="!countdown.expired.value" class="payment-waiting" role="status">
-      <UIcon name="i-ph-clock" aria-hidden="true" />
-      {{ stage === 'cancelling' ? t('payment.cancelling') : t('payment.waiting') }}
-    </div>
+    <template v-else-if="!countdown.expired.value">
+      <StablecoinWatch />
+      <div class="payment-waiting" role="status">
+        <UIcon name="i-ph-arrows-clockwise" :class="{ 'icon-spin': stage !== 'cancelling' }" aria-hidden="true" />
+        {{ stage === 'cancelling' ? t('payment.cancelling') : t('cryptoPayment.checkingAutomatically') }}
+      </div>
+    </template>
     <UButton
       v-if="stage === 'cancelling' && error"
       block

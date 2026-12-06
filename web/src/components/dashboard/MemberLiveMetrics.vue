@@ -86,8 +86,13 @@ const statusLabel = computed(() => loading.value && !value.value ? t('common.loa
 .member-live-metrics__status { margin: .35rem 0 0; display: inline-flex; align-items: center; gap: .35rem; color: var(--text-muted); font-size: .72rem; font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; }
 .member-live-metrics__status::before { content: ''; width: .45rem; height: .45rem; border-radius: 999px; background: currentColor; flex: 0 0 auto; }
 .member-live-metrics__status[data-activity='online'] { color: var(--success); }
+.member-live-metrics__status[data-activity='online']::before { animation: member-live-online 2.6s ease-in-out infinite; }
+@keyframes member-live-online { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 .member-live-metrics__refresh { flex: 0 0 auto; min-width: 44px; min-height: 44px; }
 .member-live-metrics__notices { display: grid; gap: .45rem; }
 .member-live-metrics__notices:empty { display: none; }
 .member-live-metrics__notices p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .member-live-metrics__status[data-activity='online']::before { animation: none; }
+}
 </style>

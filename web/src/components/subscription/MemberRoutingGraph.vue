@@ -8,7 +8,7 @@ import { routingTree, type RoutingTreeNode } from './routingTree'
 import { selectorLabel } from './routingPresentation'
 import MemberRoutingTemplateDetails from './MemberRoutingTemplateDetails.vue'
 
-const props = defineProps<{ nodes: RoutingView['nodes']; paths: RoutingPath[]; trace: RoutingPath | null; selected: string; choices: RoutingChoice[]; endpoints: NonNullable<RoutingView['endpoints']>; templates: RoutingView['templates']; status: string }>()
+const props = defineProps<{ nodes: RoutingView['nodes']; paths: RoutingPath[]; trace: RoutingPath | null; selected: string; choices: RoutingChoice[]; endpoints: NonNullable<RoutingView['endpoints']>; templates: RoutingView['templates']; status: string; busy?: boolean }>()
 const emit = defineEmits<{ select: [id: string] }>()
 const { t } = useI18n()
 const viewport = shallowRef<InstanceType<typeof globalThis.HTMLDivElement> | null>(null)
@@ -40,7 +40,16 @@ const detail = shallowRef<RoutingTreeNode | null>(null)
 const detailOpen = computed({ get: () => detail.value !== null, set: value => { if (!value) detail.value = null } })
 const detailTemplates = computed(() => props.templates.filter(template => detail.value?.templateIds?.includes(template.id)))
 const excluded = computed(() => selectorLabel((detail.value?.excludedRules ?? []).flatMap(id => { const choice = props.choices.find(choice => choice.id === id); const template = props.templates.find(template => template.id === choice?.templateId); return template ? [template.match] : [] }), ''))
-const statusColor = computed(() => ({ active: 'var(--ui-success)', draft: 'var(--ui-warning)', checking: 'var(--ui-warning)', error: 'var(--ui-error)', disabled: 'var(--ui-text-dimmed)' })[props.status] ?? 'var(--ui-text-dimmed)')
+const statusColor = computed(() => ({ active: 'var(--ui-success)', draft: 'var(--ui-warning)', deploying: 'var(--ui-warning)', checking: 'var(--ui-warning)', error: 'var(--ui-error)', disabled: 'var(--ui-text-dimmed)' })[props.status] ?? 'var(--ui-text-dimmed)')
+const applied = shallowRef(false)
+let appliedTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+watch(() => props.status, (next, previous) => {
+  if (next !== 'active' || previous === 'active') return
+  if (appliedTimer !== undefined) globalThis.clearTimeout(appliedTimer)
+  applied.value = true
+  appliedTimer = globalThis.setTimeout(() => { applied.value = false }, 1100)
+})
+onScopeDispose(() => { if (appliedTimer !== undefined) globalThis.clearTimeout(appliedTimer) })
 function label(node: RoutingTreeNode) { return node.templateIds ? t('managedRouting.viewTemplate', { name: node.name }) : node.nodeId ? t('managedRouting.editNode', { name: node.name }) : node.name }
 const transform = computed(() => `translate(${view.value.offset.x} ${view.value.offset.y}) scale(${view.value.scale})`)
 function fit() { if (viewport.value) view.value = fitGraph(layout.value.width + 32, layout.value.height, viewport.value.clientWidth, viewport.value.clientHeight) }
@@ -53,7 +62,7 @@ onScopeDispose(() => observer?.disconnect())
 
 <template>
   <div class="grid gap-2 min-w-0">
-    <div ref="viewport" class="routing-viewport" role="group" :aria-label="t('managedRouting.graphHint')">
+    <div ref="viewport" class="routing-viewport" :class="{ 'is-applied': applied, 'is-busy': busy }" :data-status="status" role="group" :aria-label="t('managedRouting.graphHint')">
       <svg class="w-full h-full" :aria-label="t('managedRouting.graph')" role="group">
         <defs><marker :id="markerId" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M 0 0 L 8 4 L 0 8 Z" fill="var(--ui-text-dimmed)" /></marker></defs>
         <g :transform="transform">
@@ -73,7 +82,7 @@ onScopeDispose(() => observer?.disconnect())
 </template>
 
 <style scoped>
-.routing-viewport { height: 300px; overflow: hidden; touch-action: auto; background: transparent; }
+.routing-viewport { height: 260px; overflow: hidden; touch-action: auto; background: transparent; }
 .routing-viewport:focus-visible, .routing-node:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
 .routing-node { cursor: pointer; }
 .routing-node text { fill: var(--ui-text); font-size: 13px; pointer-events: none; }
@@ -82,8 +91,23 @@ onScopeDispose(() => observer?.disconnect())
 .node-selected { fill: var(--ui-bg); stroke: var(--ui-primary); stroke-width: 2; }
 .route-edge { stroke: var(--ui-text-dimmed); stroke-width: 1.5; }
 .route-highlight { stroke: var(--ui-primary); stroke-width: 3; }
+.routing-viewport[data-status='checking'] .route-highlight { stroke-dasharray: 5 5; animation: route-flow .75s linear infinite; }
+.routing-viewport.is-busy .route-highlight { stroke-dasharray: 5 5; animation: route-flow .75s linear infinite; }
+.routing-viewport.is-busy .route-edge { stroke-dasharray: 2 7; animation: route-flow 1.4s linear infinite; }
+.routing-viewport.is-applied .route-highlight { animation: route-applied 1s var(--ease-out); }
+.routing-viewport.is-applied .node-selected { animation: route-node-applied 1s var(--ease-out); }
+@keyframes route-flow { to { stroke-dashoffset: -20; } }
+@keyframes route-applied { 0% { opacity: .35; stroke-width: 6; } 100% { opacity: 1; stroke-width: 3; } }
+@keyframes route-node-applied { 0% { opacity: .55; } 45% { opacity: 1; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .routing-viewport[data-status='checking'] .route-highlight,
+  .routing-viewport.is-busy .route-highlight,
+  .routing-viewport.is-busy .route-edge,
+  .routing-viewport.is-applied .route-highlight,
+  .routing-viewport.is-applied .node-selected { animation: none; }
+}
 </style>
 
 <style scoped>
-@media (max-width: 599px) { .routing-viewport { height: 300px; } .routing-node text { font-size: 18px; } .routing-node .node-host { font-size: 14px; } }
+@media (max-width: 599px) { .routing-viewport { height: 240px; } .routing-node text { font-size: 18px; } .routing-node .node-host { font-size: 14px; } }
 </style>

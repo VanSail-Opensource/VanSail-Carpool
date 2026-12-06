@@ -35,14 +35,27 @@ The IP Lookup entrance in `ComingSoonLinks.vue` remains available to members wit
 
 `MemberLiveMetrics.vue` renders on `UserHome.vue` for all members (fixed-term, PAYG, pay-by-hour, and unactivated zero-balance accounts), polling owner-scoped, memory-only metrics every five seconds while visible, with incomplete-node warnings, pending block-delay countdowns, and localized limitation reasons. `MemberLiveValues.vue` and `liveMetricItems.ts` display download/upload/combined bandwidth alongside traffic-active connections, established connections, and distinct active IPs using a container-query grid.
 
-`MemberLiveValues.vue` groups upload and download rates above separate traffic-active
-and open connection counts. Each changed numeric text node settles with a short
-native animation; first observations, hidden pages and reduced motion stay static.
-Labels and counts wrap on narrow panels. The localized hint explains why the
-traffic-active count can differ from open connections. Total counts are decimal strings; missing totals from older
-or unavailable agents remain unknown. `memberActivity.ts` projects the server's
+`MemberLiveValues.vue` composes a compact throughput strip (`LiveThroughput.vue`)
+with the connection and active-IP limit rows. The strip keeps the three rate
+values on one hairline surface and draws a short combined-rate sparkline from
+the mounted panel's own samples; the online status dot breathes and the
+sparkline end point pulses unless reduced motion is requested. When the agent
+supplies admission limits, each count renders as a labelled progress row
+(`value / limit`) with warning treatment at or above the cap. Without limits the
+counts collapse into a quiet three-column list. A changed count shows a brief
+up/down delta chip; first observations and hidden pages stay static. Each changed
+numeric text node still settles in place. Labels and counts wrap on narrow
+panels. Total counts are decimal strings; missing totals from older or
+unavailable agents remain unknown. `memberActivity.ts` projects the server's
 expiring status: a fresh open flow is online even with zero sampled activity;
 offline requires complete fresh coverage reporting no open flows.
+
+New members without any access see `NewUserJourney.vue` below the animated
+`AddBalanceGuide.vue`: three staggered steps (add balance, choose a squad,
+connect) with a pulsing current step and an Explore plans action. The journey,
+the guide's billing-mode reveal and the live status dot are all disabled under
+reduced motion. The shell's durable paid-traffic evidence, not the current
+wallet balance, decides who still counts as new.
 
 `memberActivity.ts` projects native observation status using the server-relative lifetime from `fetchedAt` to `activityExpiresAt`, measured from request start with the browser's monotonic clock. Network time only shortens freshness; focus and visibility changes invalidate the prior observation until a new poll succeeds. `MemberLiveMetrics.vue` emits fresh activity, retires stale rates, and clears status on errors/unmount. `UserHome.vue` passes that status to `UsagePanel.vue`; the legacy onlineAt field no longer controls the native badge. `memberActivity.test.ts` and `MemberLiveMetrics.test.ts` cover expiry, failed or invalid timestamps, slow responses, and visibility invalidation.
 `useDashboard` and `EntitlementSummary.vue` revalidate cached purchases at validity boundaries and on visibility/focus refresh. Expired predecessors disappear immediately while successor discovery refreshes quietly; display state never changes settlement records.

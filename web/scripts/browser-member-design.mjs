@@ -91,7 +91,12 @@ export async function memberDesignScenarios(scenario, size) {
         assert.equal(await page.locator('.side-rail__member').count(), 0, 'desktop member identity remained visible')
         if (size.name === 'desktop') assert.equal(await page.locator('.side-rail a[href="/subscription"]').isVisible(), true)
       }
-      if (name === 'explore-traffic') assert.equal(await page.locator('.payg-summary').count(), 0, 'traffic page repeated account totals')
+      if (name === 'explore-traffic') {
+        const summary = page.locator('.payg-summary')
+        assert.equal(await summary.count(), 1, 'traffic page value summary is missing')
+        assert.equal(await summary.getByText('You pay only for the data you use.').count(), 1, 'traffic page value framing is missing')
+        assert.equal(await summary.locator('a, button').count(), 0, 'traffic summary introduced a duplicate funding action')
+      }
       if (name === 'activity') await inspectBetLabel(page)
       if (name === 'subscription') await inspectHostName(page)
       if (name === 'explore-hourly') {

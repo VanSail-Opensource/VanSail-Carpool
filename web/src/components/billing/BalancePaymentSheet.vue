@@ -180,7 +180,7 @@ onScopeDispose(() => { preparation++ })
 
       <WalletPaymentSuccess
         v-else-if="couponRedemption && couponCreditsWallet" :amount="{ currency: 'TXB', minor: couponRedemption.balanceDeltaMinor, display: '' }"
-        :phase="confirmationPhase" :progress="confirmationProgress" @done="closeSheet"
+        :phase="confirmationPhase" :progress="confirmationProgress" kind="credit" @done="closeSheet"
       >
         <small>{{ $t('payment.balanceAfter', { amount: formatMoney({ currency: 'TXB', minor: couponRedemption.balanceAfterMinor, display: '' }) }) }}</small>
       </WalletPaymentSuccess>

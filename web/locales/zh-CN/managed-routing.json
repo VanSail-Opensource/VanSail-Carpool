@@ -23,6 +23,12 @@
     "editNode": "编辑 {name} 的路由",
     "showAll": "显示全部路由",
     "ruleNumber": "规则 {number}",
+    "ruleCount": "规则数：{count}",
+    "saveStates": {
+      "saving": { "title": "正在保存路由", "hint": "正在校验新路径与访问权限。" },
+      "deploying": { "title": "正在应用路由", "hint": "正在将路径下发到所有节点。" },
+      "pending": { "title": "等待节点确认", "hint": "每个节点确认后新路径才会生效。" }
+    },
     "moveUp": "上移规则",
     "moveDown": "下移规则",
     "empty": "暂无自定义路由，流量遵循节点默认路由。",
@@ -50,6 +56,7 @@
     "routeState": {
       "active": "已应用",
       "draft": "尚未保存",
+      "deploying": "正在应用",
       "checking": "正在检查路由",
       "error": "路由不可用",
       "disabled": "需要检查"

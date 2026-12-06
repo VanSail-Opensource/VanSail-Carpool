@@ -3,7 +3,7 @@
     "live": "实时用量",
     "activeConnections": "活跃连接数",
     "openConnections": "已建立连接数",
-    "activeConnectionsHint": "当活跃连接、已建立连接或活跃 IP 持续超出所配上限时，将限制新建连接。",
+    "activeConnectionsHint": "连接与活跃 IP 持续超出上限后，将暂停新建连接。",
     "combinedRate": "总实时速率",
     "activeIps": "活跃 IP 数",
     "bandwidthGroup": "实时带宽",
@@ -15,6 +15,9 @@
       "global_established_connection_limit": "已建立连接上限",
       "global_active_ip_limit": "活跃 IP 上限"
     },
+    "trendUp": "上升 {delta}",
+    "trendDown": "下降 {delta}",
+    "limitProgress": "{label}：{value} / {limit}",
     "connectionCounts": "{active} / {total}",
     "connectionsLabel": "{active} 个有流量活动的连接 / {total} 个已建立连接",
     "connectionsHint": "有流量活动的连接 / 已建立连接总数。连接限制仅计算有流量活动的连接。",

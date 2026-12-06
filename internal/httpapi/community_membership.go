@@ -16,7 +16,8 @@ type communityMembershipResponse struct {
 }
 
 type communityAccessResponse struct {
-	ActiveCombo bool `json:"activeCombo"`
+	ActiveCombo    bool `json:"activeCombo"`
+	HasPaidTraffic bool `json:"hasPaidTraffic"`
 }
 
 func (s *Server) communityAccess(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +30,14 @@ func (s *Server) communityAccess(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, r, http.StatusBadGateway, "COMMUNITY_ACCESS_UNAVAILABLE", "Community access could not be checked.")
 		return
 	}
-	writeJSON(w, http.StatusOK, communityAccessResponse{ActiveCombo: active})
+	// Prior paid access is presentation evidence for the member shell. A failed
+	// optional read must not reclassify a returning member as new, so it fails
+	// open to the full member surface instead of sending them to the limited UI.
+	paid, paidErr := s.deps.Accounts.HasPaidTraffic(r.Context(), user)
+	if paidErr != nil && s.deps.Logger != nil {
+		s.deps.Logger.Warn("member paid traffic access unavailable", "request_id", middlewareRequestID(r), "error", paidErr)
+	}
+	writeJSON(w, http.StatusOK, communityAccessResponse{ActiveCombo: active, HasPaidTraffic: paidErr != nil || paid})
 }
 
 func (s *Server) communityMembershipCheck(w http.ResponseWriter, r *http.Request) {

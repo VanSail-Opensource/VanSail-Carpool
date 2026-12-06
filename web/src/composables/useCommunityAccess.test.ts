@@ -31,7 +31,7 @@ function setup(authenticated = true) {
 describe('community access owner boundaries', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    mocks.getCommunityAccess.mockResolvedValue({ activeCombo: false })
+    mocks.getCommunityAccess.mockResolvedValue({ activeCombo: false, hasPaidTraffic: false })
     mocks.getBalance.mockResolvedValue({ balance: { minor: '0' } })
   })
 
@@ -42,6 +42,15 @@ describe('community access owner boundaries', () => {
     expect(mocks.getBalance).not.toHaveBeenCalled()
     expect(access.loading.value).toBe(false)
     expect(access.hasAccess.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('keeps paid traffic evidence as access after the wallet reaches zero', async () => {
+    mocks.getCommunityAccess.mockResolvedValueOnce({ activeCombo: false, hasPaidTraffic: true })
+    const { access, wrapper } = setup()
+    await flushPromises()
+    expect(access.paidTraffic.value).toBe(true)
+    expect(access.hasAccess.value).toBe(true)
     wrapper.unmount()
   })
 

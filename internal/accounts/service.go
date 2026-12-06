@@ -46,9 +46,12 @@ type TelegramClient interface {
 	RevokeInviteLink(ctx context.Context, chatID, inviteLink string) error
 }
 
-// CommunityEligibility reports only currently active combo windows.
+// CommunityEligibility reports current paid access facts for the member shell.
+// HasPaidTraffic is durable purchase/paid-traffic evidence, independent of the
+// current balance or an active combo window.
 type CommunityEligibility interface {
 	HasActiveCombo(context.Context, string, time.Time) (bool, error)
+	HasPaidTraffic(context.Context, string, int64) (bool, error)
 }
 
 // RemoteUser is the minimum identity used by purchase provisioning.

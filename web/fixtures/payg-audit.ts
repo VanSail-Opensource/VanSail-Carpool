@@ -71,7 +71,7 @@ window.fetch = async (input, init) => {
     if (!recovered && (params.has('error') || params.has('refresh-error') && paygReads > 1)) return new Response(JSON.stringify({ code: 'XNODE_UNAVAILABLE', message: 'fixture unavailable' }), { status: 503 })
   }
   let value: unknown = { items: [] }
-  if (url.pathname === '/api/v1/payg') value = { balance: money('2500'), asOf: stamp, windowStart: '2026-10-21T00:00:00Z', squads: params.has('empty') ? [] : statuses.map((status, index) => ({ squad: squad(index), status, trafficBytes: '1610612736', spent: money('250') })), trafficBytes: params.has('empty') ? '0' : '9663676416', spent: money(params.has('empty') ? '0' : '1500') }
+  if (url.pathname === '/api/v1/payg') value = { balance: money('2500'), asOf: stamp, windowStart: '2026-10-21T00:00:00Z', squads: params.has('empty') ? [] : statuses.map((status, index) => ({ squad: squad(index), status, trafficBytes: String(1610612736 + (params.has('live') ? paygReads * 268435456 : 0)), spent: money(String(250 + (params.has('live') ? paygReads * 25 : 0))) })), trafficBytes: params.has('empty') ? '0' : String(9663676416 + (params.has('live') ? paygReads * 7 * 268435456 : 0)), spent: money(params.has('empty') ? '0' : String(1500 + (params.has('live') ? paygReads * 7 * 25 : 0))) }
   else if (url.pathname === '/api/v1/catalog') {
     if (params.has('combo-error')) return new Response(JSON.stringify({ code: 'XNODE_UNAVAILABLE', message: 'fixture unavailable' }), { status: 503 })
     value = { autoRenewalBlockedUntil: params.has('blocked') ? new Date(Date.now() + 60000).toISOString() : null, combos: params.has('combo-empty') ? [] : fixtureCombos, addons: params.has('combo-empty') ? [] : statuses.map((_, index) => ({ ...squad(index), billingMode: 'combo' })), nodes: [] }

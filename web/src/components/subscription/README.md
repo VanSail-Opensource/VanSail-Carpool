@@ -104,7 +104,9 @@ inferred beyond the server-provided diagnostic records.
 The DIY Center entrance lives on mobile Settings and the desktop sidebar. This page retains subscription links,
 host inventory and availability diagnostics.
 
-In the external DIY workspace, MemberRoutingEditor omits its repeated heading/refresh description and delegates Save to the shared bar; rule editing and trace controls keep their existing behavior.
+In the external DIY workspace, MemberRoutingEditor omits its repeated heading/refresh description and delegates Save to the shared bar; rule editing and trace controls keep their existing behavior. The editor now shows a status toolbar above the graph (applied, unsaved, checking, unavailable) with the current rule count, and rule cards lead with an index chip and an `inbound → template → outbound` summary above their fields. `RoutingSaveStatus.vue` renders a compact saving/applying/waiting track when the member save or the DIY page save is in flight; the graph animates highlighted paths while a preview is checked and flashes the selected paths when a save settles as applied. All of this motion is removed under reduced motion.
+
+The non-external editor keeps its in-flow Add/Save bar so it cannot cover the last rule or the Add route action. The external DIY page passes its own saving/pending state into the editor; the shared Save bar keeps an indeterminate progress line while the page request is in flight, and the existing saved/deployment text remains the terminal message.
 
 Recovered routing receipts use the shared OperationStatusNotice, including
 terminal review/failure and polling errors. Applying is shown only for active

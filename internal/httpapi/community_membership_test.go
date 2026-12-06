@@ -16,8 +16,9 @@ import (
 var errCommunityTransport = errors.New("telegram unavailable")
 
 type communityHTTPRepository struct {
-	user   model.User
-	active bool
+	user        model.User
+	active      bool
+	paidTraffic bool
 }
 
 func (r *communityHTTPRepository) UpsertTelegramUser(context.Context, model.TelegramProfile, bool) (model.User, bool, error) {
@@ -55,6 +56,9 @@ func (r *communityHTTPRepository) CompleteOnboardingRevision(context.Context, st
 }
 func (r *communityHTTPRepository) HasActiveCombo(context.Context, string, time.Time) (bool, error) {
 	return r.active, nil
+}
+func (r *communityHTTPRepository) HasPaidTraffic(context.Context, string, int64) (bool, error) {
+	return r.paidTraffic, nil
 }
 
 type communityHTTPTelegram struct {
@@ -168,17 +172,20 @@ func TestCommunityAccessRequiresOnboardingAndUsesCurrentCombo(t *testing.T) {
 		name       string
 		user       model.User
 		active     bool
+		paid       bool
 		wantStatus int
 		wantActive bool
+		wantPaid   bool
 	}{
 		{name: "onboarding required", user: model.User{OnboardingState: "agreement"}, wantStatus: http.StatusConflict},
 		{name: "active combo", user: completed, active: true, wantStatus: http.StatusOK, wantActive: true},
 		{name: "no active combo", user: completed, wantStatus: http.StatusOK},
+		{name: "zero balance with prior paid traffic", user: completed, paid: true, wantStatus: http.StatusOK, wantPaid: true},
 	} {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			repository := &communityHTTPRepository{user: test.user, active: test.active}
+			repository := &communityHTTPRepository{user: test.user, active: test.active, paidTraffic: test.paid}
 			server := communityMembershipServer(repository, &communityHTTPTelegram{})
 			response := httptest.NewRecorder()
 			server.communityAccess(response, communityRequest(http.MethodGet, "/api/v1/community/membership/check", test.user))
@@ -194,6 +201,9 @@ func TestCommunityAccessRequiresOnboardingAndUsesCurrentCombo(t *testing.T) {
 			}
 			if body.ActiveCombo != test.wantActive {
 				t.Fatalf("active combo = %t, want %t", body.ActiveCombo, test.wantActive)
+			}
+			if body.HasPaidTraffic != test.wantPaid {
+				t.Fatalf("paid traffic = %t, want %t", body.HasPaidTraffic, test.wantPaid)
 			}
 		})
 	}
