@@ -9,7 +9,7 @@ Pay-by-hour enrollments now compile as ordinary native proxy users governed
 solely by their time-bound `PaidThrough` / `ValidUntil` billing periods with
 unmetered traffic during paid hours.
 
-Schema migration `00052_retire_hourly_traffic_limits.sql` archives any
+Schema migration `00054_retire_hourly_traffic_limits.sql` archives any
 pre-upgrade `hourly_extra_purchases` rows into `audit_events`
 (`action = 'hourly.retired_extra_purchase'`), bumps `xnode_compile_revision`
 where preparing or active hourly enrollments exist, and drops the retired

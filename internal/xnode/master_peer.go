@@ -12,7 +12,7 @@ import (
 )
 
 type agentPeer struct {
-	purgeActivitySession  uint64 // Master.mu; volatile connection identity, no retained peer pointer
+	purgeActivitySession  uint64               // Master.mu; volatile connection identity, no retained peer pointer
 	firstSync             *appliedMemberConfig // protected by mu; membership of the exact sent revision
 	logger                *slog.Logger
 	computePool           bool                       // immutable, negotiated protocol extension

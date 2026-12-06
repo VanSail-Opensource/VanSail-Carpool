@@ -127,7 +127,7 @@ and exported subscriptions with exact `paidThrough` expiry) remain fully
 supported as unmetered time-billed access compiling standard `wire.User`
 records (`AccountingPeriod` + `ValidUntil`).
 
-Schema migration `00052_retire_hourly_traffic_limits.sql` archives
+Schema migration `00054_retire_hourly_traffic_limits.sql` archives
 `hourly_extra_purchases` rows into `audit_events`
 (`action = 'hourly.retired_extra_purchase'`), bumps `xnode_compile_revision` when
 preparing or active hourly enrollments exist so existing nodes recompile without

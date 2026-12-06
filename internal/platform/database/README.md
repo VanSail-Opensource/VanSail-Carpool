@@ -1511,7 +1511,7 @@ and ensures ordinary disabled-node proof is cleared.
 Hourly wallet commerce, two-phase activation, readiness guards, exact settlements
 and legacy compatibility are documented in [`hourly_billing.md`](hourly_billing.md).
 Daily pools, extra-traffic preferences/purchases, allocator owner caps and byte-credit
-obligations have been retired by Schema 52 (`read_committed_tx.go` retains the
+obligations have been retired by Schema 54 (`read_committed_tx.go` retains the
 shared Read Committed retry transaction helper).
 
 Hourly administration persistence uses `hourly_settings.go` for encrypted raw

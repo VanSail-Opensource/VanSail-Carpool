@@ -192,7 +192,20 @@ accrues only elapsed, enabled coverage for marked receipts. No historical debit,
 paid boundary, or principal is changed; no existing enrollment is retroactively
 charged.
 
-[`00052_retire_hourly_traffic_limits.sql`](00052_retire_hourly_traffic_limits.sql)
+[`00052_retire_emby.sql`](00052_retire_emby.sql) removes media-server credentials,
+preferences and queued jobs, including their retry chains. Receipts recover a
+proven single-item outcome or record the retirement reason. Removing an obsolete
+purge review hold lets the scheduler recheck its usual admission evidence. Paid
+unfinished setups retain their attempt reference and provisioning state for
+financial review. Existing ledger and wallet amounts are preserved.
+
+[`00053_ai_assisted_tokens.sql`](00053_ai_assisted_tokens.sql) stores member-owned
+delegations with a SHA-256 verifier, an account-generation fence and a 24-hour
+deadline from issue or rotation. The two indexes support owner listing and
+deadline cleanup. An account retirement or block removes existing delegations
+in the same transaction.
+
+[`00054_retire_hourly_traffic_limits.sql`](00054_retire_hourly_traffic_limits.sql)
 retires the pay-by-hour traffic limit system. It archives any settled
 `hourly_extra_purchases` receipts into `audit_events` (`hourly.retired_extra_purchase`),
 records a `hourly.traffic_limits_retired` system audit summary, increments
