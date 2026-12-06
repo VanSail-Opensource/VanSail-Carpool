@@ -2,10 +2,13 @@
 
 `ai_assisted_routes.go` registers signed member grant controls and the explicit
 bearer allowlist. `ai_assisted_tokens.go` handles OTP exchange, token metadata
-and revocation, secret rotation, balance amounts, and owner-scoped routing
-receipts. `ai_assisted_docs.go` serves the release’s packaged member guides.
-`ai_assisted_tokens_test.go` exercises a signed grant, delegated writes,
-credential separation, secret rotation and revocation through the HTTP routes.
+and revocation, secret rotation, balance amounts, owner-scoped routing and
+hourly receipts, and read-only fixed-term purchase quotes. The grant can queue
+hourly activation and disable under the same policy, revision and idempotency
+fence as the signed Mini App. `ai_assisted_docs.go` serves the release’s
+packaged member guides. `ai_assisted_tokens_test.go` exercises a signed grant,
+delegated preference, routing and hourly writes, credential separation, secret
+rotation, receipt ownership and revocation through the HTTP routes.
 
 `xnode_node_settings_test.go` verifies that stored legacy-settings compatibility does not admit retired bandwidth, unrelated unknown settings or invalid known types through the strict node-write request decoder.
 `xnode_settings_write_test.go` rejects retired and private settings fields and

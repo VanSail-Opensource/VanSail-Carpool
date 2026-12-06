@@ -10,6 +10,7 @@ import (
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/apitoken"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -33,6 +34,14 @@ func TestAIAssistedDelegationHTTP(t *testing.T) {
 		if bearer != "" {
 			r.Header.Set("Authorization", "Bearer "+bearer)
 		}
+		w := httptest.NewRecorder()
+		f.router.ServeHTTP(w, r)
+		return w
+	}
+	apiKey := func(method, path, body, bearer, key string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+bearer)
+		r.Header.Set("Idempotency-Key", key)
 		w := httptest.NewRecorder()
 		f.router.ServeHTTP(w, r)
 		return w
@@ -70,10 +79,31 @@ func TestAIAssistedDelegationHTTP(t *testing.T) {
 		{"POST", "/api/v1/admin-access/links", "{}", 401},
 		{"GET", aiAssistedBase + "/subscription", "", 404},
 		{"GET", aiAssistedBase + "/admin/users", "", 404},
+		{"POST", aiAssistedBase + "/hourly/activate", `{}`, 400},
 	} {
 		if w := api(tc.method, tc.path, tc.body, issued.Token); w.Code != tc.status {
 			t.Errorf("%s %s: %d want %d", tc.method, tc.path, w.Code, tc.status)
 		}
+	}
+	if w := apiKey("POST", aiAssistedBase+"/hourly/enrollments/missing/disable", `{"policyVersion":"`+strings.Repeat("a", 64)+`"}`, issued.Token, "ai-hourly-disable"); w.Code != 404 {
+		t.Fatal("delegated hourly disable escaped owner scope", w.Code, w.Body.String())
+	}
+	// The latest hourly commerce is delegated with the same owner-scoped
+	// revisions, idempotency and receipt the signed Mini App uses.
+	activation := `{"groupId":"member-hourly","policyVersion":"` + f.policy.Version + `","offerRevision":"1"}`
+	w = apiKey("POST", aiAssistedBase+"/hourly/activate", activation, issued.Token, "ai-hourly-activation")
+	var hourlyReceipt model.OperationReceipt
+	if w.Code != http.StatusAccepted || json.Unmarshal(w.Body.Bytes(), &hourlyReceipt) != nil || hourlyReceipt.ID == "" {
+		t.Fatal("delegated hourly activation was not queued", w.Code, w.Body.String())
+	}
+	if w := api("GET", aiAssistedBase+"/operations/"+hourlyReceipt.ID, "", issued.Token); w.Code != 200 || !strings.Contains(w.Body.String(), `"xnode_hourly_activate"`) {
+		t.Fatal("delegated hourly receipt was not readable", w.Code, w.Body.String())
+	}
+	if w := api("GET", aiAssistedBase+"/purchases/missing/refund", "", issued.Token); w.Code != 404 || !strings.Contains(w.Body.String(), "PURCHASE_NOT_FOUND") {
+		t.Fatal("delegated refund quote escaped owner scope", w.Code, w.Body.String())
+	}
+	if w := api("GET", aiAssistedBase+"/purchases/missing/early-activation", "", issued.Token); w.Code != 422 || !strings.Contains(w.Body.String(), "PURCHASE_OPERATION_INELIGIBLE") {
+		t.Fatal("delegated early-activation quote escaped owner scope", w.Code, w.Body.String())
 	}
 	prefs, err := server.deps.Store.UserPreferences(context.Background(), f.user.ID)
 	if err != nil || prefs.IncludeNodePrices {

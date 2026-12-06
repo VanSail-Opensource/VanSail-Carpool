@@ -4,7 +4,7 @@
       "Hourly"
     ],
     "operationId": "getHourlyAccount",
-    "summary": "Read hourly squads, eligibility, UTC allowance and paid credit",
+    "summary": "Read hourly squads, eligibility, paid-through access and minimum prepayment",
     "responses": {
       "200": {
         "description": "Current owner-scoped state.",

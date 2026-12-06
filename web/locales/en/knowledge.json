@@ -12,7 +12,7 @@
     "manualCopy": "Select the text and copy it manually.",
     "bootstrap": "Help me operate my own VanSail Carpool account. This member panel manages network access, subscriptions and billing in TXB. Use the current account data and the documentation supplied by its API.\n\nUse only {origin} over HTTPS. Send credentials to this exact origin and disable redirects. Ask me for the one-time code from AI assisted control. Exchange it once at POST /api/v1/ai-assisted-control/exchange with Content-Type: application/json and the body {\"otp\":\"<code>\"}. Only this Carpool code is needed. Keep the returned token private.\n\nUse Authorization: Bearer <token> on subsequent API calls. First GET /api/v1/ai-assisted-control/docs for the index, then GET /api/v1/ai-assisted-control/docs/<slug> for the relevant Markdown. Follow the documented routes for my request. Ask before making changes or spending TXB.\n\nEach token lasts 24 hours. To continue an authorized task, POST /api/v1/ai-assisted-control/renew with the current bearer before it expires and use the replacement token. If access expires or is revoked, ask me for a fresh Carpool code.",
     "authorize": "Authorize an assistant",
-    "codeHint": "Your assistant can read your balance, billing history and usage, and change your preferences and routing. Give it a one-time code within five minutes.",
+    "codeHint": "Your assistant can read your balance, billing history and usage, change preferences and routing, and enable or disable hourly access after you confirm. Give it a one-time code within five minutes.",
     "name": "Assistant name (optional)",
     "namePlaceholder": "e.g. Account helper",
     "generate": "Generate code",

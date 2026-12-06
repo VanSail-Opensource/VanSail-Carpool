@@ -8,4 +8,4 @@ Read `GET /usage/breakdown` for the rolling 72-hour window. Use the returned `fr
 
 The `cost` object distinguishes `actualMinor`, the `legacy` estimated share, `knownTotalMinor` and `unallocatedMinor`. Present actual and estimated amounts separately. Use the immutable ledger when answering whether the member was debited. Preserve byte counts and minor units as decimal integers during arithmetic.
 
-For “what used my balance yesterday?”, give the time zone and report interval, check the ledger, then correlate the returned squad or node evidence. A 72-hour aggregate alone cannot establish yesterday's exact amount. Reservations and synchronization delays can affect the latest view. For hourly allowance and extra traffic, use the dedicated hourly response.
+For “what used my balance yesterday?”, give the time zone and report interval, check the ledger, then correlate the returned squad or node evidence. A 72-hour aggregate alone cannot establish yesterday's exact amount. Reservations and synchronization delays can affect the latest view. For hourly paid time and squad attribution, use `GET /hourly` and the `hourlySquads` entries.

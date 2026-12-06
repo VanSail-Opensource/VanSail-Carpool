@@ -25,13 +25,21 @@ on storage errors. Logical application backups omit delegated token data.
 `internal/httpapi/ai_assisted_routes.go` declares the entire bearer surface.
 The API uses the same eligibility, pricing and validation rules as its member
 handlers. The delegated identity receives the ordinary member role even for an
-administrator. Balance reads expose the amount and operating receipts are
-limited to the owner's routing operations. `principal.go` binds a digest to the preference, display currency, and routing write transactions.
+administrator. The grant can read live hourly terms, queue an owner-scoped
+hourly activation or disable with the same policy version, offer revision and
+idempotency fence as the Mini App, and follow hourly or routing receipts.
+Fixed-term refund and early-activation quotes are read-only: the member
+completes those financial changes in the Mini App. Subscription content,
+credentials and payment material stay outside the surface. `principal.go` binds
+a digest to the preference, display currency and routing write transactions.
 They recheck the current grant just before commit, taking a shared token lock
-to serialize against revocation and renewal. Approved routing operations remain
-durable after admission.
+to serialize against revocation and renewal. Hourly commands authenticate
+against the live grant and exact account generation on submission, then remain
+durable after admission. Approved operations remain durable after admission.
 
 Member-facing documentation and HTTP paths are in `docs/ai-assisted-control/`
 and `api/openapi.yaml`. New member capabilities require explicit route
 registration, an owner/credential-bound data access review, OpenAPI and guide
 updates, and rejection coverage for foreign resources or account selectors.
+Every added action also needs a consent statement that matches the server's
+billing and access semantics.

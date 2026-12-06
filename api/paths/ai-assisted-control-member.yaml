@@ -43,6 +43,36 @@ purchases:
       '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
 
+purchaseRefundQuote:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedQuotePurchaseRefund
+    summary: Quote an eligible first-term refund for an owned purchase
+    description: Read-only. The grant cannot execute a refund; the member completes any refund in the Mini App.
+    security: [{ aiAssistedToken: [] }]
+    parameters: [{ $ref: '../openapi.yaml#/components/parameters/ResourceID' }]
+    responses:
+      '200': { $ref: './api-v1-purchases-id-refund.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+
+purchaseEarlyActivationQuote:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedQuoteEarlyActivation
+    summary: Quote the next queued fixed-term activation for an owned purchase
+    description: Read-only. The grant cannot forfeit or activate a term; the member completes any early activation in the Mini App.
+    security: [{ aiAssistedToken: [] }]
+    parameters: [{ $ref: '../openapi.yaml#/components/parameters/ResourceID' }]
+    responses:
+      '200': { $ref: './api-v1-purchases-id-early-activation.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+
 catalog:
   get:
     tags: [AI assisted control]
@@ -58,12 +88,51 @@ hourly:
   get:
     tags: [AI assisted control]
     operationId: aiAssistedGetHourly
-    summary: Read hourly rates, paid access and allowance
+    summary: Read hourly offers, eligibility, enrollments and required prepayment
     security: [{ aiAssistedToken: [] }]
     responses:
       '200': { $ref: './api-v1-hourly.yaml#/get/responses/200' }
       '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+
+hourlyActivation:
+  post:
+    tags: [AI assisted control]
+    operationId: aiAssistedActivateHourly
+    summary: Queue an owner-scoped hourly activation and prepay the minimum duration
+    description: The grant acts as the delegated member. Review policy version, offer revision and the live required balance with the member before submitting. Retry an uncertain request with the same Idempotency-Key.
+    security: [{ aiAssistedToken: [] }]
+    parameters: [{ $ref: '../openapi.yaml#/components/parameters/HourlyIdempotencyKey' }]
+    requestBody: { $ref: './api-v1-hourly-activate.yaml#/post/requestBody' }
+    responses:
+      '202': { $ref: './api-v1-hourly-activate.yaml#/post/responses/202' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+      '503': { $ref: './api-v1-hourly-activate.yaml#/post/responses/503' }
+
+hourlyDisable:
+  post:
+    tags: [AI assisted control]
+    operationId: aiAssistedDisableHourly
+    summary: Queue an immediate owner-scoped hourly disable without refunding unused time
+    description: Confirm with the member that access stops immediately and unused prepaid time is not refunded. Retry an uncertain request with the same Idempotency-Key.
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - $ref: '../openapi.yaml#/components/parameters/ResourceID'
+      - $ref: '../openapi.yaml#/components/parameters/HourlyIdempotencyKey'
+    requestBody: { $ref: './api-v1-hourly-enrollments-id-disable.yaml#/post/requestBody' }
+    responses:
+      '202': { $ref: './api-v1-hourly-enrollments-id-disable.yaml#/post/responses/202' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+      '503': { $ref: './api-v1-hourly-enrollments-id-disable.yaml#/post/responses/503' }
 
 payg:
   get:
@@ -178,7 +247,7 @@ operation:
   get:
     tags: [AI assisted control]
     operationId: aiAssistedGetOperation
-    summary: Read a routing operation receipt for this member
+    summary: Read an owned routing or hourly operation receipt
     security: [{ aiAssistedToken: [] }]
     parameters: [{ $ref: '../openapi.yaml#/components/parameters/ResourceID' }]
     responses:

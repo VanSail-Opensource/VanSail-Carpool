@@ -12,8 +12,12 @@ paths:
   /api/v1/ai-assisted-control/balance: { $ref: './paths/ai-assisted-control-member.yaml#/balance' }
   /api/v1/ai-assisted-control/ledger: { $ref: './paths/ai-assisted-control-member.yaml#/ledger' }
   /api/v1/ai-assisted-control/purchases: { $ref: './paths/ai-assisted-control-member.yaml#/purchases' }
+  /api/v1/ai-assisted-control/purchases/{id}/refund: { $ref: './paths/ai-assisted-control-member.yaml#/purchaseRefundQuote' }
+  /api/v1/ai-assisted-control/purchases/{id}/early-activation: { $ref: './paths/ai-assisted-control-member.yaml#/purchaseEarlyActivationQuote' }
   /api/v1/ai-assisted-control/catalog: { $ref: './paths/ai-assisted-control-member.yaml#/catalog' }
   /api/v1/ai-assisted-control/hourly: { $ref: './paths/ai-assisted-control-member.yaml#/hourly' }
+  /api/v1/ai-assisted-control/hourly/activate: { $ref: './paths/ai-assisted-control-member.yaml#/hourlyActivation' }
+  /api/v1/ai-assisted-control/hourly/enrollments/{id}/disable: { $ref: './paths/ai-assisted-control-member.yaml#/hourlyDisable' }
   /api/v1/ai-assisted-control/payg: { $ref: './paths/ai-assisted-control-member.yaml#/payg' }
   /api/v1/ai-assisted-control/usage/breakdown: { $ref: './paths/ai-assisted-control-member.yaml#/usage' }
   /api/v1/ai-assisted-control/preferences: { $ref: './paths/ai-assisted-control-member.yaml#/preferences' }

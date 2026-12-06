@@ -5,9 +5,19 @@ import (
 	"net/http"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/hourlybilling"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
+
+// aiAssistedReceiptKinds limits receipt reads to operations this delegated
+// surface can start. Administrator, payment and purchase mutations stay outside
+// the grant even when the same owner can see them in the Mini App.
+var aiAssistedReceiptKinds = map[string]bool{
+	xnode.RoutingOperationKind:      true,
+	hourlybilling.ActivateOperation: true,
+	hourlybilling.DisableOperation:  true,
+}
 
 func (s *Server) aiAssistedOTP(w http.ResponseWriter, r *http.Request) {
 	user := currentUser(r)
@@ -97,12 +107,12 @@ func (s *Server) aiAssistedBalance(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) aiAssistedOperation(w http.ResponseWriter, r *http.Request) {
 	receipt, err := s.deps.Store.ProviderOperationForOwner(r.Context(), chiURLParam(r, "id"), currentUser(r).ID)
-	if errors.Is(err, database.ErrNotFound) || (err == nil && receipt.Kind != xnode.RoutingOperationKind) {
-		s.writeError(w, r, http.StatusNotFound, "OPERATION_NOT_FOUND", "The routing operation could not be found.")
+	if errors.Is(err, database.ErrNotFound) || (err == nil && !aiAssistedReceiptKinds[receipt.Kind]) {
+		s.writeError(w, r, http.StatusNotFound, "OPERATION_NOT_FOUND", "The operation could not be found.")
 		return
 	}
 	if err != nil {
-		s.writeError(w, r, http.StatusServiceUnavailable, "OPERATION_UNAVAILABLE", "The routing operation could not be loaded.")
+		s.writeError(w, r, http.StatusServiceUnavailable, "OPERATION_UNAVAILABLE", "The operation could not be loaded.")
 		return
 	}
 	writeJSON(w, http.StatusOK, receipt)

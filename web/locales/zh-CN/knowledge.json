@@ -12,7 +12,7 @@
     "manualCopy": "请选择文本并手动复制。",
     "bootstrap": "请协助我操作自己的 VanSail Carpool 账户。这个会员面板管理网络接入、订阅和以 TXB 计价的费用。请查阅 API 提供的文档和我的最新账户数据。\n\n仅通过 HTTPS 访问 {origin}。只向这个确切的来源发送凭据，并禁用重定向。向我索取「AI 辅助控制」的一次性授权码。向 POST /api/v1/ai-assisted-control/exchange 发送一次请求，设置 Content-Type: application/json，请求体为 {\"otp\":\"<code>\"}，将 <code> 替换为授权码。只需这个 Carpool 授权码。请将返回的 token 保密。\n\n后续 API 请求请使用 Authorization: Bearer <token>。先通过 GET /api/v1/ai-assisted-control/docs 获取索引，再用 GET /api/v1/ai-assisted-control/docs/<slug> 阅读相关 Markdown 文档。按文档规定的接口执行我的请求。修改账户或花费 TXB 前先向我确认。\n\n每个令牌有效期为 24 小时。若已授权的任务需要继续，请在到期前携带现有令牌调用 POST /api/v1/ai-assisted-control/renew，然后改用返回的新令牌。若令牌已到期或被撤销，请向我索取新的 Carpool 授权码。",
     "authorize": "授权助手",
-    "codeHint": "助手可以查看你的余额、账单记录和用量，以及更改偏好设置和路由。请在五分钟内将一次性授权码交给你选定的助手。",
+    "codeHint": "助手可以查看你的余额、账单记录和用量，更改偏好设置和路由，并在你确认后启用或停用小时计费访问。请在五分钟内将一次性授权码交给你选定的助手。",
     "name": "助手名称（选填）",
     "namePlaceholder": "例如：账户助手",
     "generate": "生成授权码",
