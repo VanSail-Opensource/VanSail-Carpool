@@ -5,7 +5,9 @@ the browser theme and Nuxt UI while starting no administrator or Mini App sessio
 The bootstrap branch is selected before checking Telegram launch context.
 
 `PublicSubscriptionPage.vue` displays owner-scoped usage and expiry, available
-formats, copy, QR and client import actions. `usePublicSubscription.ts` loads
+formats, copy, QR and client import actions. `SubscriptionFacts.vue` pairs each
+account value with its label in a responsive definition list. Pending refreshes
+keep these facts visible while configuration actions await live metadata. `usePublicSubscription.ts` loads
 metadata without cookies/signatures, aborts superseded requests and derives the
 raw subscription URL from the current origin. QR generation stays process-local.
 Client schemes follow sing-box's graphical client contract and Clash Verge Rev.
@@ -30,3 +32,8 @@ visibility boundaries in hosted CI.
 
 The public transport validates required response shapes before assigning metadata,
 so null/missing format maps cannot replace the last-good page state.
+
+Published client templates appear beside their format. The selected template ID
+travels with copied URLs, QR codes, imports and direct downloads. The browser
+only remembers published IDs per format. It checks remembered IDs against each
+fresh metadata response before creating a link.

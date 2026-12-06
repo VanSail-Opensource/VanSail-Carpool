@@ -1,5 +1,10 @@
 {
   "adminCatalog": {
+    "plans": "Fixed-term plans",
+    "allStates": "All statuses",
+    "findRecord": "Find by name or ID",
+    "clearFilters": "Clear filters",
+    "noMatches": "No catalog entries match these filters.",
     "title": "Catalog",
     "copy": "Manage retained fixed-term plan terms and sparse overrides for upstream X-Node squads.",
     "chooseRecord": "Choose a catalog record.",

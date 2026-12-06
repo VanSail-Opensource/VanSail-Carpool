@@ -3,12 +3,11 @@ package xnode
 import (
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
+	"encoding/binary"
 	"encoding/json"
 	"time"
 
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
@@ -16,10 +15,17 @@ import (
 )
 
 const maxPAYGAgentClockOffset = 2 * time.Minute
+const paygRenewalInterval = 20 * time.Second
+const paygLeaseLifetime = time.Minute
 
-func paygLeaseUntil(now time.Time, live liveSnapshot) time.Time {
+// A node keeps its renewal slot across reconnects and master restarts. Only
+// the slot moves: a freshly funded lease has the same 40–60s agent-time horizon.
+func paygLeaseUntil(nodeID string, now time.Time, live liveSnapshot) time.Time {
+	digest := sha256.Sum256([]byte(nodeID))
+	slot := binary.BigEndian.Uint32(digest[:4]) % uint32(paygRenewalInterval/time.Second)
+	phase := time.Duration(slot) * time.Second
 	base := paygAgentTime(now, live)
-	return time.Unix(base.Unix()/20*20+60, 0).UTC()
+	return base.Add(-phase).Truncate(paygRenewalInterval).Add(phase + paygLeaseLifetime).UTC()
 }
 
 func paygAgentTime(at time.Time, live liveSnapshot) time.Time {
@@ -66,29 +72,11 @@ func (m *Master) overlayPAYG(ctx context.Context, peer *agentPeer, config wire.C
 	usable := current && paygCapabilities(caps) && live.report.Ready && live.report.Synchronized && live.firewallPending == ""
 	healthy := usable && freshSnapshot(live, now, config.Telemetry.ReportSeconds)
 	hold := usable && !healthy && !live.receivedAt.IsZero()
-	byID := map[int]PAYGFunding{}
-	admissions := map[string]bool{}
-	for _, a := range accounts {
-		if healthy && ready && !a.HasCredit(now) {
-			if admission, ok := r.(interface {
-				PricingPAYGAdmission(context.Context, string, string, time.Time) (bool, error)
-			}); ok {
-				safe, seen := admissions[a.GroupID]
-				if !seen {
-					var e error
-					safe, e = admission.PricingPAYGAdmission(ctx, a.GroupID, a.NodeID, now)
-					if e != nil {
-						return config, e
-					}
-					admissions[a.GroupID] = safe
-				}
-				if !safe {
-					a.Disabled = true
-				}
-			}
-		}
-		byID[int(a.ProxyUserID)] = a
+	byID := make(map[int]*PAYGFunding, len(accounts))
+	for i := range accounts {
+		byID[int(accounts[i].ProxyUserID)] = &accounts[i]
 	}
+	admissions := map[string]bool{}
 	if healthy && !ready && !queued {
 		raw, _ := json.Marshal(map[string]string{"nodeId": peer.nodeID, "bootId": peer.bootID})
 		if err = r.EnqueueOutbox(ctx, PAYGRecoveryJob, string(raw), now); err != nil {
@@ -99,37 +87,64 @@ func (m *Master) overlayPAYG(ctx context.Context, peer *agentPeer, config wire.C
 		peer.paygRecoveryAt = now
 		peer.mu.Unlock()
 	}
-	until := paygLeaseUntil(now, live)
+	agentNow := paygAgentTime(now, live)
+	until := paygLeaseUntil(peer.nodeID, now, live)
 	users := make([]wire.User, 0, len(config.Users))
 	hash := sha256.New()
+	var keyMaterial [20]byte
 	for _, u := range config.Users {
 		a, payg := byID[u.ID]
 		if !payg && !isPAYGPeriod(u.AccountingPeriod) {
 			users = append(users, u)
 			continue
 		}
-		if !payg || a.Disabled || !ready || !a.Funded(now) {
+		if !payg || !ready || a.Disabled || !a.Funded(now) {
 			continue
 		}
-		validUntil := until
+		if healthy && !a.HasCredit(now) {
+			if admission, ok := r.(interface {
+				PricingPAYGAdmission(context.Context, string, string, time.Time) (bool, error)
+			}); ok {
+				safe, seen := admissions[a.GroupID]
+				if !seen {
+					safe, err = admission.PricingPAYGAdmission(ctx, a.GroupID, a.NodeID, now)
+					if err != nil {
+						return config, err
+					}
+					admissions[a.GroupID] = safe
+				}
+				if !safe {
+					continue
+				}
+			}
+		}
+		validUntil := &until
 		if !healthy {
 			lease, exists := peer.paygPublished[u.ID]
-			if !hold || !exists || lease.period != u.AccountingPeriod || !lease.until.After(paygAgentTime(now, live)) {
+			if !hold || !exists || lease.period != u.AccountingPeriod || !lease.until.After(agentNow) {
 				continue
 			}
-			validUntil = lease.until
+			validUntil = &lease.until
 		}
-		creditUntil := paygAgentTime(a.CreditStartedAt.Add(PAYGWindow), live)
-		if a.BalanceMinor < a.UnitPriceMinor && a.HasCredit(now) && creditUntil.Before(validUntil) {
-			validUntil = creditUntil
+		if a.BalanceMinor < a.UnitPriceMinor && a.HasCredit(now) {
+			creditUntil := paygAgentTime(a.CreditStartedAt.Add(PAYGWindow), live)
+			if creditUntil.Before(*validUntil) {
+				validUntil = &creditUntil
+			}
 		}
 		peer.paygHeld = peer.paygHeld || !healthy
-		u.ValidUntil = &validUntil
-		_, _ = hash.Write([]byte("/" + strconv.Itoa(u.ID) + "@" + validUntil.Format(time.RFC3339Nano)))
+		u.ValidUntil = validUntil
+		// This fingerprint is local to the prepared wire cache. Fixed-width
+		// encoding retains exact expiry without formatting it for every user.
+		binary.LittleEndian.PutUint64(keyMaterial[:8], uint64(u.ID))
+		binary.LittleEndian.PutUint64(keyMaterial[8:16], uint64(validUntil.Unix()))
+		binary.LittleEndian.PutUint32(keyMaterial[16:], uint32(validUntil.Nanosecond()))
+		_, _ = hash.Write(keyMaterial[:])
 		users = append(users, u)
 	}
 	config.Users = users
-	key := hex.EncodeToString(hash.Sum(nil))
+	var key [sha256.Size]byte
+	hash.Sum(key[:0])
 	if key != peer.paygOverlayKey {
 		peer.wireState = nil
 		peer.paygOverlayKey = key
@@ -157,16 +172,27 @@ func (m *Master) recoverPAYG(ctx context.Context, job model.OutboxJob) error {
 	if err := m.WaitApplied(ctx, input.NodeID); err != nil {
 		return err
 	}
+	peer.mu.Lock()
+	failureVersion := peer.paygFailureVersion
+	peer.mu.Unlock()
 	if _, err := m.Flush(ctx, input.NodeID, 0, false); err != nil {
 		return err
 	}
+	return m.completePAYGRecovery(peer, failureVersion)
+}
+
+func (m *Master) completePAYGRecovery(peer *agentPeer, failureVersion uint64) error {
 	m.mu.RLock()
-	same := m.peers[input.NodeID] == peer
+	same := m.peers[peer.nodeID] == peer
 	m.mu.RUnlock()
 	if !same {
 		return nil
 	}
 	peer.mu.Lock()
+	if peer.paygFailureVersion != failureVersion {
+		peer.mu.Unlock()
+		return ErrUnavailable
+	}
 	peer.paygReady = true
 	peer.paygRecoveryQueued = false
 	peer.mu.Unlock()

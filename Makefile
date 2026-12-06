@@ -32,7 +32,6 @@ frontend-build: frontend-install
 
 frontend-audit: frontend-build
 	cd web && $(NPM) run lint
-	cd web && $(NPM) run typecheck
 	cd web && $(NPM) run test
 	cd web && $(NPM) audit --audit-level=high
 

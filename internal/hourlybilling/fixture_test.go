@@ -61,15 +61,16 @@ func (n *fixtureNative) SyncHourlyEnrollment(ctx context.Context, id string) err
 	if n.syncHook != nil {
 		return n.syncHook(ctx, id)
 	}
+	principal, err := n.store.XNodeHourlyPrincipal(ctx, id)
+	if err != nil {
+		return err
+	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	if principal.Status == model.HourlyActive && principal.ProxyUserID > 0 && principal.PeriodID != "" && principal.PaidThrough.After(time.Now()) {
+		n.resumes++
+	}
 	return n.syncError
-}
-func (n *fixtureNative) ResumeHourlyOwner(context.Context, string, int64) error {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	n.resumes++
-	return nil
 }
 func (n *fixtureNative) CloseHourlyOwnerIfIdle(context.Context, string, int64, string) error {
 	n.mu.Lock()

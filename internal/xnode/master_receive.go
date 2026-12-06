@@ -98,6 +98,10 @@ func (m *Master) receive(ctx context.Context, peer *agentPeer, message wire.Mess
 		}
 		m.live[peer.nodeID] = snapshot
 		m.mu.Unlock()
+		if m.logArchive != nil {
+			// This receiver runs on the dedicated log lane, outside the fleet lock.
+			return m.logArchive.Append(peer.nodeID, m.service.now(), report.Entries, report.Dropped)
+		}
 		return nil
 	case "firewall.pending":
 		return m.confirmFirewall(ctx, peer, message)

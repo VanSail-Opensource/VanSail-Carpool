@@ -5,6 +5,11 @@ import "context"
 // A candidate affects nested endpoint and routing-proof reads too. Restore the
 // request-scoped cache afterward so validation never publishes hypothetical data.
 func (r *compileReads) useDocuments(config *Configuration, snippet *Snippet) func() {
+	if config == nil && snippet == nil {
+		return func() {}
+	}
+	oldRoutes := r.routingDocuments
+	r.routingDocuments = nil
 	var oldConfig Configuration
 	var oldSnippet Snippet
 	var hadConfig, hadSnippet bool
@@ -17,6 +22,7 @@ func (r *compileReads) useDocuments(config *Configuration, snippet *Snippet) fun
 		r.snippets[snippet.ID] = *snippet
 	}
 	return func() {
+		r.routingDocuments = oldRoutes
 		if config != nil {
 			if hadConfig {
 				r.configurations[config.ID] = oldConfig

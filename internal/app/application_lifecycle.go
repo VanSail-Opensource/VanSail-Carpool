@@ -17,6 +17,14 @@ func (a *Application) Run(ctx context.Context) error {
 	runCtx, cancelRun := context.WithCancel(ctx)
 	stopGuard := a.startDatabaseGuard(runCtx, cancelRun)
 	defer stopGuard()
+	if a.aiDelegations != nil {
+		expiryDone := make(chan struct{})
+		go func() {
+			defer close(expiryDone)
+			a.aiDelegations.RunExpiry(runCtx, a.logger)
+		}()
+		defer func() { cancelRun(); <-expiryDone }()
+	}
 	if err := a.upstreams.start(runCtx); err != nil {
 		cancelRun()
 		_ = a.upstreams.shutdown(context.Background())

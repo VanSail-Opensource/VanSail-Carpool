@@ -8,11 +8,11 @@ without join eligibility.
 
 - `CommunityPage.vue` composes canonical loading, cached display, recoverable errors,
   the destination cards and per-space invite actions. It has an explicit empty/error
-  state and announces initial loading; refresh remains reachable in every state.
+  state and announces initial loading. A failed membership check provides an in-place retry with the latest server eligibility.
 - `CommunityMembershipRows.vue` renders the two cards and emits only the selected
   eligible join intent. Confirmed membership takes precedence over lapsed access.
   Initial entrances honor reduced motion; there are no persistent decorative loops.
-- `CommunityPage.test.ts` covers loading, error fallback, and canonical row projection.
+- `CommunityPage.test.ts` covers loading, recovery from a failed check, and canonical row projection.
 - `CommunityMembershipRows.test.ts` covers Joined precedence and per-space join intent.
 
 `useCommunityMembership` owns Telegram activation refreshes and API calls. Session

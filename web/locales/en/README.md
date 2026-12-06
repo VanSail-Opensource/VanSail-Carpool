@@ -1,7 +1,6 @@
 # English messages
 
-- `knowledge.json` owns Knowledgebase cards, entrances, scene labels and sources.
-- `knowledge-lessons.json` owns short film captions and expanded explanations.
+- `knowledge.json` owns the AI assisted control starter prompt, authorization code and active-token controls.
 
 - `admin-endpoints.json` owns administrator endpoint field labels, protocol
   context, draft validation, hopping controls and client compatibility.
@@ -22,7 +21,7 @@ in parity with the matching `zh-CN` file and preserve `{placeholder}` names.
 - `admin-activity.json` contains activity-management and lucky-draw copy.
 - `admin-draw.json` contains the redesigned draw editor, forecast, and reward-result copy.
 - `admin-catalog.json` contains catalog, squad, and coupon administration copy.
-- `admin-core.json` contains admin navigation, users, and Emby copy.
+- `admin-core.json` contains admin navigation and user copy.
 - `admin-onboarding.json` contains visual onboarding-editor copy.
 - `admin-data.json` contains database editor and backup-management copy.
 - `admin-operations.json` contains settings, audit, payment, and entitlement copy.
@@ -31,7 +30,7 @@ in parity with the matching `zh-CN` file and preserve `{placeholder}` names.
 - `connections.json` contains member IP observations, expiry, and exact-address grants.
 - `core.json` contains application, navigation, status, and shared action copy.
 - `home.json` contains member Home traffic, UTC range, term, and reset labels.
-- `member.json` contains dashboard, onboarding, account, and Emby member copy.
+- `member.json` contains dashboard, onboarding, and account copy.
 - `payment-crypto.json` contains crypto currency/network selection, countdown, address-copy, and provider-rejection copy.
 - `recovery.json` contains pre-mount and render-boundary recovery copy.
 - `statistics.json` contains product statistics, chart, node, and freshness copy.

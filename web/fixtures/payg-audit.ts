@@ -9,10 +9,21 @@ import { setLocale, t } from '@/i18n'
 import { pricingApi } from '@/api/pricing'
 import type { Combo, SquadProduct } from '@/api/types'
 import PAYGAudit from './PAYGAudit.vue'
+import { catalogPages } from '@/components/catalog/catalogPages'
 import '@/styles/main.css'
 import '@/browser/styles.css'
 
 const params = new URLSearchParams(location.search)
+if (params.has('retry-traffic-pane')) {
+  Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } })
+  const load = catalogPages.traffic
+  let interrupted = false
+  catalogPages.traffic = () => {
+    if (interrupted) return load()
+    interrupted = true
+    return Promise.reject(new TypeError('FIXTURE_CHUNK_UNAVAILABLE'))
+  }
+}
 performance.setResourceTimingBufferSize(4000)
 const admin = params.has('admin')
 setExperience(admin ? 'browser' : 'miniapp')

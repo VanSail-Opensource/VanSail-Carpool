@@ -13,9 +13,6 @@ func (m *Master) reconcile(ctx context.Context) error {
 	if err := m.refreshDDNSProtection(ctx); err != nil {
 		return err
 	}
-	if err := m.service.reconcileRoutingPlans(ctx); err != nil {
-		m.logger.Warn("routing reconciliation deferred", "error_code", "XNODE_ROUTING_RECONCILE_PENDING")
-	}
 	global, err := m.service.Global(ctx)
 	if err != nil {
 		return err
@@ -39,14 +36,28 @@ func (m *Master) reconcile(ctx context.Context) error {
 	}
 	// Renew authorization before connection observations can consume the deadline
 	// or fail. Delivered traffic settles independently in the journal transaction.
-	peers = slices.DeleteFunc(peers, func(peer *agentPeer) bool { return !native[peer.nodeID] })
-	return m.observePAYG(ctx, peers, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
+	if err == nil {
+		peers = slices.DeleteFunc(peers, func(peer *agentPeer) bool { return !native[peer.nodeID] })
+		err = m.observePAYG(ctx, peers, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
+	}
+	// Routing maintenance can rebuild member inventories and fetch assets. Keep
+	// it after short authorization renewals so a slow refresh cannot exhaust the
+	// shared pass deadline before any healthy node receives its PAYG lease.
+	// Observation failures must not suppress this independent maintenance work.
+	wakeRouting := m.routingWakePending.Swap(false)
+	if routingErr := m.service.reconcileRoutingPlans(ctx, wakeRouting); routingErr != nil {
+		if wakeRouting {
+			m.routingWakePending.Store(true)
+		}
+		m.logger.Warn("routing reconciliation deferred", "error_code", "XNODE_ROUTING_RECONCILE_PENDING")
+	}
+	return err
 }
 
 func (m *Master) syncNode(ctx context.Context, peer *agentPeer, force bool) error {
 	peer.syncMu.Lock()
 	defer peer.syncMu.Unlock()
-	published, err := m.syncNodeLocked(ctx, peer, force, false)
+	published, err := m.syncNodeLocked(ctx, peer, peerSyncRequest{forceBaseline: force})
 	if err != nil {
 		return err
 	}
@@ -58,7 +69,7 @@ func (m *Master) syncNode(ctx context.Context, peer *agentPeer, force bool) erro
 
 // Pending prerequisites are benign for background reconciliation, but explicit
 // callers must not proceed to native barriers before the target is published.
-func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, allowReplay bool) (published bool, err error) {
+func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, req peerSyncRequest) (published bool, err error) {
 	m.mu.RLock()
 	hello := m.live[peer.nodeID].hello
 	current := m.peers[peer.nodeID] == peer
@@ -66,7 +77,8 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	if !current || hello.UpgradePending {
 		return false, nil
 	}
-	config, err := m.cachedConfiguration(ctx, peer, force)
+	freshAuthority := req.forceBaseline || req.refreshFunding
+	config, err := m.cachedConfiguration(ctx, peer, freshAuthority)
 	if err != nil {
 		return false, syncFailure("compile", err)
 	}
@@ -81,7 +93,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	if err != nil {
 		return false, syncFailure("access", err)
 	}
-	prepared, err := m.prepareAuthorizationWire(peer, config, hello.Capabilities, force)
+	prepared, err := m.prepareAuthorizationWire(peer, config, hello.Capabilities, freshAuthority)
 	if err != nil {
 		return false, syncFailure("wire", err)
 	}
@@ -103,7 +115,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	if retry {
 		return false, nil
 	}
-	if same && !force {
+	if same && !req.forceBaseline {
 		err = syncFailure("controls", m.syncControls(ctx, peer, controls, oldControls))
 		return err == nil, err
 	}
@@ -112,7 +124,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 	for i := range normalized.Users {
 		normalized.Users[i].BlockNew = controls[normalized.Users[i].ID]
 	}
-	if allowReplay && same && maps.Equal(controls, oldControls) && m.canReplayAppliedState(peer, previous, normalized.Telemetry.ReportSeconds) {
+	if req.allowReplay && same && maps.Equal(controls, oldControls) && m.canReplayAppliedState(peer, previous, normalized.Telemetry.ReportSeconds) {
 		return m.replayAppliedState(ctx, peer, normalized, previous)
 	}
 	revision, err := m.service.repo.AdvanceXNodeRevision(ctx, peer.nodeID, previous)
@@ -120,12 +132,8 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, force, all
 		return false, err
 	}
 	message := wire.New("state.sync", "", revision, normalized)
-	for _, user := range config.Users {
-		if user.AccountingPeriod != "" && !isPAYGPeriod(user.AccountingPeriod) {
-			if err = m.service.repo.TrackXNodePeriodNode(ctx, user.AccountingPeriod, peer.nodeID); err != nil {
-				return false, err
-			}
-		}
+	if err = trackPublicationPeriods(ctx, m.service.repo, peer.nodeID, config.Users); err != nil {
+		return false, err
 	}
 	peer.mu.Lock()
 	peer.firstSync = firstSyncCandidates(normalized, revision, m.service.Now(), peer.compiled.firstSync)

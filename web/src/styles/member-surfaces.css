@@ -99,15 +99,25 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 .home-balance__copy p { color: var(--text-muted); }
 
 .bottom-nav__list { border-radius: 999px; padding: .35rem; }
-.bottom-nav__item, .bottom-nav__indicator { border-radius: 999px; }
+.member-skip {
+  position: fixed;
+  z-index: 50;
+  inset-block-start: max(.75rem, var(--shell-safe-top));
+  inset-inline-start: max(.75rem, var(--shell-safe-left));
+  padding: .65rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.member-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+.app-frame__content { scroll-padding-block: 1rem var(--mobile-nav-clearance); }
+@media (min-width: 900px) { .app-frame__content { scroll-padding-block-end: 1rem; } }
 .bottom-nav__item { min-height: 46px; gap: .25rem; font-size: .68rem; font-weight: 600; }
 .bottom-nav__icon { font-size: 1.1rem; }
 .side-rail [data-slot='link'] { border-radius: var(--radius-control); font-weight: 500; }
 .side-rail a[aria-current='page'] { color: var(--accent-strong); box-shadow: inset 2px 0 0 var(--accent); }
 
 /* A bounded reading width and one spacing scale for the utility pages. */
-.page--emby { display: grid; align-content: start; gap: 1rem; }
-.page--emby .page-header { margin-bottom: .25rem; }
 .ip-lookup-page > .notice { margin-block: .75rem; }
 .page-toolbar, .section-heading { min-width: 0; flex-wrap: wrap; }
 .section-heading > :first-child { min-width: 0; }
@@ -153,7 +163,6 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 @media (min-width: 900px) {
   .page { padding-top: 1.75rem; }
   .page-header { margin-bottom: 1.5rem; }
-  .page--emby { max-width: 960px; }
 }
 
 @media (max-width: 359px) {

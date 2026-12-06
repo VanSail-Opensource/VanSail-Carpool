@@ -38,9 +38,6 @@ func fenceAccountPurgeOperationsTx(ctx context.Context, tx *sql.Tx, user string,
 	if err = finishCompileRows(rows); err != nil {
 		return err
 	}
-	if err = lockAccountPurgeEmbyTx(ctx, tx, user); err != nil {
-		return err
-	}
 	if err = cancelAccountKnownJobsTx(ctx, tx, user); err != nil {
 		return err
 	}
@@ -63,12 +60,10 @@ func fenceAccountPurgeOperationsTx(ctx context.Context, tx *sql.Tx, user string,
 func cancelAccountKnownJobsTx(ctx context.Context, tx *sql.Tx, id string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM outbox_jobs WHERE status<>'processing'
  AND kind IN('xnode_access_repair','xnode_apply_entitlement','xnode_sync_user','xnode_prepare_continuity',
- 'xnode_payg_reconcile','xnode_payg_recover','emby_provision_account','provider_operation','user_notification')
+ 'xnode_payg_reconcile','xnode_payg_recover','provider_operation','user_notification')
  AND `+accountJobTargets+`
  AND (kind<>'provider_operation' OR payload::jsonb->>'operationId' IN
- (SELECT p.id FROM provider_operations p WHERE `+unattemptedAccountOperation+`))
- AND (kind<>'emby_provision_account' OR NOT EXISTS
- (SELECT 1 FROM emby_accounts WHERE user_id=$1 AND (create_attempted=1 OR COALESCE(remote_user_id,'')<>'')))`, id, id, id, id, id)
+ (SELECT p.id FROM provider_operations p WHERE `+unattemptedAccountOperation+`))`, id)
 	return err
 }
 

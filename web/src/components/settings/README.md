@@ -56,3 +56,5 @@ snapshots while fresh reads run. The preference store, `useSettings.ts`,
 `useComboControls.ts` and `SettingsPAYGControls.vue` gate writes on live authority;
 cached values cannot enable mutations or optional navigation. No administrator
 console code, one-use link or payment capability is preloaded.
+
+Settings groups use a single mobile column and a two-column desktop layout. Notification and referral-privacy switches wait for actual preference values. Descriptions are associated with each switch. Group-tag submission accepts Enter or Save through the same validated form.

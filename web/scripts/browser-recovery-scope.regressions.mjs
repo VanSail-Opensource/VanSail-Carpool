@@ -22,7 +22,7 @@ test('focused PRs select related suites without unrelated administrator recovery
   assert.deepEqual(selectBrowserRecovery(['web/scripts/browser-knowledgebase-rendering.mjs']).scopes, ['knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/src/components/knowledge/KnowledgePage.vue']).scopes, ['knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/fixtures/knowledgebase-audit.ts']).scopes, ['knowledgebase'])
-  assert.deepEqual(selectBrowserRecovery(['web/locales/zh-CN/knowledge-lessons.json']).scopes, ['knowledgebase'])
+  assert.deepEqual(selectBrowserRecovery(['web/locales/zh-CN/knowledge.json']).scopes, ['knowledgebase'])
   assert.deepEqual(selectBrowserRecovery(['web/fixtures/member-utility-data.ts']).scopes, ['member-design'])
 })
 

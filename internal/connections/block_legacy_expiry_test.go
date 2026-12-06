@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
 )
@@ -33,7 +32,7 @@ func TestLegacyExpiryPreservesEvidenceUntilScopedNodeAcceptance(t *testing.T) {
 	}
 	repo := &legacyExpiryRepository{expiryRepo: expiryRepo{block: IPBlockRecord{ID: "block", UserID: "current", NodeUUID: "node", IPDigest: "digest", SealedIP: sealed, ExpiresAt: at.Add(-time.Hour)}}, aliases: []secret.ConnectionIPOwnerAlias{{OldOwnerID: "legacy", OwnerID: "current"}}}
 	remote := &legacyScopedRemote{refuse: true}
-	worker := NewExpiryWorker(repo, remote, emby.NewSecretBox(vault))
+	worker := NewExpiryWorker(repo, remote, vault)
 	job := model.OutboxJob{Kind: BlockExpiryOutboxKind, Payload: `{"blockId":"block"}`}
 	if err = worker.HandleOutbox(ctx, job); err == nil || repo.deleted {
 		t.Fatal("native refusal discarded retained target", err)

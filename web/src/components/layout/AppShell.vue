@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AnimatePresence, motion } from 'motion-v'
 
 import { useIPLookupAvailability } from '@/composables/useIPLookupAvailability'
 import { useCommunityAccess } from '@/composables/useCommunityAccess'
 import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
 import { useI18n } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
-import { motionDurations } from '@/composables/motionPresets'
-import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { focusWithoutScrolling } from '@/utils/dom'
 import { isTelegramWebAppDetected, telegramFullscreenState } from '@/utils/telegram'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -30,7 +27,7 @@ const preferences = usePreferencesStore()
 const { t } = useI18n()
 const { activeCombo: hasValidCombo, hasAccess, loading: accessLoading, refresh: refreshCommunityAccess } = useCommunityAccess(authorized)
 
-// New users keep Home and Explore as primary tabs with Knowledgebase always
+// New users keep Home and Explore as primary tabs with AI assisted control always
 // available; their language and currency controls move onto Home until they
 // hold a fixed-term combo, a positive balance or administrator rights.
 // Wait for the access read so paying members never lose Settings for one
@@ -39,28 +36,15 @@ const isNewUser = computed(() => !sessionStore.isAdmin && !accessLoading.value &
 useTelegramSettingsButton(() => { void router.push('/settings') }, () => authorized() && !isNewUser.value)
 
 const { enabled: ipLookupEnabled, refresh: refreshIPLookupAvailability } = useIPLookupAvailability(authorized)
-const desktopItems = computed(() => desktopNavigationItems(t, sessionStore.isAdmin, hasValidCombo.value && preferences.showAroundTX, hasValidCombo.value && preferences.showActivity, ipLookupEnabled.value, hasAccess.value, isNewUser.value))
+const showActivity = computed(() => hasValidCombo.value && preferences.showActivity)
+const desktopItems = computed(() => desktopNavigationItems(t, sessionStore.isAdmin, hasValidCombo.value && preferences.showAroundTX, showActivity.value, ipLookupEnabled.value, hasAccess.value, isNewUser.value))
 const expandedNavigation = useNavigationExpansion(() => desktopItems.value)
-const transition = usePageTransition(router, () => desktopItems.value)
-const { reducedMotion, offset } = useMotionPreferences()
+const direction = usePageTransition(router, () => desktopItems.value)
+const animatePage = shallowRef(false)
 const showBackButton = computed(() => authorized() && !['/', '/home'].includes(route.path))
 const appContent = useTemplateRef<globalThis.HTMLDivElement>('appContent')
 const mainContent = useTemplateRef<globalThis.HTMLElement>('mainContent')
 const isFullscreen = telegramFullscreenState()
-const pageMotion = computed(() => {
-  const distance = offset(14)
-  const axis = transition.wide.value ? 'y' : 'x'
-  const direction = transition.direction.value === 'backward' ? -1 : 1
-  const enter = { opacity: reducedMotion.value ? 0 : 0.75, [axis]: direction * distance }
-  const exit = { opacity: 0, [axis]: direction * -distance }
-  return {
-    initial: reducedMotion.value ? { opacity: 1, x: 0, y: 0 } : enter,
-    animate: { opacity: 1, [axis]: 0 },
-    exit: reducedMotion.value ? { opacity: 1 } : exit,
-    transition: { duration: reducedMotion.value ? 0 : motionDurations.normal, ease: [0.23, 1, 0.32, 1] as [number, number, number, number] },
-  }
-})
-
 function resolveDashboardPersistence(): boolean {
   if (isTelegramWebAppDetected()) return false
 
@@ -89,6 +73,7 @@ useTelegramBackButton(showBackButton, goBack)
 
 watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath, previousAllowed]) => {
   if (!allowed || !previousAllowed || path === previousPath) return
+  animatePage.value = true
   void refreshCommunityAccess()
   void refreshIPLookupAvailability()
   void preferences.refresh()
@@ -106,6 +91,7 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
 
 <template>
   <div class="app-frame" :class="{ 'app-frame--fullscreen': isFullscreen }">
+    <a v-if="authorized()" class="member-skip" href="#main-content" @click.prevent="mainContent?.focus()">{{ t('nav.skip') }}</a>
     <UDashboardGroup class="app-dashboard" storage="local" :persistent="dashboardPersistent" storage-key="tx-carpool-shell" unit="rem">
       <UDashboardSidebar v-if="authorized()" id="navigation-compact" class="side-rail app-dashboard__sidebar" :default-size="14" :min-size="14" :max-size="20" :ui="{ body: 'px-0', footer: 'px-0' }" resizable>
         <template #default>
@@ -123,26 +109,25 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
 
       <div class="app-route-viewport">
         <main v-if="!authorized()" class="app-main">
+          <slot name="notice" />
           <slot name="pending" />
         </main>
-        <AnimatePresence v-else :initial="false" mode="sync">
-          <motion.div
-            :key="route.fullPath"
-            ref="appContent"
-            class="app-frame__content"
-            :initial="pageMotion.initial"
-            :animate="pageMotion.animate"
-            :exit="pageMotion.exit"
-            :transition="pageMotion.transition"
+        <div v-else ref="appContent" class="app-frame__content">
+          <main
+            id="main-content"
+            :key="route.path"
+            ref="mainContent"
+            class="app-main"
+            :class="{ 'app-main--enter': animatePage, 'app-main--backward': direction === 'backward' }"
+            tabindex="-1"
           >
-            <main id="main-content" ref="mainContent" class="app-main" tabindex="-1">
-              <slot />
-            </main>
-          </motion.div>
-        </AnimatePresence>
+            <slot name="notice" />
+            <slot />
+          </main>
+        </div>
       </div>
     </UDashboardGroup>
 
-    <MobileNavigation v-if="authorized()" :is-admin="sessionStore.isAdmin" :is-new-user="isNewUser" />
+    <MobileNavigation v-if="authorized()" :is-admin="sessionStore.isAdmin" :is-new-user="isNewUser" :show-activity="showActivity" />
   </div>
 </template>

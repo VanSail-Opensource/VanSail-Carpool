@@ -1,5 +1,32 @@
 # X-Node control plane
 
+## Request inventory projection
+
+`inventory_projection.go` owns the disposable read inputs used by one
+`memberInventory` or `metricNodeScope` call. Combo, PAYG and hourly projections
+share the group/endpoint inventory, node lookups and expanded native inbound
+documents within that call. Saved node/tag bindings filter unrelated endpoints
+before client projection. Credentials are reused only for the exact identity
+scope and ciphertext, while each client receives independent mutable account,
+stream and group fields. Nothing is retained on `Service`, across requests or
+across subscription read retries.
+
+Member eligibility, restrictions, purchases, periods and PAYG funding reads keep
+their existing authoritative paths. Combo endpoint selection reuses the access
+already checked for that inventory call rather than repeating those queries for
+every endpoint. Endpoint ACLs and client compatibility still run on each
+candidate; credential and storage failures remain errors. Existing subscription
+epoch/owner fences and routing admission checks remain the publication boundary.
+
+Hosted regressions in `inventory_projection_test.go` exercise member metrics and
+mixed PAYG/hourly inventories with shared endpoints, bounded topology reads,
+credential isolation, revocation, node changes, ACL changes and read failures.
+`inventory_projection_fixture_test.go` supplies counted repository reads and
+constructed inventory for these projection regressions.
+`inventory_projection_combo_test.go` covers Combo/PAYG precedence, quota
+exhaustion, disabled groups and unprepared paid successors. No fleet identity
+scan or persistent projection cache is introduced.
+
 `master_enrollment_lock.go` serializes enrollment rotation, registration and
 deletion per node with cancellable, reference-counted gates. PostgreSQL waits
 never hold the fleet mutex used for live status and command delivery. Handshakes
@@ -163,6 +190,26 @@ and independent. `payg_leases.go` applies the bounded authenticated clock offset
 to both renewable leases and prepaid expiry caps. No upstream protocol changes
 or persisted connection state are required. Hosted continuity regressions cover
 the byte boundary, prepaid clock cap and observation failure ordering.
+`payg_sync_priority.go` orders existing fleet workers by approaching published
+PAYG deadlines before ordinary compiles. Only fresh, ready peers on the same
+connection receive priority, with one priority attempt per 20-second renewal
+interval; failed attempts retain the ordinary round-robin path. The timestamp
+is only a scheduling hint: funding, native freshness, current configuration and
+the unchanged 60-second maximum lease are checked again before publication.
+Forced node synchronization coalesces reconnect routing wakes into the existing
+post-renewal maintenance phase, including when the routing dependency epoch is
+unchanged. A stalled routing wake therefore cannot prevent forced renewals, and
+failed wakes remain pending for the next joined pass. A bounded reservation of
+the existing pass budget lets routing recovery run after a partial fleet pass;
+optional connection observations are skipped for that pass. Journal failures
+advance a per-connection recovery fence; a completed flush cannot overwrite a newer
+failure with `paygReady=true`. Hosted regressions in `payg_sync_priority_test.go`,
+`payg_recovery_fence_test.go`, `payg_sync_budget_test.go` and
+`master_sync_priority_test.go` cover deadline ordering, fairness after failed
+attempts, clock offsets, partial-pass recovery, forced-sync ordering, cached
+routing wakes and stale recovery completion.
+`master_sync_priority_fixture_test.go` provides the repository and WebSocket peer
+fixtures that observe PAYG renewal before routing work.
 During a quiet reporting gap the panel leaves unchanged, already published PAYG
 leases alone on the same socket, bounded by their original `valid_until` and
 current funding. It never republishes or renews a lease using stale reports. If
@@ -335,6 +382,25 @@ peers cannot overwrite current telemetry/log snapshots. Shutdown cancels workers
 and waits for their active context-aware work. Hosted saturation regressions
 hold accounting blocked while requiring fresh telemetry and command delivery.
 
+`stream_diagnostics.go` records one terminal diagnostic when an authenticated
+reader fails: socket/frame stage, fixed cause, receiving lane for queue failures,
+numeric WebSocket close code and age of the last accepted telemetry. Missing or
+replaced peer evidence uses age `-1`. Raw errors, close text, frame types and
+payloads are excluded. `stream_diagnostics_test.go` and
+`stream_diagnostics_socket_test.go` cover transport/protocol/queue distinctions,
+redaction and actual socket closure; diagnostics do not relax admission or retry
+the failed frame.
+
+The joined reconciliation pass renews node authorization and processes fresh
+PAYG observations before routing maintenance. A routing refresh cannot consume
+the shared deadline before fleet lease publication; observation errors still
+permit routing maintenance, and DDNS protection remains a prerequisite.
+`master_sync_workers.go` resumes a timed-out pass at its first unattempted peer,
+counting occupied-peer skips but not jobs merely queued. Two workers and the
+existing per-peer deadlines remain bounded. `master_sync_priority_test.go` and
+`master_sync_fairness_test.go` cover real lease publication before a routing
+deadline and fair progression through cancelled fleet passes.
+
 `payg_squad_state_test.go` verifies hidden squads retain credentials and access,
 unavailable squads lose PAYG authorization, and normal restores the same period.
 Member PAYG status uses the configured telemetry reporting window, matching the
@@ -426,6 +492,12 @@ journal, independently of synchronized telemetry. Retired/disabled nodes can
 drain durable events; they cannot authorize new bans. ACKs follow committed
 cursors, and this socket path never waits for a command result.
 `firewall_journal_socket_test.go` covers event ACKs before synchronized telemetry.
+Committed journal changes enqueue their required delivery atomically. Event
+frames do not additionally wake fleet reconciliation: replay/expiry backlogs
+must not replace its five-second recovery cadence with one full pass per frame.
+Explicit protection/DDNS changes retain their wakes. `firewall_event_wake_test.go`
+covers committed, replayed and failed journals, including lost ACKs and unrelated
+protection wakes already waiting in the channel.
 `frame_diagnostics.go` supplies allowlisted rejection/reconciliation causes;
 raw database errors, source addresses and frame contents never enter logs.
 `frame_diagnostics_test.go` checks wrapped errors and private-detail redaction.
@@ -759,9 +831,35 @@ responses; graph labels resolve returned rule IDs to preset names.
 
 `routing_geosite.go` streams the pinned protobuf format with bounded records and
 AND attribute filtering. `routing_geosite_download.go` fetches only through
-`upstreamqueue`; `routing_assets.go` retains the last valid memory-only generation
-with completion scheduling and bounded failure retries. `routing_peers.go` bounds
-public endpoint DNS caching and gates maintenance by the existing compile epoch.
+`upstreamqueue`. `routing_assets.go` selects only requested categories;
+`routing_assets_cache.go` retains verified expansions for up to 32 exact
+source/pin/schedule/selection keys. `routing_assets_storage.go` shares immutable
+domain slices by source/content hash/selector and limits retained data plus
+estimated entry, map and slice overhead to 16 MiB. LRU eviction bounds both data
+and generation metadata. Oversized projections return their complete validated
+result while retaining only a key/hash/refresh fence; they are reloaded on use.
+One serialized queued loader coalesces concurrent same-key refreshes. A changed
+source generation invalidates its other selections and advances the compile
+epoch; different selections of unchanged data do neither. Initial failures use
+bounded 1/5/15-minute retries without borrowing another key's verified data, and
+caller cancellation is never retained. Existing same-key stale fallback and
+completion-based refresh schedules remain intact. `routing_assets_bounds_test.go`
+covers shared memory bounds and oversized projections, and
+`routing_assets_cache_test.go` covers alternating selections and concurrent
+refresh. `routing_assets_retry_test.go` covers retry, cancellation and same-key
+fallback. `routing_assets_sources_test.go` checks per-source generation tracking.
+No member authorization or complete downloaded asset is cached.
+`routing_peers.go` bounds public endpoint
+DNS caching and gates maintenance by the existing compile epoch.
+Public literal IPv4/IPv6 destinations retain the same address validation and
+canonicalization without creating five-minute compile deadlines. Their bounded
+origin cache retains its lifetime and remains available to protect prior DDNS
+addresses; only DNS-driven compile/maintenance deadlines exclude literal keys.
+Authenticated node-specific DDNS origins still take precedence;
+hostnames retain queued resolution, expiry and failed-refresh behavior.
+`routing_peer_literals_test.go`, `routing_peer_origins_test.go` and
+`compile_literal_deadline_test.go` protect these boundaries and unchanged
+compiled-inventory reuse in hosted regressions.
 `routing_reconcile.go` revalidates dependency changes outside the socket reader.
 Dependency drift is re-prepared as a new durable generation instead of disabling
 the plan; only durable access loss and node removal are terminal. One member's
@@ -988,6 +1086,13 @@ queue. Its bounded volatile cache accepts only exact answers corroborated by the
 associated authenticated node or explicit DDNS addresses, so shared CDN edges
 cannot become exemptions through endpoint DNS. `firewall_hosts_test.go` checks
 mixed-family answers, mapped addresses, CDN answers and removal of origin proof.
+Each refresh reads configured DDNS trust only for nodes with enabled hostname
+endpoints. Literal-only and disabled endpoints need no settings projection;
+hostname trust remains fresh, and removing the last hostname still clears its
+cached protection. `firewall_hosts_fixture_test.go` supplies counted repository
+reads and prior cached origins. `firewall_hosts_reads_test.go` covers unused
+settings, removals and read failures. `firewall_hosts_refresh_test.go` checks
+fresh configured trust, hostname normalization and node scoping.
 
 `diy_document.go` reads versioned encrypted desired state and legacy bare client
 overrides. `whitelist_policy.go` validates exact public IPs, preserves insertion
@@ -1320,6 +1425,13 @@ acknowledgments cannot confirm a replacement lifecycle or same-period credential
 rotation. Purge/material retirement and native credential replacement clear old
 readiness; ordinary saves and subscription-token-only rotation preserve it.
 
+Compiled proof candidates omit already-proven owners. Material/lifecycle resets
+clear their durable readiness and invalidate compilation, so replacement
+credentials require fresh captured proof. Empty candidates and duplicate, stale
+or expired ACKs do not wake a full fleet pass; newly usable proof still wakes
+the joined reconciler immediately. `subscription_proof_efficiency_test.go`
+covers ready-owner suppression, reset provenance and acknowledgment wakeups.
+
 Migration 00049 conservatively clears existing member proof once because older
 evidence did not bind those sources. Master restart/reconnect publishes a fresh
 configuration, and pending owners request a forced per-node synchronization even
@@ -1369,6 +1481,10 @@ Enrolled and historical nodes use the queued removal operation below. Database
 foreign keys, endpoint dependencies, lifecycle state and concurrent first bind.
 
 Node removal runs node.remove as an existing durable operation, never a wire command. It fences encrypted routing reads with the compile revision, prunes squad/service bindings and routing choices, fences new admission, waits for apply and committed quiescent traffic barriers, seals per-period evidence, then revokes the exact drained peer. Offline participants and accounting gaps remain explicit resumable dependencies. Historical nodes retain evidence behind retired_at; never-enrolled unreferenced nodes are deleted.
+Final retirement also deactivates firewall membership in the same transaction.
+The periodic firewall sweep repairs legacy flags for absent or permanently retired
+nodes in bounded batches. Temporary disconnection and disabled/removing state alone
+do not remove the outstanding enforcement-confirmation dependency.
 
 `member_connection_types.go` defines private transport; `member_connection_leases_test.go` checks grants and isolation. `node_removal.go` runs queued removal. `subscription_readiness_test.go` checks exact-peer applied proof.
 

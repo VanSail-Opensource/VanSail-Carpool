@@ -10,8 +10,7 @@ export function memberResources(session: Session, locale: string): PreloadResour
     // Prioritize the current member surfaces while their lazy chunks load.
     ...['dashboard', 'usage/breakdown', 'payg', 'hourly', 'xnode/diy',
       'activity', 'me/preferences', 'me/group-member-tag', 'me/internal-squads',
-      'affiliates', 'emby/account',
-      'community/membership/check'].map(path => ({ path: `/api/v1/${path}` })),
+      'affiliates', 'community/membership/check'].map(path => ({ path: `/api/v1/${path}` })),
     { path: '/api/v1/affiliates/referrals', options: { query: { page: 1 } } },
     { path: '/api/v1/community/membership/check', options: { method: 'POST' } },
   ]

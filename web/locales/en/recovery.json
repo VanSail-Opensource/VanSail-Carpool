@@ -1,5 +1,8 @@
 {
   "recovery": {
+    "routeTitle": "This page could not open",
+    "routeHint": "Try again to load the page, or return to Home.",
+    "routeReloadHint": "This page is still unavailable. Reload the Mini App to check for an update, or choose another page.",
     "title": "VanSail Carpool could not open",
     "description": "Reload the Mini App to restore a clean session.",
     "reload": "Reload"

@@ -10,6 +10,7 @@ const emit = defineEmits<{ save: [item: SubscriptionTemplate]; close: [] }>()
 const { t } = useI18n()
 const name = shallowRef(props.item.name)
 const format = shallowRef(props.item.format)
+const memberSelectable = shallowRef(props.item.memberSelectable ?? false)
 const statusCode = shallowRef(props.item.statusCode ?? 403)
 const document = shallowRef<unknown>(globalThis.structuredClone(props.item.document))
 const valid = shallowRef(true)
@@ -19,7 +20,7 @@ const previewError = shallowRef<string | null>(null)
 const formats = computed(() => templateKinds.map(value => ({ value, label: t(value === 'empty-http' ? 'nodeTemplates.emptyHTTP' : `publicSubscription.formats.${value}`) })))
 let generation = 0
 let controller: InstanceType<typeof globalThis.AbortController> | undefined
-const draft = computed<SubscriptionTemplate>(() => ({ id: props.item.id, name: name.value.trim(), format: format.value, ...(format.value === 'empty-http' ? { statusCode: statusCode.value } : { document: document.value as Record<string, unknown> }) }))
+const draft = computed<SubscriptionTemplate>(() => ({ id: props.item.id, name: name.value.trim(), format: format.value, ...(format.value === 'empty-http' ? { statusCode: statusCode.value } : { document: document.value as Record<string, unknown>, memberSelectable: memberSelectable.value }) }))
 const previewText = computed(() => {
   const raw = preview.value?.preview ?? ''
   if (format.value === 'clash' || format.value === 'stash') return raw
@@ -51,6 +52,7 @@ onScopeDispose(() => { generation++; controller?.abort() })
         <UFormField :label="t('publicSubscription.format')"><USelect v-model="format" :items="formats" :disabled="busy || formatLocked" class="w-full" /></UFormField>
         <UFormField v-if="format === 'empty-http'" :label="t('nodeTemplates.statusCode')"><UInput v-model.number="statusCode" type="number" min="200" max="599" step="1" :disabled="busy" required class="w-full" /></UFormField>
         <template v-else>
+          <USwitch v-model="memberSelectable" :disabled="busy" :label="t('nodeTemplates.memberSelectable')" :description="t('nodeTemplates.memberSelectableHint')" />
           <UButton type="button" class="justify-self-start" variant="outline" color="neutral" :label="t('nodeTemplates.preset')" :disabled="busy" @click="document = subscriptionPreset(format)" />
           <p class="text-sm text-muted">{{ t('nodeTemplates.markerHint') }}</p>
           <JsonDocumentField v-model="document" :label="t('xnode.document')" :disabled="busy" :rows="14" @valid="valid = $event" />

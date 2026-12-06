@@ -26,8 +26,9 @@ compatibility and atomic encrypted persistence; generated clients type all data.
 
 Categories use the actual Nuxt UI `UTabs` component with icon-bearing pill
 triggers in one scrollable row. `useScrollableTabs.ts`
-keeps the selected tab visible using horizontal-only scrolling, exposes overflow
-cues, observes label/viewport changes and disposes its listeners with the view.
+uses the workspace heading to name the tab list. It keeps the selected tab visible
+using horizontal-only scrolling, exposes overflow cues, observes label/viewport
+changes and disposes its listeners with the view.
 Hidden category panels stay mounted, preserving drafts. The heading uses the
 shared member scale. The Save bar follows document flow at every width so it
 cannot cover the last route or Add route action; reduced motion disables smooth

@@ -127,3 +127,41 @@ func TestCompileCandidatesReachNestedDocumentReadsAndRemainScoped(t *testing.T) 
 		})
 	}
 }
+
+func TestRoutingProjectionReusesOnlyCurrentDocumentScope(t *testing.T) {
+	ctx := context.Background()
+	s, r := inventoryProjectionFixture(t)
+	scoped := s.withCompileReads()
+	current, err := scoped.routingNodeDocument(ctx, r.node.ID, false)
+	if err != nil || current.canonical != nil {
+		t.Fatal("unexpected eager proof or read failure", err)
+	}
+	proof, err := scoped.routingNodeDocument(ctx, r.node.ID, true)
+	if err != nil || proof != current || len(proof.canonical) == 0 {
+		t.Fatal("proof did not reuse decoded endpoint inputs", err)
+	}
+	candidate := r.snippet
+	candidate.DocumentCipher, err = s.vault.Encrypt("xnode.snippet."+candidate.ID, `[{"tag":"draft","protocol":"blackhole"}]`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore := scoped.repo.(*compileReads).useDocuments(nil, &candidate)
+	draft, err := scoped.routingNodeDocument(ctx, r.node.ID, true)
+	if err != nil || draft == proof || string(draft.canonical) == string(proof.canonical) {
+		t.Fatal("preflight reused published snippet", err)
+	}
+	restore()
+	actual, err := scoped.routingNodeDocument(ctx, r.node.ID, true)
+	if err != nil || actual != proof {
+		t.Fatal("preflight document escaped its scope", err)
+	}
+	items, err := scoped.Endpoints(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items[0].Name = "private caller changes"
+	fresh, err := scoped.Endpoints(ctx)
+	if err != nil || items[0].Name == fresh[0].Name {
+		t.Fatal("endpoint response shared caller mutations", err)
+	}
+}

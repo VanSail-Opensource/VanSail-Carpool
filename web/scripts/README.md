@@ -61,7 +61,9 @@ changes, moved/deleted paths, unknown files and invalid selections.
 
 `browser-core-recovery.mjs` preserves the currency, checkout and browser access
 scenarios formerly embedded in the runner. They are separate registry scopes,
-so a focused feature PR does not always rerun unrelated core flows.
+so a focused feature PR does not always rerun unrelated core flows. Checkout
+recovery verifies authoritative payment polling, the resulting wallet
+confirmation and dismissal with Done.
 
 `browser-xnode-availability.mjs` verifies optional telemetry failure, tab-scoped
 inventory loading, stale status, long node identities, loading/empty state and
@@ -74,9 +76,12 @@ and visible footer feedback without programmatically scrolling to the error.
 IP read-failure coverage checks both the disabled fieldset property and effective
 disabled states of its descendant controls.
 
+`browser-member-navigation-recovery.mjs` checks offline bottom-tab navigation, in-place secondary-route retry, and explicit document refresh through the real member shell.
+
 `browser-member-recovery.mjs` adds desktop/mobile checks for intro retry,
 agreement revision consent, delayed owner changes, community loading/errors and
 retired invite links using the real onboarding and community components.
+The community error state has no Join or Refresh action.
 It also verifies that a different owner retires the prior payment sheet and that
 delayed combo/balance replies cannot restore the prior owner's navigation.
 The constructed captcha scenario exercises the actual App owner boundary and
@@ -117,30 +122,13 @@ It opts individual scenarios into normal motion; other recovery suites keep
 their reduced-motion preference. Paused captures finish finite CSS transitions
 while asserting that the illustrative clock and interface pose stay fixed.
 
-`browser-knowledgebase.mjs` exercises all nine cards through the shared player
-in desktop/mobile English and Chinese. It checks every visible chapter and its
-three icon-led details, short beat durations, direct source links, reduced motion,
-keyboard seek/pause/replay, dialog focus return, and the explicit new-member
-tutorial entrance. Six representative subscription stages retain preview images.
-`browser-knowledgebase-helpers.mjs` shares the fixture settlement, transport,
-visible-content, source-link and scene assertions. Every chapter checks readable
-copy and horizontally contained mock interfaces/graphs. Payment assertions use
-integer arithmetic to verify the fee-adjusted transfer, the separate-fee case
-without double addition, and the exact recipient amount.
-`browser-knowledgebase-rendering.mjs` verifies pixel-stable paused native/SVG
-poses, seek-driven redraw and deterministic rewind. It confirms every guide
-works without requesting WebGL or Three.js, ignores a superseded asynchronous
-player import, and checks every chapter at 320px in both shipped languages.
-The constructed full-shell fixture records
-all mocked API calls and refuses unexpected network access, proving lesson
-playback has no real or mocked member actions. Assertions wait for the initial
-preferences, access, balance, currency and availability reads to finish before
-recording the baseline. Each locale and viewport retains a top-of-page overview
-and separate-fee, deducted-fee and wallet-gas payment frames with details visible.
-Chapter/seek captures wait two animation frames, then compare the unique visual
-and accessible chapter selections plus the rendered slider range and contained-thumb geometry.
-The `knowledgebase` scope follows
-the feature, its locales, shared player/clock/diagram changes and member-shell changes.
+`browser-knowledgebase.mjs` exercises AI assisted control in English and Chinese
+at desktop and mobile widths. It covers redirection from the old Knowledgebase
+URL, Home access for new members, copying the prompt and code, code replacement
+and expiry, and listing and revoking synthetic assistant tokens. The fixture can
+delay or fail token reads, code generation and revocation for recovery checks.
+The `knowledgebase` scope follows these components, the member API client and its
+locale. Explore and DIY playback stays covered by the demonstrations scope.
 
 `browser-member-design.mjs` captures every member route and both Explore modes,
 all DIY categories, public subscription and payment results in desktop/mobile
@@ -178,7 +166,7 @@ keyboard navigation. Its existing chart fixture issues no API requests.
 `browser-admin-settings-recovery.mjs` holds cached administrator settings reads
 through reviewed profile, amount-limit and reward saves, then resolves or rejects
 the obsolete reads. It also verifies deleted providers stay absent. All six
-mobile/desktop scenarios use constructed data in the existing Emby settings fixture.
+mobile/desktop scenarios use constructed data in the settings sections fixture.
 
 `browser-backup-recovery.mjs` checks locked pending backup/job deletion, visible
 refusal and explicit retry, refreshed empty inventories, and retirement of an

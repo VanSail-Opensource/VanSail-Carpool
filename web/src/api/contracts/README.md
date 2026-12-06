@@ -30,7 +30,7 @@ bindings are rejected; frontend editors no longer echo them. Historical catalog
 and statistics accounting metadata remains a separate contract.
 
 - `activity.ts` defines instant and raffle administration, quantized reward ranges, settled outcomes, and forecast responses.
-- `commerce.ts` defines Emby and payment responses, including discovered crypto currency/network metadata and pending crypto orders.
+- `commerce.ts` defines payment responses, including discovered crypto currency/network metadata and pending crypto orders.
 - `admin.ts` defines database, statistics, onboarding, and restore responses.
 - `affiliates.ts` defines member referral projections and versioned tier editor contracts.
 

@@ -1,6 +1,8 @@
 import { fileURLToPath, URL } from 'node:url'
 import { readdirSync, readFileSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 
 import ui from '@nuxt/ui/vite'
 import vue from '@vitejs/plugin-vue'
@@ -76,6 +78,17 @@ function validateLocaleParity(): void {
       const actualPlaceholders = [...translatedLeaves[key].matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort().join(',')
       if (expected !== actualPlaceholders) throw new Error(`Locale ${name} placeholder mismatch at ${key}`)
     }
+  }
+}
+
+async function precompressAssets(directory: string) {
+  for (const name of await readdir(directory)) {
+    if (!/\.(?:js|css)$/.test(name)) continue
+    const path = join(directory, name)
+    const source = await readFile(path)
+    if (source.length < 1024) continue
+    const gzip = gzipSync(source, { level: 6 })
+    if (gzip.length < source.length) await writeFile(path + '.gz', gzip)
   }
 }
 
@@ -156,6 +169,13 @@ export default defineConfig({
     {
       name: 'validate-locale-parity',
       buildStart: validateLocaleParity,
+    },
+    {
+      name: 'precompress-release-assets',
+      apply: 'build',
+      writeBundle: async (options) => {
+        if (options.dir) await precompressAssets(join(options.dir, 'assets'))
+      },
     },
     {
       name: 'preserve-go-embed-placeholder',

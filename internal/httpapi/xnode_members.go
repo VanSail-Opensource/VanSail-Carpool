@@ -66,7 +66,8 @@ func (s *Server) xnodeBearerMetadata(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) xnodeBearerSubscription(w http.ResponseWriter, r *http.Request) {
 	privateSubscriptionHeaders(w)
-	raw, metadata, err := s.deps.XNode.BearerSubscriptionForAgent(r.Context(), chiURLParam(r, "token"), r.URL.Query().Get("format"), r.UserAgent())
+	query := r.URL.Query()
+	raw, metadata, err := s.deps.XNode.BearerSubscriptionForClient(r.Context(), chiURLParam(r, "token"), query.Get("format"), r.UserAgent(), query.Get("template"))
 	if err != nil {
 		s.xnodeError(w, r, err)
 		return

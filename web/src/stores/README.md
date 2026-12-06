@@ -17,3 +17,5 @@ clearing or failing authentication cancels preload and discards cached responses
 
 `preferences.ts` scopes preferences to the authenticated account, serializes partial saves and rejects stale load/save responses.
 `preferences.test.ts` covers failed saves and stale responses after account changes.
+
+An expired member read clears the previous owner and outstanding preloads before normal cookie and Telegram verification. Concurrent failures share that verification. A second rejection for the same account within a minute opens the existing retry screen. The verified view then initiates its own reads.

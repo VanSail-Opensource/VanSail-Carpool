@@ -1,15 +1,12 @@
 package app
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/affiliates"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/billing"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/connections"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/entitlements"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/notifications"
 	jobpayload "github.com/VanSail-Opensource/VanSail-Carpool/internal/outbox"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
@@ -19,7 +16,7 @@ import (
 )
 
 func registerCoreOutboxHandlers(worker *outbox.Worker, store *database.Store, entitlementsWorker *entitlements.Worker, native *xnode.Service,
-	embyService *emby.Service, paymentAnnouncements *billing.PaymentAnnouncementWorker,
+	paymentAnnouncements *billing.PaymentAnnouncementWorker,
 	affiliateNotifications *affiliates.NotificationWorker, userNotifications *notifications.Worker,
 	scanWorker *connections.Worker, expiryWorker *connections.ExpiryWorker, dispatcher *providerops.Dispatcher) error {
 	if err := worker.Register(jobpayload.PaymentSuccessAnnouncementKind, paymentAnnouncements); err != nil {
@@ -47,17 +44,5 @@ func registerCoreOutboxHandlers(worker *outbox.Worker, store *database.Store, en
 	if err := worker.Register(connections.BlockExpiryOutboxKind, expiryWorker); err != nil {
 		return err
 	}
-	if err := registerProviderDispatcher(worker, dispatcher); err != nil {
-		return err
-	}
-	if err := worker.Register(emby.ProvisionOutboxKind, outbox.HandlerFunc(func(ctx context.Context, job model.OutboxJob) error {
-		accountID, err := jobpayload.TargetID(job, "accountId")
-		if err != nil {
-			return err
-		}
-		return embyService.HandleProvisionJob(ctx, accountID)
-	})); err != nil {
-		return err
-	}
-	return nil
+	return registerProviderDispatcher(worker, dispatcher)
 }

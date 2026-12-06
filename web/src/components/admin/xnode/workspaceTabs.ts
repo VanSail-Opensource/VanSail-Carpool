@@ -1,5 +1,24 @@
-export const workspaceTabs = ['nodes', 'global', 'configurations', 'templates', 'routing', 'services', 'groups', 'firewall', 'leases', 'metrics'] as const
-export type WorkspaceTab = typeof workspaceTabs[number]
+export const workspaceSections = [
+  { label: 'xnode.workspace.fleet', items: [
+    { value: 'nodes', label: 'xnode.tabs.nodes' },
+    { value: 'metrics', label: 'xnode.workspace.metricsLogs' },
+    { value: 'global', label: 'xnode.tabs.global' },
+  ] },
+  { label: 'xnode.workspace.configuration', items: [
+    { value: 'configurations', label: 'xnode.tabs.configurations' },
+    { value: 'templates', label: 'nodeTemplates.title' },
+    { value: 'routing', label: 'managedRouting.templatesTitle' },
+  ] },
+  { label: 'xnode.workspace.access', items: [
+    { value: 'groups', label: 'xnode.tabs.groups' },
+    { value: 'services', label: 'xnode.tabs.services' },
+    { value: 'firewall', label: 'firewall.title' },
+    { value: 'leases', label: 'automaticLeases.title' },
+  ] },
+] as const
+
+export type WorkspaceTab = typeof workspaceSections[number]['items'][number]['value']
+export const workspaceTabs: readonly WorkspaceTab[] = workspaceSections.flatMap(group => group.items.map(item => item.value))
 export type WorkspaceResource = 'nodes' | 'configurations' | 'snippets' | 'groups' | 'endpoints'
 
 const resources: Record<WorkspaceTab, readonly WorkspaceResource[]> = {

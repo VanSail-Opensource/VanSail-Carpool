@@ -20,3 +20,5 @@ Storage failures retain their error identity and roll back the link consumption;
 only absent, expired, or unauthorized handoffs become `ErrUnauthorized`.
 `exchange_recovery_test.go` covers owner-read/session-insert failures, retry of
 the same link after repair, and authorization changes before exchange.
+
+Links without an explicit return destination open the protected operations overview at `/admin/overview`. Explicit valid destinations continue to open their requested workspace.

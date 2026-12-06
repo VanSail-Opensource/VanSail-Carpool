@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 	"github.com/go-chi/chi/v5/middleware"
@@ -82,6 +83,10 @@ func (s *Server) xnodeSaveRoutingTemplateConfig(w http.ResponseWriter, r *http.R
 	writeJSON(w, http.StatusOK, value)
 }
 func (s *Server) xnodeRoutingError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, aiassisted.ErrCredential) {
+		s.aiAssistedFailure(w, r, err)
+		return
+	}
 	var d *routingmatch.Diagnostic
 	if errors.As(err, &d) {
 		writeJSON(w, http.StatusUnprocessableEntity, apiError{Code: d.Code, Message: "The routing conditions could not be accepted.", Details: map[string]string{"rules": strings.Join(d.Rules, ",")}, RequestID: middleware.GetReqID(r.Context())})

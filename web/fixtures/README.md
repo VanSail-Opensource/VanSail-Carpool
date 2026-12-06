@@ -248,8 +248,8 @@ the root `index.html`, `admin.html` and `subscription.html` and excludes fixture
 `SubscriptionAudit.vue`, `subscription-audit.ts` and `subscription-audit.html` render constructed member Home and Subscription states for Chrome DevTools MCP.
 The `zh` flag selects Simplified Chinese before either view or the real app shell mounts.
 Use `shell&mode=home&around=1` for actual Around TX navigation and destination
-views. `around-tx-data.ts` installs constructed Affiliate, Community and Emby
-reads and rejects every invite/account mutation. `access-delay=1800` and
+views. `around-tx-data.ts` installs constructed Affiliate and Community
+reads and rejects invite requests. `access-delay=1800` and
 `preferences-delay=2200` reveal asynchronous menu insertion; `around-slow=1500`
 and `around-error` exercise destination loading and failure states. Synthetic
 read counts are exposed as `window.__aroundTxAudit`.
@@ -315,7 +315,7 @@ normal fixture data.
 
 `stablecoin-audit.ts` and `stablecoin-audit.html` mount actual token settings, transfer review and payment instructions with constructed data. `stored` supplies an endpoint for the mocked server probe; `check-error` returns its constructed failure. `purged-review&action-error` retains a failed dismissal until `window.__stablecoinAudit.recover=true`, then retry removes the constructed transfer. The trace records checks, dismissals, settings and copies. The hosted browser suite checks these actions under its network-denial guard; no chain or backend request is made.
 
-`NativeAdminAudit.vue`, `native-admin-audit.ts` and `native-admin-audit.html` mount actual profile metrics/TXB controls, machine tables/charts and browser statistics with constructed signed-request data. Flags `view=machine`, `view=statistics`, `empty`, `slow`, `error`, `save-error`, `dark` and `zh` exercise states; `window.__nativeAdminTarget` steers profile races and `window.__nativeAdminAudit` records scoped calls.
+`NativeAdminAudit.vue`, `native-admin-audit.ts` and `native-admin-audit.html` mount actual profile metrics/TXB controls, machine tables/charts and browser statistics with constructed signed-request data. The metrics transport uses the same typed history and active-IP fixture as the X-Node scenarios. Flags `view=machine`, `view=statistics`, `empty`, `slow`, `error`, `save-error`, `dark` and `zh` exercise states; `window.__nativeAdminTarget` steers profile races and `window.__nativeAdminAudit` records scoped calls.
 
 The X-Node fixture includes administrator CIDR grants; `grant-error`, `firewall-empty`, `slow` and `zh` exercise retained drafts, empty/loading states and Chinese labels.
 
@@ -429,7 +429,6 @@ feedback. `zh` switches localization. Ordinary reward choices remain selectable.
 `ResetRewardAudit.vue` owns constructed editor inputs; `reset-reward-audit.ts`
 provides browser-only initialization and the forecast adapter.
 
-`EmbyConnectionAudit.vue`, `emby-connection-audit.ts` and `emby-connection-audit.html` mount the actual browser settings panel with synthetic configuration. `slow`, `empty`, `error`, `save-error`, `conflict` and `zh` exercise localized states. `__embyConnectionAudit` records only constructed writes for manual Chrome DevTools inspection; no provider is contacted.
 
 Stablecoin `stored` provides a masked Ethereum RPC/WS credential to exercise fresh-key validation. `secret-rejected` returns a constructed configuration refusal after local validation; drafts remain available. All values are synthetic and no chain calls run.
 
@@ -520,11 +519,12 @@ traffic total beyond the JavaScript safe-integer range with numeric live-metric
 samples. `invalid` adds malformed and missing buckets; browser checks verify
 unavailable readouts without inventing zero traffic or issuing API requests.
 
-`emby-connection-audit.html?cached-refresh` restores schema-compatible constructed
+`SettingsSectionsAudit.vue`, `settings-sections-audit.ts`, and `settings-sections-audit.html`
+mount the browser settings panel. The `cached-refresh` option restores constructed
 payment, amount-limit and activity snapshots while holding their live reads.
-`__embyConnectionAudit.releaseReads(fail)` releases those original snapshots or
+`__settingsSectionsAudit.releaseReads(fail)` releases those original snapshots or
 errors after a mutation, and exact write/delete counters expose accidental
-replays. The existing Emby connection cases keep their original behavior.
+replays.
 
 `BackupRecoveryAudit.vue`, `backup-recovery-audit.ts` and
 `backup-recovery-audit.html` mount the actual backup/job workspace with constructed
@@ -592,17 +592,16 @@ suites were not run; new regressions are intended for hosted CI.
 
 ### Member design review
 
-`member-utility-audit.html`, `member-utility-audit.ts`, `member-utility-data.ts` and `MemberUtilityAudit.vue` compose real member shell, Emby, Affiliate Centre, admin-access and session-entry components with synthetic API responses. They include populated, empty, failure, loading and long-name cases in English/Chinese. Unexpected API calls are blocked and recorded. They complement the existing Home, Explore, Subscription, Connections, Settings, DIY, Community, Activity, onboarding, payment and IP fixtures used by PR-scoped browser design checks.
+`member-utility-audit.html`, `member-utility-audit.ts`, `member-utility-data.ts` and `MemberUtilityAudit.vue` compose real member shell, Affiliate Centre, admin-access and session-entry components with synthetic API responses. They include populated, empty, failure, loading and long-name cases in English/Chinese. Unexpected API calls are blocked and recorded. They complement the existing Home, Explore, Subscription, Connections, Settings, DIY, Community, Activity, onboarding, payment and IP fixtures used by PR-scoped browser design checks.
 
-`knowledgebase-audit.html` and `knowledgebase-audit.ts` reuse the constructed
-subscription fixture and actual member shell at `/knowledgebase`. `zh` selects
-Chinese; `mode=home&new-user` starts on the zero-balance newcomer Home. Mocked
-client calls are recorded in `window.__knowledgebaseAudit.calls`; `pending`
-tracks in-flight calls. The subscription setup hook installs those wrappers
-before initial preferences/access/currency reads. Unexpected backend or external
-fetches are blocked and recorded in `unexpected`. There are
-no real member accounts, billing writes or support messages. The subscription
-fixture's `mode=knowledge&shell` route is also available for direct inspection.
+`knowledgebase-audit.html` and `knowledgebase-audit.ts` reuse the subscription
+fixture and the member shell. The old Knowledgebase route redirects to AI
+assisted control. `zh` selects Chinese. `mode=home&new-user` starts on the
+newcomer Home. `populated` includes a renewed token, and `short-code` lets the
+OTP expire after two seconds. `hold`, `fail-list` and `fail-code` exercise loading
+and failure. `window.__knowledgebaseAudit` releases the held read, exchanges a
+synthetic code or toggles failures. The fixture rejects unexpected API or external
+requests. It never issues a real credential.
 
 Member navigation fixtures bind the preferences store and satisfy it through the
 mocked preferences API, instead of assigning a display-only snapshot.

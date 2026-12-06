@@ -15,7 +15,7 @@ Settings. This keeps dashboard actions separate from subscription settings.
 
 `UsagePanel.vue` retains the legacy quota meter and stale-data disclosure. The old per-node breakdown bar and reset controls are retired; detailed traffic belongs to Usage Breakdown.
 - `HomePreferences.vue` is the compact new-user preferences strip on Home, rendered only for a non-administrator member without combo access or a positive balance: a centered inline `LanguageControl.vue` · `CurrencyControl.vue` group without the Settings row labels, placed below `AddBalanceGuide.vue`. It exposes a localized group name for assistive technology, keeps 44px controls that wrap at 390px, and removes its short fade under reduced motion. Members with access keep the labelled rows in Settings.
-- `ComingSoonLinks.vue` preserves mobile Around TX actions through Vue Router without native document links. Knowledgebase is always available; paid community tools require an opted-in entrance preference and a server-confirmed valid combo. The desktop sidebar carries the same entry rules.
+- `ComingSoonLinks.vue` preserves mobile Around TX actions through Vue Router without native document links. AI assisted control is always available; paid community tools require an opted-in entrance preference and a server-confirmed valid combo. The desktop sidebar carries the same entry rules.
 - `ComingSoonLinks.test.ts` verifies every member-tool action reaches its route while keeping the launch document URL unchanged. The retired member TX Statistics action is absent; administrator statistics stay in the browser console.
 - `UsagePanel.test.ts` verifies stale upstream data disclosure.
 - `EntitlementSummary.test.ts` covers active, queued, and absent combos.
@@ -29,7 +29,7 @@ Dashboard controls distinguish copy, open, navigation, retry, confirmation, and 
 Language and currency controls appear on Settings for members with access. New
 users without access configure them from the compact Home strip
 (`HomePreferences.vue`) below the add-balance guide. Paid tools in mobile Around TX
-additionally require the persisted entrance preference; Knowledgebase stays available.
+additionally require the persisted entrance preference; AI assisted control stays available.
 
 The IP Lookup entrance in `ComingSoonLinks.vue` remains available to members with positive balance or an active combo when the feature is enabled; it uses its own availability gate rather than the paid community preference.
 
@@ -53,8 +53,8 @@ Active purchase controls: `AutoRenewalControl.vue`, `PurchaseActions.vue` and `R
 
 `UserHome.vue` composes `UsageBreakdownPanel.vue` only after the member has a
 positive balance or a server-confirmed active combo; a member with neither sees
-the add-balance guide and Knowledgebase invitation instead of Subscription, live usage,
-usage breakdown and entitlement sections. Around TX retains Knowledgebase. The limit-based `UsagePanel.vue` meter is
+the add-balance guide and AI assisted control invitation instead of Subscription, live usage,
+usage breakdown and entitlement sections. Around TX retains AI assisted control. The limit-based `UsagePanel.vue` meter is
 narrower still: it renders only for an active fixed-term combo whose
 `trafficLimitBytes` is positive, because a pay-as-you-go-only account has no
 meaningful limit percentage. The existing no-statistics empty state stays for

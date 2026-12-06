@@ -1,5 +1,12 @@
 # HTTP API transport
 
+`ai_assisted_routes.go` registers signed member grant controls and the explicit
+bearer allowlist. `ai_assisted_tokens.go` handles OTP exchange, token metadata
+and revocation, secret rotation, balance amounts, and owner-scoped routing
+receipts. `ai_assisted_docs.go` serves the release’s packaged member guides.
+`ai_assisted_tokens_test.go` exercises a signed grant, delegated writes,
+credential separation, secret rotation and revocation through the HTTP routes.
+
 `xnode_node_settings_test.go` verifies that stored legacy-settings compatibility does not admit retired bandwidth, unrelated unknown settings or invalid known types through the strict node-write request decoder.
 `xnode_settings_write_test.go` rejects retired and private settings fields and
 distinguishes omitted DDNS bindings from an explicitly empty replacement.
@@ -101,8 +108,6 @@ onboarding, signed requests and the existing idempotent operation protections.
 - `billing_orders.go` creates, polls, and cancels member payment orders.
 - `automatic_renewal.go` serves the owner-only automatic-renewal status and toggle resource and logs unexpected provider failures with request, user, and purchase correlation; manual renewal routes are not public.
 - `onboarding.go` serves and administers localized onboarding content.
-- `emby.go` serves member and administrator Emby account projections.
-- `emby_commands.go` validates durable member setup/update and administrator retry commands.
 - `database_admin.go` exposes guarded database inspection, backup download, restore, and streamed-upload transports.
 - `database_admin_retirement_test.go` verifies rejection of the retired direct row-update route.
 
@@ -317,10 +322,6 @@ interface and its write scope. No IP persistence is introduced.
 
 - `client_ip.go` resolves authentication clients from the trusted right edge of `X-Forwarded-For`, with a single-IP `X-Real-IP` fallback only when that chain is absent. Only configured proxy peers can supply either. The TCP peer remains in `RemoteAddr`; unknown headers do not confer trust. `client_ip_test.go` covers spoofing, malformed prefixes, multiple lines, IPv6, canonical mapped addresses and independent limiter buckets.
 
-`admin_emby_connection.go` exposes administrator-only GET/PUT `/emby-connection`: configuration flags plus an opaque version, with typed conflict/fresh-token errors. It never returns either connection secret or calls Emby. Member readiness uses the same validated atomic credential snapshot as the queued adapter.
-
-`admin_emby_connection_test.go` exercises the actual authentication/scope middleware, secret masking, atomic connection setup, stale-version rejection and both generic-setting bypass routes on PostgreSQL.
-
 ## Hourly command authorization
 
 `hourly_command_boundary_test.go` checks that general native-command HTTP, queued
@@ -418,10 +419,16 @@ usable after recovery.
 
 Administrator connection scan handlers propagate the authenticated actor to fresh
 admission and polling; revoked authority returns a forbidden response before IP
-publication. `emby_error_privacy_test.go` verifies that even historical stored
-provider diagnostics become stable account-state messages in member/admin views.
+publication.
 
-Emby account configuration reads preserve missing/invalid settings as an
-incomplete setup but return a safe availability error for storage failures.
-`emby_configuration_recovery_test.go` verifies failure and recovery of both
-connection and price reads without publishing an incorrect disabled state.
+Static delivery sets an origin `Cloudflare-CDN-Cache-Control` policy. Successful
+Vite assets under `/assets/` have a one-year immutable lifetime. Stable public
+fonts, landing assets and payment icons have a one-hour browser and one-day edge
+lifetime. HTML entry points, API responses, subscription URLs, errors and
+missing files bypass shared caching. Cloudflare consumes its own header at the
+edge, so inspect it at the origin when verifying deployment.
+The release build precompresses JS and CSS over 1 KiB. The static handler
+negotiates gzip with `Vary: Accept-Encoding` and serves the original bytes to
+clients that decline gzip.
+`static_cache.go` applies cache lifetimes after the file server resolves the
+response status. `static_encoding.go` selects precompressed representations.

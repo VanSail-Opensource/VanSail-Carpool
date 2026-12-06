@@ -37,12 +37,16 @@ PostgreSQL fails startup; no file import, conversion or swap runs at bootstrap.
 30 seconds without SQL, payload or user labels. `postgres_bootstrap_test.go`
 rehearses verified activation, health and refusal of a second hosted application.
 
-`scheduler_priority.go` runs `runOutboxAdmission` once per second for both dynamic
-firewall and ordinary jobs while maintenance or entitlement scans wait. Reserved
+`scheduler_priority.go` runs independent, joined admission loops once per second
+for dynamic firewall and ordinary jobs while maintenance or entitlement scans
+wait. A stalled claim in one loop cannot delay polling in the other; claims
+still share the short database admission lock for resource ordering. Reserved
 and ordinary claims share the existing outbox, executor, handlers and fenced
 leases. The pump is cancelled/joined with the scheduler before storage closes.
 `scheduler_admission_test.go` verifies ordinary member work starts without a
 scheduled drain, with cancellation and executor shutdown joined in hosted CI.
+`scheduler_admission_isolation_test.go` blocks either database claim and verifies
+the other lane progresses, then verifies cancellation joins both claims.
 
 
 `xnode_scan_test.go` exercises real native scan nonce allocation with a panel identity and no legacy account. Both adapter scan entry points allocate the minimum accepted 128-bit nonce.
@@ -60,10 +64,8 @@ The `app` package is the process composition root. It opens PostgreSQL, construc
 domain services and provider adapters, registers durable outbox handlers, and
 owns HTTP, scheduler, backup, and provider-queue lifecycles.
 
-X-Node and Emby clients are intentionally created only inside their adapter
-queue callbacks. Reads and writes therefore share bounded per-provider pacing;
-durable outbox handlers keep their existing retry semantics and use the same
-adapters for the final network attempt.
+Telegram and payment calls use bounded provider queues. Durable outbox
+handlers use those adapters for external calls and retain their retry state.
 
 `Application.Run` starts provider workers before accepting HTTP traffic and
 waits for the scheduler and provider workers to finish before returning.
@@ -87,12 +89,11 @@ waits for the scheduler and provider workers to finish before returning.
 - `stars_test_helpers_test.go` supplies a queued Telegram history endpoint for refund and reconciliation regressions.
 - `application_lifecycle.go` starts and stops provider queues, the scheduler, HTTP serving, and database resources in dependency order. It attaches the IP lookup lease runtime before outbox dispatch and joins that runtime on startup failure.
 - Startup upload reconciliation receives an independent ten-minute context so a large verified candidate is not truncated by the ordinary bootstrap deadline.
-- `provider_queues.go` configures, starts, and shuts down the independent X-Node and Emby admission queues.
+- `provider_queues.go` configures, starts, and shuts down the provider admission queues.
 - `adapters.go` implements Telegram identity/membership and payment-provider bridges used by domain services.
   the narrow traffic-threshold projection.
   live counts and byte rates are rounded into the integer public contract.
 - `maintenance_operation_test.go` covers successful, failed, and active-lease maintenance receipts.
-- `emby_adapter.go` implements queued Emby client creation, account operations, policy updates, and metadata lookups.
 - `notification_scheduler.go` runs the bounded startup and five-minute reminder
   and traffic scan independently from the outbox drain.
 - `statistics_scheduler.go` schedules the 30-minute statistics refresh, startup
@@ -104,7 +105,7 @@ waits for the scheduler and provider workers to finish before returning.
 - `telegram_queue_payments.go` queues Telegram Stars invoice, query, history, and refund operations.
 - `telegram_command_registration.go` installs localized private-chat, configured-group, and PM-topic admin command menus.
 - `app_test.go` verifies normalized Telegram Stars transaction directions.
-- `adapter_queue_test.go` verifies X-Node and Emby adapter calls enter their queue before client construction.
+- `adapter_queue_test.go` verifies Telegram adapter calls enter their queue before execution.
 - `provider_queues_test.go` verifies provider queue configuration and independent worker operation.
 - `adapters_part2.go` contains the remaining payment-provider verification and callback mapping helpers.
 
@@ -220,21 +221,13 @@ same native owner-scoped desired-state path as administrator changes.
 incorrect legacy pointers, repeated delivery, and untouched accounting for
 another paid member.
 
-`mutation_operation_composition.go` registers the shared subscription, Emby, retry, and refund workers.
+`mutation_operation_composition.go` registers the shared subscription, retry, and refund workers.
 
-`account_purge.go` registers the existing outbox purge worker and the queued Emby DELETE adapter. The scheduler resumes incomplete cleanup after restart/retry exhaustion. No upstream call bypasses upstreamqueue.
+`account_purge.go` registers the outbox worker that closes native journals and finalizes account cleanup. The scheduler resumes incomplete cleanup after restart/retry exhaustion. No upstream call bypasses upstreamqueue.
 
 Node-outage observation and its scheduler have been retired. Existing pre-retirement committed entitlement synchronization uses only the generic admin worker; it cannot create new outage decisions. `proxyInboundID` now lives in `xnode_catalog.go` as shared catalog topology logic.
 
 - `xnode_retired_reset_test.go`: Hosted regression refusing unpaid reset receipts without changing native periods. Historical paid reset fixtures and replay checks remain in the existing purchase tests.
-
-The Emby adapter resolves URL/token from `SettingsService.EmbyCredentials` in one database snapshot inside the existing upstream queue executor. Validation precedes client creation and every outbound request; independent settings reads are forbidden for this coupled credential.
-
-Queued password changes transfer copied secret-buffer ownership to the executor.
-Cancellation can return before a transport stops, so only that executor clears
-its active buffers; calls canceled before execution clear them in the caller.
-`emby_password_queue_test.go` checks cancellation, caller-buffer reuse and final
-cleanup with a deliberately delayed provider callback.
 
 `payment_callback_profiles.go` selects a retained order's exact payment account
 before authenticating its complete callback. Legacy two-part orders use the
@@ -297,7 +290,3 @@ period usage and another owner's state remain unchanged.
 `xnode_identity_generation_test.go` exercises real public native identity provisioning with an old captured user after revival, then verifies current-generation dormant credential preparation succeeds.
 
 `xnode_subscription_owner.go` binds both authenticated subscription loaders to the original panel account generation before and after native projection. `xnode_subscription_owner_test.go` covers stale authenticated snapshots before revival, purged/blocked owners, current-generation access, and a generation change immediately before publication.
-
-`emby_price_test.go` verifies that the setup-price adapter keeps missing settings
-and storage failures distinct from invalid pricing, while retaining free and
-exact integer-priced setup.

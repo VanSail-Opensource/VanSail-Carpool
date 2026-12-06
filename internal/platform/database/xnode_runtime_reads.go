@@ -7,13 +7,19 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
+// Every effective price is positive by the account/override constraints. Reject
+// empty wallets without prepaid bytes before the optional pricing/policy joins;
+// the exact current price predicate below remains authoritative.
 const paygFundingPredicate = ` WHERE a.node_id=$1 AND b.txb_minor>=0
+ AND (b.txb_minor>0 OR a.credit_bytes>0)
  AND (b.txb_minor>=` + paygFundingPrice + ` OR a.credit_bytes>0)`
 
 // XNodePAYGFunding reads current authorization inputs without scanning periods.
 // The account's validated period FK preserves existence; no counters are exposed.
 func (s *Store) XNodePAYGFunding(ctx context.Context, node string) ([]xnode.PAYGFunding, error) {
-	rows, err := s.db.QueryContext(ctx, paygFundingSelect+paygFundingPredicate+` ORDER BY a.user_id,a.proxy_user_id`, node)
+	// The master indexes funding by principal and walks compiled users, not these
+	// rows. Avoid forcing a sort or a merge join solely for unused row order.
+	rows, err := s.db.QueryContext(ctx, paygFundingSelect+paygFundingPredicate, node)
 	if err != nil {
 		return nil, err
 	}
@@ -84,4 +90,23 @@ func (s *Store) XNodeCadenceIdentities(ctx context.Context) ([]xnode.Identity, e
 		out = append(out, item)
 	}
 	return out, rows.Err()
+}
+
+// XNodeAvailability returns the same enabled flags as XNodeNodes without
+// transporting encrypted node configuration on every reconciliation tick.
+func (s *Store) XNodeAvailability(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM xnode_nodes WHERE enabled=1 AND retired_at IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	available := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		available[id] = true
+	}
+	return available, rows.Err()
 }

@@ -72,5 +72,8 @@ func TestPaymentRefundCancelsNewestQueuedPurchaseAtFractionalBoundary(t *testing
 	if err != nil || reversed.Status != "cancelled" {
 		t.Fatal("refund did not unwind the newest term", reversed.Status, err)
 	}
-	assertBalance(t, store, user.ID, "0")
+	balance, err := store.Balance(ctx, user.ID)
+	if err != nil || balance.Minor != "0" {
+		t.Fatal("refund left an unexpected balance", balance, err)
+	}
 }

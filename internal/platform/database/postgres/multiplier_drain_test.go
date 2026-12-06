@@ -21,11 +21,12 @@ func TestMultiplierRetirementDrainsWritersAndRejectsStaleSnapshots(t *testing.T)
 		t.Fatal(err)
 	}
 	defer missing.Rollback()
-	var count int
-	if err = stale.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&count); err != nil {
+	// Take a stable snapshot without locking a table that later migrations alter.
+	var snapshot string
+	if err = stale.QueryRowContext(ctx, `SELECT pg_current_snapshot()::text`).Scan(&snapshot); err != nil {
 		t.Fatal(err)
 	}
-	if err = missing.QueryRowContext(ctx, `SELECT count(*) FROM users`).Scan(&count); err != nil {
+	if err = missing.QueryRowContext(ctx, `SELECT pg_current_snapshot()::text`).Scan(&snapshot); err != nil {
 		t.Fatal(err)
 	}
 	old, err := db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
@@ -75,7 +76,8 @@ func TestMultiplierRetirementDrainsWritersAndRejectsStaleSnapshots(t *testing.T)
 	var multiplier int64
 	err = stale.QueryRowContext(ctx, `SELECT multiplier_fp FROM xnode_nodes WHERE id='multiplier-node' FOR KEY SHARE`).Scan(&multiplier)
 	if err == nil {
-		err = stale.QueryRowContext(ctx, `SELECT last_sequence FROM xnode_report_cursors WHERE agent_id='multiplier-agent' FOR UPDATE`).Scan(&count)
+		var sequence int64
+		err = stale.QueryRowContext(ctx, `SELECT last_sequence FROM xnode_report_cursors WHERE agent_id='multiplier-agent' FOR UPDATE`).Scan(&sequence)
 	}
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) || pgErr.Code != "40001" {

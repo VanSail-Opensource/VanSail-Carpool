@@ -14,6 +14,7 @@
     "noHosts": "暂无可访问的主机。",
     "noCombo": "暂无订阅主机",
     "noComboHint": "浏览按流量计费小队，或启用按小时计费来开始连接。",
-    "loadFailed": "无法加载订阅数据。"
+    "formatsLoadFailed": "无法刷新客户端格式和模板。",
+    "loadFailed": "无法加载订阅链接和节点列表。"
   }
 }

@@ -5,7 +5,7 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { useCommunityMembership } from '@/composables/useCommunityMembership'
 import CommunityMembershipRows from './CommunityMembershipRows.vue'
 
-const { membership, loading, refreshing, liveReady, joining, error, join } = useCommunityMembership()
+const { membership, loading, refreshing, liveReady, joining, error, load, join } = useCommunityMembership()
 const joinedCount = computed(() => Number(membership.value?.groupJoined ?? false) + Number(membership.value?.channelJoined ?? false))
 </script>
 
@@ -24,7 +24,10 @@ const joinedCount = computed(() => Number(membership.value?.groupJoined ?? false
       <div class="community-page__skeletons"><SkeletonBlock height="15rem" /><SkeletonBlock height="15rem" /></div>
     </section>
     <template v-else>
-      <InlineNotice v-if="error" tone="warning" :title="$t('community.errorTitle')">{{ error }}</InlineNotice>
+      <InlineNotice v-if="membership && error" tone="warning" :title="$t('community.errorTitle')">
+        {{ error }}
+        <UButton v-if="!liveReady" color="neutral" variant="link" :label="$t('common.tryAgain')" :loading="refreshing" data-haptic="retry" @click="load()" />
+      </InlineNotice>
       <template v-if="membership">
         <div class="community-page__status">
           <span><UIcon name="i-ph-users-three-bold" aria-hidden="true" />{{ $t('community.joinedCount', { count: joinedCount }) }}</span>
@@ -43,7 +46,8 @@ const joinedCount = computed(() => Number(membership.value?.groupJoined ?? false
       <section v-else class="community-page__empty">
         <UIcon name="i-ph-plugs-connected-bold" aria-hidden="true" />
         <h2>{{ $t('community.errorTitle') }}</h2>
-        <p>{{ $t('community.errorDescription') }}</p>
+        <p role="status">{{ error || $t('community.errorDescription') }}</p>
+        <UButton color="neutral" variant="outline" :label="$t('common.tryAgain')" :loading="refreshing" data-haptic="retry" @click="load()" />
       </section>
     </template>
   </div>

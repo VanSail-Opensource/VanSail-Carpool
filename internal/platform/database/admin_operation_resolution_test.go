@@ -10,7 +10,7 @@ import (
 
 func TestAdminResolutionRejectsUnsettledAndForeignDomainCommands(t *testing.T) {
 	for _, kind := range []string{"payment_create", providerops.KindPaymentRefund, "purchase_refund", "hourly_activation",
-		"hourly_extra", providerops.KindEmbySetup, "xnode_command", "xnode_routing", providerops.KindSubscriptionRevoke,
+		"hourly_extra", "xnode_command", "xnode_routing", providerops.KindSubscriptionRevoke,
 		providerops.KindAdminTemporaryBan, providerops.KindAdminTemporaryUnban} {
 		t.Run(kind, func(t *testing.T) {
 			store, input, now := resolutionFixture(t, kind, providerops.StatusSucceeded)

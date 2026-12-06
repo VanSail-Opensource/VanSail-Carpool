@@ -21,7 +21,6 @@
     "home": "首页",
     "explore": "探索",
     "activity": "活动",
-    "emby": "Emby",
     "admin": "管理",
     "skip": "跳转到内容",
     "member": "Telegram 成员",
@@ -41,6 +40,8 @@
     "browserUnsupportedDescription": "当前浏览器无法安全完成请求。请更新 Telegram，或在较新的浏览器中打开小程序。"
   },
   "onboarding": {
+    "setupTitle": "账户设置",
+    "noAgreements": "服务协议暂未发布，请稍后重试以继续设置。",
     "setupProgress": "进度",
     "agreementTitle": "链接只属于你。",
     "somethingWrong": "出现问题，请重试。",
@@ -95,8 +96,6 @@
     "dashboardUnavailable": "仪表盘暂不可用。",
     "nodeUsageUnavailable": "节点流量暂时不可用。",
     "subscriptionRevoke": "无法重置链接。",
-    "embyUnavailable": "Emby 账户暂不可用。",
-    "embyUpdate": "Emby 更新失败。",
     "paymentCreate": "无法创建付款。",
     "paymentCancel": "未确认取消，已恢复轮询。",
     "csvLimit": "CSV 文件不得超过 5 MiB。",

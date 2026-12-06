@@ -1,5 +1,5 @@
 import type { components } from './generated'
-import { request } from './http'
+import { request, requestStream } from './http'
 
 type Schema = components['schemas']
 export type NamedService = Schema['XNodeNamedService']
@@ -61,6 +61,7 @@ export const xnodeApi = {
   previewEndpoint: (body: XNodeEndpointDraft, signal?: AbortSignal) => request<XNodeEndpointPreview>(`${root}/endpoints/preview`, { method: 'POST', body, signal, cache: 'no-store' }),
   metrics: (signal?: AbortSignal) => request<XNodeMetrics>(`${root}/metrics?summary=true`, { cache: 'no-store', signal }),
   logs: (id: string, signal?: AbortSignal) => request<Schema['XNodeLogs']>(`${root}/nodes/${encodeURIComponent(id)}/logs`, { cache: 'no-store', signal }),
+  logArchive: (id: string, signal: AbortSignal) => requestStream(`${root}/nodes/${encodeURIComponent(id)}/logs`, { cache: 'no-store', headers: { Accept: 'application/gzip' }, signal }),
   command: (id: string, body: XNodeCommand, key: string) => request<Schema['OperationReceipt']>(`${root}/nodes/${encodeURIComponent(id)}/commands`, { method: 'POST', body, headers: { 'Idempotency-Key': key }, cache: 'no-store' }),
   commandResult: (id: string) => request<Schema['XNodeCommandResult']>(`${root}/operations/${encodeURIComponent(id)}`, { cache: 'no-store' }),
   certificateOperation: (id: string, profileId: string, signal?: AbortSignal) => request<{ receipt: Schema['OperationReceipt'] | null; result: Record<string, unknown> }>(`${root}/nodes/${encodeURIComponent(id)}/commands?profileId=${encodeURIComponent(profileId)}`, { cache: 'no-store', signal }),

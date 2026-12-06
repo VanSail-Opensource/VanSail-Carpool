@@ -35,7 +35,7 @@ function add(): void {
     <template v-else-if="state.configuration.value">
       <div class="admin-toolbar"><span>{{ t('adminAffiliates.botStatus') }} <UBadge color="neutral" variant="subtle" :label="t(`adminAffiliates.bot.${state.configuration.value.bot.status}`)" /></span><code>{{ state.configuration.value.bot.username ? `@${state.configuration.value.bot.username}` : t('adminAffiliates.notDiscovered') }}</code></div>
       <UForm id="admin-affiliates" :schema="affiliateFormSchema" :state="{ tiers: state.tiers.value }" @submit="state.save">
-        <UTable class="admin-table" :data="state.tiers.value" :columns="columns">
+        <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminAffiliates.title')" :caption="t('adminAffiliates.title')" :data="state.tiers.value" :columns="columns">
           <template #commission-cell="{ row }">{{ row.original.commissionEnabled ? (row.original.commissionBps / 100).toFixed(2) + '%' : t('common.disabled') }}</template>
           <template #reward-cell="{ row }">{{ t(`adminAffiliates.rewardKinds.${row.original.reward.kind}`) }}</template>
           <template #status-cell="{ row }"><UBadge :color="row.original.enabled ? 'success' : 'neutral'" variant="subtle" :label="t(row.original.enabled ? 'common.enabled' : 'common.disabled')" /></template>

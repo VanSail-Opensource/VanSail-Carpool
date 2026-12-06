@@ -15,13 +15,13 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/activity"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/admin"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/affiliates"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/apitoken"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/billing"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/browserauth"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/catalog"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/connections"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/coupons"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/hourlybilling"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/iplookup"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
@@ -53,6 +53,7 @@ type telegramProvider interface {
 }
 
 type Dependencies struct {
+	AIAssisted         *aiassisted.Service
 	APITokens          *apitoken.Service
 	XNode              *xnode.Service
 	XNodeMaster        *xnode.Master
@@ -71,9 +72,6 @@ type Dependencies struct {
 	Hourly             *hourlybilling.Service
 	Activity           *activity.Service
 	Coupons            *coupons.Service
-	Emby               *emby.Service
-	EmbyOperations     *emby.OperationService
-	EmbyPrice          emby.PriceSource
 	Admin              *admin.Service
 	AdminUsers         *admin.UserWorkflows
 	Settings           *admin.SettingsService
@@ -105,7 +103,7 @@ type Server struct {
 
 // New constructs all public, authenticated, admin, and webhook routes.
 func New(deps Dependencies) (*Server, error) {
-	if deps.Accounts == nil || deps.Catalog == nil || deps.Connections == nil || deps.ConnectionDrops == nil || deps.PurchaseOperations == nil || deps.Statistics == nil || deps.Billing == nil || deps.Activity == nil || deps.Coupons == nil || deps.Emby == nil || deps.EmbyOperations == nil || deps.EmbyPrice == nil || deps.Admin == nil || deps.AdminUsers == nil || deps.Settings == nil || deps.PaymentProfiles == nil || deps.Store == nil || deps.Affiliates == nil || deps.Telegram == nil || deps.Webhooks == nil || deps.PublicURL == nil || deps.Logger == nil || len(deps.AdminTelegramIDs) == 0 {
+	if deps.Accounts == nil || deps.Catalog == nil || deps.Connections == nil || deps.ConnectionDrops == nil || deps.PurchaseOperations == nil || deps.Statistics == nil || deps.Billing == nil || deps.Activity == nil || deps.Coupons == nil || deps.Admin == nil || deps.AdminUsers == nil || deps.Settings == nil || deps.PaymentProfiles == nil || deps.Store == nil || deps.Affiliates == nil || deps.Telegram == nil || deps.Webhooks == nil || deps.PublicURL == nil || deps.Logger == nil || len(deps.AdminTelegramIDs) == 0 {
 		return nil, errors.New("HTTP API dependencies are incomplete")
 	}
 	adminTelegramIDs := make(map[int64]struct{}, len(deps.AdminTelegramIDs))
@@ -120,6 +118,9 @@ func New(deps Dependencies) (*Server, error) {
 		return nil, err
 	}
 	server := &Server{deps: deps, requests: requestVerifier, authLimiter: newAuthLimiter(), adminTelegramIDs: adminTelegramIDs}
+	if server.deps.AIAssisted == nil {
+		server.deps.AIAssisted = aiassisted.New(deps.Store)
+	}
 	if server.deps.APITokens == nil {
 		server.deps.APITokens = apitoken.New(deps.Store, deps.AdminTelegramIDs)
 	}
@@ -141,6 +142,7 @@ func New(deps Dependencies) (*Server, error) {
 	router.Get("/readyz", server.ready)
 	router.With(server.limitAuthentication).Post("/api/v1/auth/telegram", server.authenticate)
 	server.mountBrowserAuth(router)
+	server.mountAIAssisted(router)
 	if deps.XNodeMaster != nil {
 		router.Get("/v1/agents/connect", deps.XNodeMaster.ServeHTTP)
 	}
@@ -182,6 +184,7 @@ func New(deps Dependencies) (*Server, error) {
 		authenticated.Put("/api/v1/purchases/{id}/auto-renewal", server.updateAutomaticRenewal)
 		authenticated.Get("/api/v1/purchases/{id}/pricing", server.pricingRenewalInfo)
 		authenticated.Post("/api/v1/subscription/revoke", server.revokeSubscription)
+		server.mountAIAssistedMembers(authenticated)
 		server.mountMemberOperations(authenticated)
 		server.mountXNodeMembers(authenticated)
 		server.mountIPLookup(authenticated)
@@ -193,10 +196,6 @@ func New(deps Dependencies) (*Server, error) {
 		authenticated.Post("/api/v1/payments/orders", server.createPaymentOrder)
 		authenticated.Get("/api/v1/payments/orders/{id}", server.paymentOrder)
 		authenticated.Post("/api/v1/payments/orders/{id}/cancel", server.cancelPaymentOrder)
-		authenticated.Get("/api/v1/emby/account", server.embyAccount)
-		authenticated.Post("/api/v1/emby/setup", server.setupEmby)
-		authenticated.Put("/api/v1/emby/preferences", server.updateEmbyPreferences)
-		authenticated.Put("/api/v1/emby/password", server.changeEmbyPassword)
 		server.mountCommunity(authenticated)
 
 		authenticated.Route("/api/v1/admin", func(adminRouter chi.Router) {

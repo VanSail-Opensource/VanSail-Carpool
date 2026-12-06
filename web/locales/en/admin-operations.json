@@ -1,10 +1,32 @@
 {
+  "memberDirectory": {
+    "directory": "Member directory",
+    "loaded": "Accounts shown: {count}",
+    "reset": "Reset search and filters",
+    "applied": "Filters ({count})",
+    "synchronization": "Credential sync",
+    "accountId": "Account ID",
+    "adjustBalance": "Adjust balance",
+    "reviewBalance": "Balance adjustment for {name}",
+    "support": "Messages and referrals",
+    "account": "Account controls",
+    "billing": "Payments and records",
+    "access": "Plans and access",
+    "stale": "Showing the last loaded profile. Refresh to verify the current account details.",
+    "emptyDirectory": "No member accounts yet",
+    "fixedPlan": "Fixed-term plan"
+  },
   "adminReason": {
     "reason": "Reason",
     "placeholder": "Required for the audit trail",
     "working": "Working"
   },
   "adminSettings": {
+    "findField": "Find a setting by name or key",
+    "noFields": "No settings match your search.",
+    "noRuntimeSettings": "No runtime settings are available.",
+    "missingSections": "Load these sections to save settings: {sections}.",
+    "listSeparator": ", ",
     "partialSave": "Some settings could not be saved. Review the errors in each section and retry. Successfully saved changes are already in effect.",
     "title": "System settings",
     "copy": "Secrets are write-only and stay masked after save.",
@@ -31,7 +53,6 @@
       "native": "X-Node",
       "rates": "Exchange rates",
       "payments": "Payments",
-      "emby": "Emby",
       "activity": "Activity",
       "renewal": "Renewal",
       "application": "Application",
@@ -58,9 +79,6 @@
       "billing_bepusdt_methods": "BEPUSDT methods",
       "billing_bepusdt_ack": "BEPUSDT acknowledgement",
       "billing_stars_enabled": "Enable Telegram Stars",
-      "emby_base_url": "Emby base URL",
-      "emby_api_token": "Emby API token",
-      "emby_setup_price_txb": "Emby setup price",
       "activity_timezone": "Activity timezone",
       "activity_daily_reward_min_txb": "Minimum daily reward",
       "activity_daily_reward_max_txb": "Maximum daily reward",
@@ -128,17 +146,11 @@
     "meta": "{actor} · {target} · {date}",
     "system": "System",
     "none": "No audit events",
-    "noneHint": "Fixed-term purchases appear here when accepted or granted."
+    "noneHint": "Recorded administrative actions appear here. If a filter is active, clear it and refresh."
   },
   "adminSection": {
     "loadingContent": "Loading content.",
     "unavailable": "This section is unavailable.",
     "retry": "Retry"
-  },
-  "adminEmbyConnection": {
-    "title": "Emby connection",
-    "hint": "The address and API token are saved together. Changing the address requires a fresh token. Both values remain private; leave them blank to keep them.",
-    "freshToken": "Enter a fresh API token when changing the server address.",
-    "changed": "The connection changed in another session. Reload it, review your address and token, then save again."
   }
 }

@@ -17,7 +17,7 @@ function applyFilter(): void { void load({ action: action.value || undefined }) 
   <section class="admin-panel">
     <header class="admin-panel__heading"><div><h2>{{ t('adminAudit.title') }}</h2><p>{{ t('adminAudit.copy') }}</p></div><form class="button-row" @submit.prevent="applyFilter"><UInput v-model.trim="action" icon="i-ph-funnel" :placeholder="t('adminAudit.filter')" :aria-label="t('adminAudit.filterLabel')" /><UButton type="submit" color="neutral" variant="outline" :label="t('common.refresh')" /></form></header>
     <AdminSectionState :loading="loading" :error="error" @retry="load()">
-      <UTable :data="items" :columns="columns" :expanded-options="{ getRowCanExpand: () => true }" class="admin-table">
+      <UTable :data="items" :columns="columns" :expanded-options="{ getRowCanExpand: () => true }" class="admin-table" role="region" tabindex="0" :aria-label="t('adminAudit.title')" :caption="t('adminAudit.title')">
         <template #expand-cell="{ row }"><UButton :icon="row.getIsExpanded() ? 'i-ph-caret-down' : 'i-ph-caret-right'" color="neutral" variant="ghost" :aria-label="t('browser.table.details')" :aria-expanded="row.getIsExpanded()" @click="row.toggleExpanded()" /></template>
         <template #createdAt-cell="{ row }">{{ formatDateTime(row.original.createdAt) }}</template>
         <template #actorUserId-cell="{ row }"><code>{{ row.original.actorUserId || t('adminAudit.system') }}</code></template>

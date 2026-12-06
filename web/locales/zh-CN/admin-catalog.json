@@ -1,5 +1,10 @@
 {
   "adminCatalog": {
+    "plans": "固定期限套餐",
+    "allStates": "全部状态",
+    "findRecord": "按名称或 ID 查找",
+    "clearFilters": "清除筛选",
+    "noMatches": "没有符合筛选条件的目录条目。",
     "title": "目录",
     "copy": "管理保留的固定期限套餐条款和上游 X-Node 节点组的稀疏覆盖配置。",
     "chooseRecord": "请选择一条目录记录。",

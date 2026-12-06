@@ -3,6 +3,7 @@
     "title": "按流量计费",
     "combo": "按小时计费",
     "mode": "计费视图",
+    "paneLoadFailed": "暂时无法载入这部分内容。请重试，或切换到其他标签页。",
     "automatic": "按需付费，自在连接",
     "comboIntro": "一份套餐，从容出发",
     "traffic": "流量",

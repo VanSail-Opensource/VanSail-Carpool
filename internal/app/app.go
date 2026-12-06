@@ -13,11 +13,11 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/accounts"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/admin"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/affiliates"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/billing"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/browserauth"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/catalog"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/coupons"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/emby"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/entitlements"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/httpapi"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/integrations/telegram"
@@ -86,6 +86,9 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 		return cleanup(fmt.Errorf("retire saved client options: %w", err))
 	}
 	xnodeMaster := xnode.NewMaster(xnodeService, logger)
+	if err := xnodeMaster.ConfigureLogArchive(filepath.Join(cfg.DataDir, "xnode-logs")); err != nil {
+		return cleanup(fmt.Errorf("open X-Node log archive: %w", err))
+	}
 	provider := proxyProvider{native: xnodeService, master: xnodeMaster, store: store}
 	queuedTelegramClient := &queuedTelegram{client: telegramClient, queue: upstreams.telegram}
 	settings.SetPMForumValidator(validatePMForum(queuedTelegramClient))
@@ -108,13 +111,6 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 	billingService.SetBuiltinUSDT(usdtService)
 	activityService := newActivityService(store, settings, queuedTelegramClient)
 	couponService := coupons.NewService(store, nil)
-	embyPrice := embySetupPrice(settings)
-	embySecrets := emby.NewSecretBox(vault)
-	embyService := emby.NewService(store, newEmbyAdapter(settings, upstreams.emby), embyPrice, embySecrets)
-	embyOperations, err := emby.NewOperationService(embyService, store, embySecrets, cfg.MasterKey)
-	if err != nil {
-		return cleanup(err)
-	}
 	adminService := admin.NewService(store, settings, provider, backupService, paymentBridge)
 	adminUserWorkflows := admin.NewUserWorkflows(store, provider)
 	entitlementWorker := entitlements.NewWorker(store, provider, provider)
@@ -167,7 +163,7 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 	if err := registerComboControlHandlers(operationDispatcher, store, entitlementWorker, catalogService.InvalidateDashboard); err != nil {
 		return cleanup(err)
 	}
-	if err := registerMutationOperationHandlers(operationDispatcher, catalogService, embyOperations, adminService); err != nil {
+	if err := registerMutationOperationHandlers(operationDispatcher, catalogService, adminService); err != nil {
 		return cleanup(err)
 	}
 	if err := registerMaintenanceOperationHandler(operationDispatcher, store, maintenanceService, logger); err != nil {
@@ -177,10 +173,10 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 		return cleanup(err)
 	}
 	statisticsService := productstats.NewService(store, nativeStatisticsProvider{proxyProvider: provider})
-	if err := registerAccountPurge(outboxWorker, store, xnodeService, newEmbyAdapter(settings, upstreams.emby)); err != nil {
+	if err := registerAccountPurge(outboxWorker, store, xnodeService); err != nil {
 		return cleanup(err)
 	}
-	if err := registerCoreOutboxHandlers(outboxWorker, store, entitlementWorker, xnodeService, embyService,
+	if err := registerCoreOutboxHandlers(outboxWorker, store, entitlementWorker, xnodeService,
 		paymentAnnouncementWorker, affiliateNotificationWorker, userNotificationWorker, scanWorker, blockExpiryWorker, operationDispatcher); err != nil {
 		return cleanup(err)
 	}
@@ -239,8 +235,10 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 	if err = operationDispatcher.Register(xnode.FirewallExemptionOperation, xnodeService); err != nil {
 		return cleanup(err)
 	}
+	aiDelegations := aiassisted.New(store)
 	api, err := httpapi.New(httpapi.Dependencies{
-		XNode: xnodeService, XNodeMaster: xnodeMaster,
+		AIAssisted: aiDelegations,
+		XNode:      xnodeService, XNodeMaster: xnodeMaster,
 		BrowserAuth: browserauth.New(store, cfg.PublicBaseURL, cfg.AdminTelegramIDs),
 		USDT:        usdtService,
 		IPLookup:    ipLookupService,
@@ -249,9 +247,8 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 		Accounts:    accountsService, Catalog: catalogService, Connections: memberServices.connections,
 		ConnectionDrops: memberServices.drops, PurchaseOperations: memberServices.purchases, Statistics: statisticsService,
 		Billing: billingService, Hourly: hourlyService, Activity: activityService,
-		Coupons: couponService, Emby: embyService,
-		EmbyOperations: embyOperations, EmbyPrice: embyPrice,
-		Admin: adminService, AdminUsers: adminUserWorkflows, Settings: settings, DatabaseAdmin: databaseAdminHTTP,
+		Coupons: couponService,
+		Admin:   adminService, AdminUsers: adminUserWorkflows, Settings: settings, DatabaseAdmin: databaseAdminHTTP,
 		PaymentProfiles: paymentProfiles,
 		Store:           store, Affiliates: affiliateService, Telegram: queuedTelegramClient, Webhooks: paymentBridge, PublicURL: cfg.PublicBaseURL, Static: static,
 		Logger: logger, SessionTTL: cfg.SessionTTL, SecureCookies: cfg.PublicBaseURL.Scheme == "https",
@@ -265,6 +262,7 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20,
 	}
 	return &Application{
+		aiDelegations: aiDelegations,
 		databaseOwner: owner,
 		xnodeService:  xnodeService, xnodeMaster: xnodeMaster,
 		config: cfg, logger: logger, httpServer: httpServer, store: store, outbox: outboxWorker,

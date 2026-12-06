@@ -121,3 +121,29 @@ func TestCadenceInventoryRetainsRecoveryAndExcludesPAYG(t *testing.T) {
 		}
 	}
 }
+
+func TestPAYGMembershipMatchesAccountInventory(t *testing.T) {
+	s, _, _, account := paygBillingFixture(t)
+	ctx := context.Background()
+	for _, state := range []string{"normal", "unavailable"} {
+		if _, err := s.SaveSquadProduct(ctx, SquadProductInput{GroupID: account.GroupID, UpstreamPresent: true, BillingMode: "payg", PAYGPriceTXBMinor: 200, PAYGState: state}); err != nil {
+			t.Fatal(err)
+		}
+		for _, scope := range [][2]string{{account.UserID, ""}, {"", account.NodeID}, {account.UserID, account.NodeID}, {account.UserID, "missing"}} {
+			full, err := s.XNodePAYGAccounts(ctx, scope[0], scope[1])
+			if err != nil {
+				t.Fatal(err)
+			}
+			members, err := s.XNodePAYGMemberships(ctx, scope[0], scope[1])
+			if err != nil || len(members) != len(full) {
+				t.Fatalf("membership scope %v: %v, %v", scope, members, err)
+			}
+			for i, a := range full {
+				m := members[i]
+				if m.ProxyUserID != a.ProxyUserID || m.PeriodID != a.PeriodID || m.UserID != a.UserID || m.NodeID != a.NodeID || m.GroupID != a.GroupID || m.Disabled != a.Disabled {
+					t.Fatalf("membership differs from its accounting record: %+v", m)
+				}
+			}
+		}
+	}
+}

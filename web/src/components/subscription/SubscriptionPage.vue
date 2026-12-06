@@ -14,7 +14,7 @@ import HostLinkRow from './HostLinkRow.vue'
 import { useSubscriptionData } from './useSubscriptionData'
 import SubscriptionFormats from './SubscriptionFormats.vue'
 
-const { value: subscription, loading, error, refresh } = useSubscriptionData(subscriptionApi.subscription, 60_000, 'subscription.loadFailed', value => value?.ready === false ? 2000 : 60_000)
+const { value: subscription, loading, error, refresh } = useSubscriptionData(subscriptionApi.subscription, 60_000, 'subscription.loadFailed', value => value?.ready === false ? 2000 : 60_000, undefined, () => null)
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -45,7 +45,10 @@ function consumeRevoke(): void {
     <InlineNotice v-if="receipt?.status === 'succeeded'" tone="success" :title="t('dashboard.linkReplaced')">{{ t('dashboard.previousLinkInvalid') }}</InlineNotice>
     <InlineNotice v-if="error" tone="warning">{{ error }}</InlineNotice>
     <UButton v-if="error" color="neutral" variant="outline" :label="t('common.tryAgain')" @click="refresh()" />
-    <div v-if="loading" class="subscription-page__loading"><SkeletonBlock height="11rem" /><SkeletonBlock height="10rem" /></div>
+    <div v-if="loading" class="subscription-page__loading" role="status">
+      <span class="sr-only">{{ t('common.loading') }}</span>
+      <SkeletonBlock height="11rem" /><SkeletonBlock height="10rem" />
+    </div>
     <div v-else-if="subscription?.subscriptionUrl" class="subscription-page__workspace">
       <SubscriptionPanel class="subscription-page__link" :subscription-url="subscription.subscriptionUrl" :revoking="busy" :revoke-blocked="blocksMutations" :open-revoke="revokeRequested" @revoke="revoke" @revoke-request-consumed="consumeRevoke" />
       <SubscriptionFormats :key="subscription.subscriptionUrl ?? ''" class="subscription-page__formats" />

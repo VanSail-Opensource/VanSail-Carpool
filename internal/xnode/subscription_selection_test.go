@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
 )
 
 func TestSubscriptionSelectionPrecedenceAndGoRegexValidation(t *testing.T) {
@@ -118,5 +120,31 @@ func TestLegacySubscriptionPolicyKeepsReferencesAndDisabledNativePolicy(t *testi
 	decoded, err := DecodeSubscriptionTemplates(string(raw))
 	if err != nil || decoded.Revision != 7 || decoded.Formats["base64"] || decoded.Assignments["retained-member"]["xray"] != "default-xray" {
 		t.Fatal(decoded, err)
+	}
+}
+
+func TestMemberTemplateVisibilityAndDownload(t *testing.T) {
+	config := DefaultSubscriptionTemplates()
+	published := subscription.DefaultTemplate("clash")
+	published.ID, published.Name, published.MemberSelectable = "mobile", "Mobile", true
+	other := subscription.DefaultTemplate("stash")
+	other.ID, other.MemberSelectable = "tablet", true
+	config.Templates = append(config.Templates, published, other)
+	options := config.memberTemplateOptions(map[string]bool{"clash": true})
+	if len(options) != 1 || len(options["clash"]) != 1 || options["clash"][0] != (SubscriptionTemplateOption{"mobile", "Mobile"}) {
+		t.Fatalf("unexpected published options: %+v", options)
+	}
+	selection, err := selectMemberSubscription(config, "clash", "Stash", "mobile")
+	if err != nil || selection.Format != "clash" || selection.TemplateID != "mobile" {
+		t.Fatalf("wrong member selection: %+v, %v", selection, err)
+	}
+	for _, request := range []struct{ format, id string }{{"clash", "default-clash"}, {"clash", "tablet"}, {"", "mobile"}, {"native", "mobile"}} {
+		if _, err := selectMemberSubscription(config, request.format, "Clash", request.id); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("accepted unavailable template: %+v, %v", request, err)
+		}
+	}
+	config.Formats["clash"] = false
+	if _, err := selectMemberSubscription(config, "clash", "", "mobile"); !errors.Is(err, ErrInvalid) {
+		t.Fatal("disabled format remained selectable", err)
 	}
 }

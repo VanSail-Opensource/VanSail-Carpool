@@ -2,7 +2,7 @@
 
 The panel owns native identities, desired configuration, access and accounting.
 X-Node is the sole control plane. Reconciled imported usage remains immutable accounting evidence.
-Emby and the existing payment integrations retain their separate boundaries.
+Payment settlement runs through the configured provider integrations.
 
 ## Commerce audit
 

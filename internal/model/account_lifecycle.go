@@ -8,7 +8,5 @@ type AccountPurge struct {
 	Generation        int64
 	ThroughGeneration int64
 	Cutoff            time.Time
-	RemoteEmbyID      string
-	EmbyUncertain     bool
 	Busy              bool
 }

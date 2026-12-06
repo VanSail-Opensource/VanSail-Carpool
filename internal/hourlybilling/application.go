@@ -49,11 +49,6 @@ func (s *Service) applySettlements(ctx context.Context, enrollments []model.Hour
 }
 
 func (s *Service) applySettlement(ctx context.Context, e model.HourlyEnrollment) error {
-	if e.Status == model.HourlyActive && e.PaidThrough != nil && e.PaidThrough.After(s.now()) {
-		if err := s.native.ResumeHourlyOwner(ctx, e.OwnerID, e.AccountGeneration); err != nil {
-			return err
-		}
-	}
 	if err := s.native.SyncHourlyEnrollment(ctx, e.ID); err != nil {
 		return err
 	}

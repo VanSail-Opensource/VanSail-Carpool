@@ -27,7 +27,6 @@
     "thisTerm": "This term",
     "aroundTx": "Around TX",
     "memberTools": "Member tools",
-    "embyNote": "Shared media access",
     "linkReplaced": "Link replaced",
     "previousLinkInvalid": "The previous link no longer works.",
     "noStatistics": "No usage data yet",
@@ -88,42 +87,6 @@
     "errors": {
       "quoteUnavailable": "The live operation quote is temporarily unavailable.",
       "operationFailed": "The operation could not be accepted."
-    }
-  },
-  "emby": {
-    "disabledLibraries": "Disabled libraries",
-    "disabledLibrariesHint": "All libraries are enabled by default. Check only the libraries this account must not access.",
-    "title": "Your Emby access.",
-    "notConfigured": "Emby is not configured",
-    "notConfiguredHint": "An administrator must connect Emby before setup can start.",
-    "unavailable": "Emby is unavailable.",
-    "usernameHint": "Your Emby sign-in name.",
-    "preferences": "Viewing preferences",
-    "preferencesHint": "Restrictions are reapplied by the server and verified against the full remote policy on every update.",
-    "rating": "Maximum parental rating",
-    "noRating": "No rating ceiling",
-    "savePreferences": "Save preferences",
-    "changePassword": "Change password",
-    "changePasswordHint": "The new password is sent directly to Emby and not retained.",
-    "newPassword": "New password",
-    "changingPassword": "Changing password",
-    "provisioningStarted": "Provisioning started. You can leave this page safely.",
-    "preferencesUpdated": "Emby preferences updated.",
-    "passwordChanged": "Emby password changed.",
-    "provisioningFailed": "Emby could not finish this update. Try again or contact an administrator.",
-    "createAccount": "Create your Emby account",
-    "setupCost": "Setup costs {amount}. Your password is erased after provisioning.",
-    "initialPassword": "Initial password",
-    "passwordHint": "At least 8 characters. It never appears in logs or responses.",
-    "safetyControls": "Remote control, shared-device control, transcoding, conversion, sync, and downloads stay disabled.",
-    "startingSetup": "Starting setup",
-    "payAndCreate": "Pay {amount} and create account",
-    "status": {
-      "queued": "Queued",
-      "provisioning": "Provisioning",
-      "active": "Active",
-      "failed": "Failed",
-      "pending_review": "Pending review"
     }
   }
 }

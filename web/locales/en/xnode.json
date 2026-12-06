@@ -2,6 +2,23 @@
   "xnode": {
     "title": "X-Node",
     "description": "Nodes, shared configuration and live service metrics.",
+    "workspace": {
+      "sections": "X-Node sections",
+      "fleet": "Fleet operations",
+      "configuration": "Configurations and templates",
+      "access": "Access and policies",
+      "metricsLogs": "Metrics and logs",
+      "search": "Search nodes",
+      "searchHint": "Name, country, provider or configuration",
+      "allStatuses": "All statuses",
+      "matchCount": "{shown} of {total} nodes",
+      "noMatches": "No nodes match these filters.",
+      "trafficPolicy": "Traffic controls",
+      "geodata": "Geodata sources",
+      "agentBehavior": "Agent reporting and updates",
+      "speedTests": "Speed test servers",
+      "lastReport": "Observed {time}"
+    },
     "tabs": {
       "nodes": "Nodes",
       "global": "Global settings",
@@ -118,6 +135,8 @@
     "liveLogs": "Live logs · {name}",
     "logs": "Node logs",
     "logsHint": "Latest 500 entries received from the agent. Refreshes while open; agent reporting controls delivery timing.",
+    "downloadLogs": "Download last 144 hours",
+    "downloadLogsFailed": "The log archive could not be downloaded. Please retry.",
     "pauseLogs": "Pause",
     "noLogs": "No recent logs received.",
     "logsFailed": "Node logs could not be loaded. Retry to reconnect.",

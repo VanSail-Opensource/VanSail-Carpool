@@ -7,6 +7,8 @@ export function useXNodeLogs(nodeId: () => string) {
   const snapshot = shallowRef<components['schemas']['XNodeLogs'] | null>(null)
   const loading = shallowRef(false), paused = shallowRef(false)
   const error = shallowRef<string | null>(null)
+  const downloading = shallowRef(false), downloadError = shallowRef<string | null>(null)
+  let archiveRequest: AbortController | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let controller: AbortController | undefined
   let generation = 0, disposed = false
@@ -34,11 +36,55 @@ export function useXNodeLogs(nodeId: () => string) {
       }
     }
   }
-  function retire() { stop(); snapshot.value = null; loading.value = false; paused.value = true }
-  watch(nodeId, () => { stop(); snapshot.value = null; error.value = null; paused.value = false; void refresh() }, { immediate: true })
+  function cancelDownload() {
+    archiveRequest?.abort()
+    archiveRequest = undefined
+    downloading.value = false
+    downloadError.value = null
+  }
+  async function download() {
+    const id = nodeId()
+    if (!id || disposed || downloading.value) return
+    const action = new AbortController()
+    archiveRequest = action
+    downloading.value = true
+    downloadError.value = null
+    try {
+      await saveLogArchive(id, action.signal)
+    } catch (caught) {
+      if (archiveRequest === action && (caught as Error).name !== 'AbortError') downloadError.value = localizedError(caught, 'xnode.downloadLogsFailed')
+    } finally {
+      if (archiveRequest === action) { downloading.value = false; archiveRequest = undefined }
+    }
+  }
+  function retire() { stop(); cancelDownload(); snapshot.value = null; loading.value = false; paused.value = true }
+  watch(nodeId, () => { stop(); cancelDownload(); snapshot.value = null; error.value = null; paused.value = false; void refresh() }, { immediate: true })
   watch(paused, value => { if (value) { stop(); loading.value = false } else if (nodeId()) void refresh() })
   window.addEventListener('txc:session-cleared', retire)
   window.addEventListener('txc:browser-session-expired', retire)
   onScopeDispose(() => { disposed = true; retire(); window.removeEventListener('txc:session-cleared', retire); window.removeEventListener('txc:browser-session-expired', retire) })
-  return { snapshot, text, loading, paused, error, refresh }
+  return { snapshot, text, loading, paused, error, refresh, downloading, downloadError, download }
+}
+
+type FilePicker = (options: { suggestedName: string }) => Promise<globalThis.FileSystemFileHandle>
+
+async function saveLogArchive(id: string, signal: AbortSignal) {
+  const filename = `xnode-${id}.jsonl.gz`
+  const picker = (globalThis as typeof globalThis & { showSaveFilePicker?: FilePicker }).showSaveFilePicker
+  const file = picker ? await picker({ suggestedName: filename }) : null
+  signal.throwIfAborted()
+  const response = await xnodeApi.logArchive(id, signal)
+  if (response.headers.get('Content-Type') !== 'application/gzip') throw new Error('archive_unavailable')
+  if (file && response.body) {
+    await response.body.pipeTo(await file.createWritable(), { signal })
+    return
+  }
+  const blob = await response.blob()
+  signal.throwIfAborted()
+  const url = globalThis.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 60000)
 }

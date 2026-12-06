@@ -11,6 +11,10 @@ import (
 // Inventory is intentionally independent of wallet eligibility and node
 // transport liveness. Imported clients retain entries through a funding pause.
 func (s *Service) memberInventory(ctx context.Context, user string) ([]subscription.Proxy, bool, error) {
+	return s.memberInventoryWithProjection(ctx, user, newInventoryProjection(s))
+}
+
+func (s *Service) memberInventoryWithProjection(ctx context.Context, user string, projection *inventoryProjection) ([]subscription.Proxy, bool, error) {
 	member, err := s.repo.UserByID(ctx, user)
 	if err != nil || member.OnboardingState != "complete" {
 		return []subscription.Proxy{}, false, err
@@ -26,16 +30,22 @@ func (s *Service) memberInventory(ctx context.Context, user string) ([]subscript
 	if parent.AccessDisabled {
 		return []subscription.Proxy{}, false, nil
 	}
-	combo, pending, err := s.comboInventory(ctx, user)
+	combo, pending, err := s.comboInventory(ctx, user, projection)
 	if err != nil {
 		return nil, pending, err
 	}
-	payg, err := s.paygInventory(ctx, user)
-	if err != nil {
-		return nil, pending, err
+	if projection.selection.hasMode("payg-") {
+		payg, err := s.paygInventory(ctx, user, projection)
+		if err != nil {
+			return nil, pending, err
+		}
+		combo = append(combo, payg...)
 	}
-	hourly, err := s.hourlyInventory(ctx, user)
-	return append(append(combo, payg...), hourly...), pending, err
+	if projection.selection.hasMode("hourly-") {
+		hourly, err := s.hourlyInventory(ctx, user, projection)
+		return append(combo, hourly...), pending, err
+	}
+	return combo, pending, nil
 }
 
 func paygProxyID(endpoint, group string) string {
@@ -43,13 +53,13 @@ func paygProxyID(endpoint, group string) string {
 	return "payg-" + hex.EncodeToString(hash[:16])
 }
 
-func (s *Service) paygInventory(ctx context.Context, user string) ([]subscription.Proxy, error) {
+func (s *Service) paygInventory(ctx context.Context, user string, projection *inventoryProjection) ([]subscription.Proxy, error) {
 	out := []subscription.Proxy{}
 	r, ok := s.paygRepository()
 	if !ok {
 		return out, nil
 	}
-	accounts, err := r.XNodePAYGAccounts(ctx, user, "")
+	accounts, err := paygMemberships(ctx, r, user, "")
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +71,7 @@ func (s *Service) paygInventory(ctx context.Context, user string) ([]subscriptio
 	for _, p := range products {
 		payg[p.GroupID] = p.PAYGAvailable()
 	}
-	groups, err := s.repo.XNodeGroups(ctx)
+	groups, err := projection.readGroups(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -72,12 +82,12 @@ func (s *Service) paygInventory(ctx context.Context, user string) ([]subscriptio
 	if err != nil {
 		return nil, err
 	}
-	endpoints, err := s.Endpoints(ctx)
+	endpoints, err := projection.readEndpoints(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, a := range accounts {
-		if a.Disabled || !payg[a.GroupID] || coverage[a.GroupID] != "" {
+		if a.Disabled || !payg[a.GroupID] || coverage[a.GroupID] != "" || projection.selection != nil && projection.selection[a.NodeID] == nil {
 			continue
 		}
 		i, e := s.repo.XNodeIdentity(ctx, a.ProxyUserID)
@@ -88,17 +98,21 @@ func (s *Service) paygInventory(ctx context.Context, user string) ([]subscriptio
 			continue
 		}
 		for _, endpoint := range endpoints {
-			if !endpoint.Enabled || endpoint.NodeID != a.NodeID {
+			if !endpoint.Enabled || endpoint.NodeID != a.NodeID || !slices.Contains(projection.endpointGroups(endpoint), a.GroupID) {
 				continue
 			}
-			node, e := s.repo.XNodeNode(ctx, endpoint.NodeID)
+			proxyID := paygProxyID(endpoint.ID, a.GroupID)
+			if !projection.selection.includes(endpoint.NodeID, proxyID) {
+				continue
+			}
+			node, e := projection.readNode(ctx, endpoint.NodeID)
 			if e != nil {
 				return nil, e
 			}
 			if !node.Enabled {
 				continue
 			}
-			proxy, e := s.endpointProxy(ctx, i, endpoint)
+			proxy, e := projection.proxy(ctx, i, endpoint)
 			if unusableEndpoint(e) {
 				continue
 			}
@@ -115,7 +129,7 @@ func (s *Service) paygInventory(ctx context.Context, user string) ([]subscriptio
 			proxy.PublishedEndpointID = endpoint.ID
 			proxy.PrincipalID = a.ProxyUserID
 			proxy.BillingMode = "payg"
-			proxy.ID = paygProxyID(endpoint.ID, a.GroupID)
+			proxy.ID = proxyID
 			proxy.GroupIDs = []string{a.GroupID}
 			out = append(out, proxy)
 		}
@@ -132,7 +146,7 @@ func (s *Service) MemberPrincipals(ctx context.Context, user, node string) ([]in
 	}
 	out := []int64{i.ProxyUserID}
 	if r, ok := s.paygRepository(); ok {
-		accounts, e := r.XNodePAYGAccounts(ctx, user, node)
+		accounts, e := paygMemberships(ctx, r, user, node)
 		if e != nil {
 			return nil, e
 		}

@@ -66,8 +66,12 @@ func (s *Service) View(ctx context.Context, user model.User) (model.HourlyAccoun
 	for _, offer := range offers {
 		byOffer[offer.GroupID] = offer
 	}
-	for group := range latest {
-		if _, exists := byOffer[group]; !exists {
+	for group, enrollment := range latest {
+		if _, configured := byOffer[group]; configured {
+			continue
+		}
+		// Keep outstanding activations manageable after an offer is removed.
+		if enrollment.Status == model.HourlyPreparing || enrollment.Status == model.HourlyActive {
 			byOffer[group] = model.HourlyOffer{GroupID: group, HourlyPrice: model.TXBMoney(0)}
 		}
 	}

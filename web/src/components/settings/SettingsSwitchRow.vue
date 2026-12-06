@@ -9,8 +9,8 @@ function update(enabled: boolean): void { selectionHaptic(); emit('update', enab
 
 <template>
   <div class="settings-row">
-    <label :for="id" class="settings-row__copy"><strong>{{ label }}</strong><span v-if="description">{{ description }}</span></label>
-    <USwitch :id="id" :model-value="enabled" :disabled="disabled || saving" :loading="saving" :aria-label="label" @update:model-value="update(Boolean($event))" />
+    <label :for="id" class="settings-row__copy"><strong>{{ label }}</strong><span v-if="description" :id="`${id}-hint`">{{ description }}</span></label>
+    <USwitch :id="id" :model-value="enabled" :disabled="disabled || saving" :loading="saving" :aria-label="label" :aria-describedby="description ? `${id}-hint` : undefined" @update:model-value="update(Boolean($event))" />
   </div>
 </template>
 

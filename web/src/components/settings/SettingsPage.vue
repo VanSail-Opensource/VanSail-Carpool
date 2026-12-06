@@ -54,10 +54,12 @@ onMounted(() => void preferences.refresh())
 </template>
 
 <style>
-.settings-page { width: min(100%, 44rem); margin-inline: auto; padding: 1rem 1.15rem var(--mobile-nav-clearance, 3rem); }
-.settings-section { padding-block: 1.25rem; }
-.settings-section + .settings-section { border-top: 1px solid var(--line); }
-.settings-section h2 { margin: 0 0 0.75rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600; }
+.settings-page { width: min(100%, 64rem); margin-inline: auto; padding: 1rem 1.15rem var(--mobile-nav-clearance, 3rem); }
+.settings-groups { display: grid; grid-template-columns: minmax(0, 1fr); }
+.settings-page .settings-section { min-width: 0; border-top: 1px solid var(--line); padding-block: 1.25rem; }
+.settings-page .settings-section h2 { margin: 0 0 .75rem; color: var(--text); font-size: 1.05rem; font-weight: 650; letter-spacing: -.02em; }
+.settings-page .settings-row + .settings-row { border-top: 1px solid var(--line); }
+@media (min-width: 1200px) { .settings-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 2.5rem; align-items: start; } }
 .settings-selectors { display: grid; gap: 0; }
 .settings-entrances { display: grid; gap: .6rem; padding-bottom: .75rem; }
 @media (min-width: 900px) { .settings-entrances { display: none; } }

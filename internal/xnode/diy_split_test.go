@@ -3,9 +3,11 @@ package xnode_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
@@ -85,5 +87,42 @@ func TestDIYSplitAccessLossExcludesImmediatelyAndReconcilesForFree(t *testing.T)
 	// Cleanup does not create another user operation or debit.
 	if _, found, _, err := f.store.ReplayXNodeDIY(ctx, f.user.ID, "save-split", "wrong"); err == nil || found {
 		t.Fatal("original receipt lost fingerprint fence")
+	}
+}
+
+type diyReconcileInventoryProbe struct {
+	xnode.Repository
+	document xnode.DIYDocument
+}
+
+func (r *diyReconcileInventoryProbe) XNodeDIY(context.Context, string) (xnode.DIYDocument, error) {
+	return r.document, nil
+}
+
+func (*diyReconcileInventoryProbe) UserByID(context.Context, string) (model.User, error) {
+	return model.User{}, errors.New("unexpected proxy inventory lookup")
+}
+
+func TestDIYReconcileSkipsInventoryWithoutSplitReferences(t *testing.T) {
+	vault, err := secret.NewVault(make([]byte, 32))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, document string }{
+		{"empty", `{"version":3,"splitProfiles":[],"overrides":{"fingerprint":"firefox"}}`},
+		{"null", `{"version":3,"splitProfiles":null}`},
+		{"missing in older document", `{"version":2,"overrides":{}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cipher, err := vault.Encrypt("xnode.diy.member", tc.document)
+			if err != nil {
+				t.Fatal(err)
+			}
+			repo := &diyReconcileInventoryProbe{document: xnode.DIYDocument{UserID: "member", Revision: 7, Cipher: cipher}}
+			service := xnode.NewService(repo, nil, vault, nil, nil)
+			if err := service.ReconcileDIY(context.Background(), model.OutboxJob{Payload: `{"userId":"member"}`}); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

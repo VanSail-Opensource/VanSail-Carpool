@@ -3,6 +3,7 @@
     "title": "Charge by traffic",
     "combo": "Charge by hour",
     "mode": "Billing view",
+    "paneLoadFailed": "This part of Explore could not load. You can retry or choose another tab.",
     "automatic": "Connect freely. Pay as you go.",
     "comboIntro": "One plan. More room to explore.",
     "traffic": "Traffic",

@@ -8,17 +8,20 @@ const emit = defineEmits<{ save: [tag: string] }>()
 const draft = shallowRef('')
 watch(() => props.state.tag, value => { draft.value = value }, { immediate: true })
 const valid = computed(() => Array.from(draft.value.trim()).length <= 16)
-const changed = computed(() => draft.value.trim() !== props.state.tag)
+const canSave = computed(() => props.state.editable && !props.saving && !props.disabled && valid.value && draft.value.trim() !== props.state.tag)
+function save() {
+  if (canSave.value) emit('save', draft.value.trim())
+}
 </script>
 
 <template>
-  <div v-if="state.groupJoined" class="tag-editor">
+  <form v-if="state.groupJoined" class="tag-editor" @submit.prevent="save">
     <UFormField :label="$t('settings.tag.label')" :description="$t('settings.tag.hint')" :error="!valid ? $t('settings.tag.tooLong') : undefined">
-      <div class="tag-editor__controls"><UInput v-model="draft" :disabled="!state.editable || saving || disabled" :aria-label="$t('settings.tag.label')" class="tag-editor__input" /><UButton :label="$t('common.save')" :disabled="!state.editable || !valid || !changed || saving || disabled" :loading="saving" @click="emit('save', draft.trim())" /></div>
+      <div class="tag-editor__controls"><UInput v-model="draft" :disabled="!state.editable || saving || disabled" :aria-label="$t('settings.tag.label')" class="tag-editor__input" /><UButton type="submit" :label="$t('common.save')" :disabled="!canSave" :loading="saving" /></div>
     </UFormField>
     <InlineNotice v-if="!state.editable" tone="warning">{{ $t(`settings.tag.reasons.${state.reasonCode}`) }}</InlineNotice>
     <InlineNotice v-if="error" tone="warning">{{ error }}</InlineNotice>
-  </div>
+  </form>
 </template>
 
 <style scoped>

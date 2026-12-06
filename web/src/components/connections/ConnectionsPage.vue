@@ -20,7 +20,7 @@ const data = computed(() => state.data.value)
       <template #actions><UButton color="neutral" variant="outline" :label="t('common.tryAgain')" :loading="state.loading.value" @click="state.load" /></template>
     </UAlert>
     <ConnectionSummary v-if="data" :data="data" :filtered="!!state.search.value.trim()" />
-    <div v-else-if="state.loading.value" class="connections-page__skeleton" :aria-label="t('common.loading')" aria-busy="true"><USkeleton class="h-20 w-full" /><USkeleton class="h-48 w-full" /></div>
+    <div v-else-if="state.loading.value" class="connections-page__skeleton"><span class="sr-only" role="status">{{ t('common.loading') }}</span><USkeleton class="h-20 w-full" /><USkeleton class="h-48 w-full" /></div>
     <div v-if="data" class="connections-page__workspace">
       <section class="connections-page__inventory" :aria-busy="state.loading.value">
         <div class="connections-page__toolbar">
@@ -31,7 +31,7 @@ const data = computed(() => state.data.value)
         <UAlert v-if="data.status === 'stale' || data.status === 'unavailable'" class="connections-page__notice" color="warning" icon="i-ph-cloud-warning" :title="t(`connections.status.${data.status}`)" />
         <p v-if="data.incomplete" role="status" class="connections-page__incomplete"><UIcon name="i-ph-info" aria-hidden="true" />{{ t('connections.incomplete') }}</p>
         <ConnectionObservationList v-if="data.items.length" :items="data.items" :leases="data.settings.enabled" />
-        <div v-else class="connections-page__empty" role="status"><UIcon name="i-ph-plugs" aria-hidden="true" /><p>{{ t('connections.status.empty') }}</p></div>
+        <div v-else class="connections-page__empty" role="status"><UIcon name="i-ph-plugs" aria-hidden="true" /><p>{{ t('connections.status.empty') }}</p><UButton v-if="state.search.value.trim()" color="neutral" variant="outline" :label="t('common.clear')" @click="state.search.value = ''" /></div>
         <footer v-if="data.total > 0" class="connections-page__pagination">
           <p>{{ t('connections.page', { page: data.page, pages: Math.max(1, Math.ceil(data.total / data.pageSize)), total: data.total }) }}</p>
           <UPagination v-model:page="state.page.value" :total="data.total" :items-per-page="data.pageSize" :sibling-count="1" show-edges :disabled="state.loading.value" size="sm" />

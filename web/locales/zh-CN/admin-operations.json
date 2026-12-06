@@ -1,10 +1,32 @@
 {
+  "memberDirectory": {
+    "directory": "会员目录",
+    "loaded": "当前已显示 {count} 个账户",
+    "reset": "重置搜索与筛选",
+    "applied": "筛选（{count}）",
+    "synchronization": "凭据同步",
+    "accountId": "账户 ID",
+    "adjustBalance": "调整余额",
+    "reviewBalance": "调整 {name} 的余额",
+    "support": "消息与邀请记录",
+    "account": "账户控制",
+    "billing": "付款与操作记录",
+    "access": "套餐与访问权限",
+    "stale": "当前显示上次加载的资料。请刷新以核实账户最新状态。",
+    "emptyDirectory": "暂无会员账户",
+    "fixedPlan": "固定期限套餐"
+  },
   "adminReason": {
     "reason": "原因",
     "placeholder": "审计记录必填",
     "working": "处理中"
   },
   "adminSettings": {
+    "findField": "按名称或配置键查找设置",
+    "noFields": "没有匹配的设置。",
+    "noRuntimeSettings": "暂无运行设置。",
+    "missingSections": "请先加载以下分区，再保存设置：{sections}。",
+    "listSeparator": "、",
     "partialSave": "部分设置未能保存。请查看各部分的错误后重试。已成功保存的更改已经生效。",
     "amountLimits": {
       "title": "添加 TXB 限额",
@@ -31,7 +53,6 @@
       "native": "X-Node",
       "rates": "汇率",
       "payments": "支付",
-      "emby": "Emby",
       "activity": "活动",
       "renewal": "续费",
       "application": "应用",
@@ -58,9 +79,6 @@
       "billing_bepusdt_methods": "BEPUSDT 支付方式",
       "billing_bepusdt_ack": "BEPUSDT 确认文本",
       "billing_stars_enabled": "启用 Telegram Stars",
-      "emby_base_url": "Emby 基础地址",
-      "emby_api_token": "Emby API 令牌",
-      "emby_setup_price_txb": "Emby 设置价格",
       "activity_timezone": "活动时区",
       "activity_daily_reward_min_txb": "每日奖励最小值",
       "activity_daily_reward_max_txb": "每日奖励最大值",
@@ -128,17 +146,11 @@
     "meta": "{actor} · {target} · {date}",
     "system": "系统",
     "none": "暂无审计事件",
-    "noneHint": "已接受或已发放的固定期限套餐会显示在这里。"
+    "noneHint": "这里显示已记录的管理操作。如已设置筛选条件，请清除后刷新。"
   },
   "adminSection": {
     "loadingContent": "正在加载内容。",
     "unavailable": "此分区暂时不可用。",
     "retry": "重试"
-  },
-  "adminEmbyConnection": {
-    "title": "Emby 连接",
-    "hint": "服务器地址和 API 令牌一并保存。更改地址必须提供新的令牌。两项均不公开，留空表示保留。",
-    "freshToken": "更改服务器地址时，请输入新的 API 令牌。",
-    "changed": "连接已被其他会话更改。请重新加载，核对地址和令牌后再次保存。"
   }
 }

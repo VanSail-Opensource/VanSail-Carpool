@@ -118,7 +118,7 @@ Use the documentation MCP when:
 Do not use MCP when:
 
 - the answer is already in the repository (`docs/`, `reference/`, or source);
-- the question concerns X-Node, Emby, or another upstream protocol — use
+- the question concerns X-Node or another upstream protocol — use
   `./reference` there, which is the authoritative copy;
 - a quick grep of the existing implementation would settle it.
 

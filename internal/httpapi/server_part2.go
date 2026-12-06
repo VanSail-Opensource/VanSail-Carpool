@@ -84,6 +84,7 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 
 func (s *Server) securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cloudflare-CDN-Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
@@ -119,6 +120,7 @@ func redactedRequestPath(path string) string {
 func spaHandler(content fs.FS) http.Handler {
 	files := http.FileServer(http.FS(content))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cloudflare-CDN-Cache-Control", "no-store")
 		if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
 			w.Header().Set("Cache-Control", "no-store")
 			http.NotFound(w, r)
@@ -128,16 +130,11 @@ func spaHandler(content fs.FS) http.Handler {
 		if path == "" {
 			path = "index.html"
 		}
-		if file, err := content.Open(path); err == nil {
-			if err := file.Close(); err != nil {
-				http.Error(w, "failed to close file", http.StatusInternalServerError)
-				return
-			}
-			setStaticCacheHeaders(w, path)
-			files.ServeHTTP(w, r)
+		if info, err := fs.Stat(content, path); err == nil && info.Mode().IsRegular() {
+			serveStaticFile(w, r, path, files, content)
 			return
 		}
-		if strings.HasPrefix(path, "assets/") {
+		if staticResourcePath(path) {
 			w.Header().Set("Cache-Control", "no-store")
 			http.NotFound(w, r)
 			return
@@ -155,24 +152,7 @@ func spaHandler(content fs.FS) http.Handler {
 			return
 		}
 		setStaticCacheHeaders(w, entry)
-		if strings.HasPrefix(r.URL.Path, "/subscription/") {
-			w.Header().Set("Cache-Control", "no-store")
-		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(index)
 	})
-}
-
-func setStaticCacheHeaders(w http.ResponseWriter, path string) {
-	if path == "subscription.html" {
-		w.Header().Set("Cache-Control", "no-store")
-		return
-	}
-	if path == "index.html" || path == "admin.html" {
-		w.Header().Set("Cache-Control", "no-cache, must-revalidate")
-		return
-	}
-	if strings.HasPrefix(path, "assets/") {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	}
 }

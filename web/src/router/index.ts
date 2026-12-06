@@ -2,9 +2,13 @@ import { createRouter } from 'vue-router'
 
 import { useSessionStore } from '@/stores/session'
 import { getTelegramStartParam, isTelegramWebAppDetected } from '@/utils/telegram'
+import ActivityView from '@/views/ActivityView.vue'
+import CatalogView from '@/views/CatalogView.vue'
+import HomeView from '@/views/HomeView.vue'
+import SettingsView from '@/views/SettingsView.vue'
 import { resolveProtectedRoute } from './guards'
 import { createAppHistory } from './history'
-import { beginRouteRecovery, completeRouteRecovery, isRouteChunkError } from './recovery'
+import { installMemberRouteRecovery } from './memberRouteRecovery'
 import { memberViews } from './memberViews'
 
 export function createMemberRouter(hostReady?: Promise<unknown>) {
@@ -20,21 +24,22 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
         component: () => import('@/views/OnboardingView.vue'),
         meta: { immersive: true },
       },
-      { path: '/home', name: 'home', component: memberViews['/home'] },
-      { path: '/subscription', name: 'subscription', component: memberViews['/subscription'] },
-      { path: '/settings', name: 'settings', component: memberViews['/settings'] },
+      // These views open dialogs from a query and then consume it in place.
+      { path: '/home', name: 'home', component: HomeView, meta: { actionQuery: true } },
+      { path: '/subscription', name: 'subscription', component: memberViews['/subscription'], meta: { actionQuery: true } },
+      { path: '/settings', name: 'settings', component: SettingsView, meta: { actionQuery: true } },
       { path: '/settings/diy', name: 'diy', component: memberViews['/settings/diy'] },
       { path: '/settings/admin-access', name: 'admin-access', component: () => import('@/components/settings/AdminAccessPanel.vue') },
       { path: '/connections', name: 'connections', component: memberViews['/connections'] },
-      { path: '/catalog', name: 'catalog', component: memberViews['/catalog'] },
-      { path: '/knowledgebase', name: 'knowledgebase', component: memberViews['/knowledgebase'] },
+      { path: '/catalog', name: 'catalog', component: CatalogView },
+      { path: '/ai-assisted-control', name: 'ai-assisted-control', component: memberViews['/ai-assisted-control'] },
+      { path: '/knowledgebase', redirect: { name: 'ai-assisted-control' } },
       { path: '/payment-result', name: 'payment-result', component: () => import('@/views/PaymentResultView.vue'), meta: { immersive: true, browserPublic: true } },
       { path: '/balance', redirect: { name: 'home', query: { topUp: '1' } } },
-      { path: '/activity', name: 'activity', component: memberViews['/activity'] },
+      { path: '/activity', name: 'activity', component: ActivityView },
       { path: '/games', redirect: '/activity' },
       { path: '/affiliates', name: 'affiliates', component: memberViews['/affiliates'] },
       { path: '/community', name: 'community', component: memberViews['/community'] },
-      { path: '/emby', name: 'emby', component: memberViews['/emby'] },
       { path: '/ip-lookup', name: 'ip-lookup', component: () => import('@/views/IPLookupView.vue') },
       { path: '/admin/:pathMatch(.*)*', redirect: to => ({ name: 'admin-access', query: { returnTo: to.fullPath } }) },
       { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -42,20 +47,7 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
   })
 
   let telegramStartParamConsumed = false
-  router.afterEach((to) => { completeRouteRecovery(to.fullPath) })
-
-  router.onError((error, to) => {
-    if (!isRouteChunkError(error) || !beginRouteRecovery(to.fullPath)) return
-    if (isTelegramWebAppDetected()) {
-      void router.replace(to.fullPath).catch(() => undefined)
-      return
-    }
-    try {
-      window.location.reload()
-    } catch {
-      // A WebView may reject reload while its host is changing state.
-    }
-  })
+  const memberRecovery = installMemberRouteRecovery(router)
 
   router.beforeEach(async (to) => {
     const store = useSessionStore()
@@ -77,5 +69,5 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
     return true
   })
 
-  return router
+  return Object.assign(router, { memberRecovery })
 }

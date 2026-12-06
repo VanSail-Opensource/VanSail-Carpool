@@ -1,5 +1,7 @@
 {
   "adminNav": {
+    "findSection": "Find a workspace",
+    "noSections": "No matching workspaces.",
     "users": "Users",
     "eyebrow": "Control room",
     "title": "TX administration.",
@@ -53,17 +55,6 @@
     "matchOr": "Match any",
     "applyFilters": "Apply filters",
     "filtersFailed": "Fixed-term plan and squad filters are temporarily unavailable. User search is still available."
-  },
-  "adminEmby": {
-    "title": "Emby accounts",
-    "copy": "Provisioning state and safe reconciliation controls.",
-    "loadFailed": "Emby accounts could not be loaded.",
-    "retryFailed": "Provisioning retry failed.",
-    "summary": "Rating {rating} · {count} blocked libraries · updated {date}",
-    "retry": "Retry safely",
-    "retrying": "Retrying",
-    "none": "No Emby accounts",
-    "noneHint": "Member setup records will appear here."
   },
   "adminSquad": {
     "activationRequired": "Require activation code",

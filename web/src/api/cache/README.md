@@ -28,8 +28,8 @@ when it completes, without navigation or a document reload.
 ## Coverage and boundaries
 
 Member preload prioritizes Home and its usage breakdown, Explore's traffic and hourly views,
-and DIY while route chunks load, then warms Activity, member Settings, affiliates,
-Emby and community. Settings reads include preferences, member tags and internal
+and DIY while route chunks load, then warms Activity, member Settings, affiliates
+and community. Settings reads include preferences, member tags and internal
 squad controls. Only incomplete onboarding preloads its localized content. Retired
 node-usage reads and live connection metrics are absent. The browser console loads each section on demand and never
 runs the member preload. Filters, pagination, details and administrator resources
@@ -61,4 +61,4 @@ excluded; dashboard rendering snapshots redact their legacy subscription URL.
 
 - `policy.test.ts` verifies display-only member snapshots, explicit no-store, and excluded credentials. Activity eligibility is always revalidated before actions.
 - Funding-sheet `/balance` responses stay uncached because they can contain pending payment capabilities; Home balance is already present in the redacted dashboard snapshot.
-- Home's statically imported components are warmed with its shared route loader. Activity and Settings also join the idle code queue. No component is mounted and no modal is opened by code preloading.
+- Home, Explore, Activity and Settings load with the member router. Background warming covers Explore's optional panes and secondary destinations without mounting a component or opening a modal.

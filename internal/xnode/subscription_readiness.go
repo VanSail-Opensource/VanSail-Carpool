@@ -2,8 +2,10 @@ package xnode
 
 import (
 	"context"
-	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 	"time"
+
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 // SubscriptionReadiness survives outages after owner-specific native proof.
@@ -12,16 +14,26 @@ type SubscriptionReadiness struct {
 	FirstSyncedAt *time.Time `json:"firstSyncedAt"`
 }
 
+func currentSubscriptionReadiness(identity Identity) SubscriptionReadiness {
+	return SubscriptionReadiness{Ready: identity.UserID == "" || identity.FirstSyncedAt != nil, FirstSyncedAt: identity.FirstSyncedAt}
+}
+
 func (s *Service) SubscriptionReadiness(ctx context.Context, identity Identity) (SubscriptionReadiness, error) {
-	result := SubscriptionReadiness{Ready: identity.UserID == "" || identity.FirstSyncedAt != nil, FirstSyncedAt: identity.FirstSyncedAt}
+	result := currentSubscriptionReadiness(identity)
 	if result.Ready || s.master == nil {
 		return result, nil
 	}
-	// No historical node-wide revision can prove which principals were applied.
-	// Ask the existing per-node reconciler to send a fresh authenticated snapshot.
+	_, result, err := s.MemberSubscriptionInventory(ctx, identity)
+	return result, err
+}
+
+// MemberSubscriptionInventory uses the same authorized hosts for the page and
+// for requesting first-sync proof. Only persisted proof can release links.
+func (s *Service) MemberSubscriptionInventory(ctx context.Context, identity Identity) ([]subscription.Proxy, SubscriptionReadiness, error) {
+	result := currentSubscriptionReadiness(identity)
 	proxies, err := s.MemberProxies(ctx, identity.UserID)
-	if err != nil {
-		return result, err
+	if err != nil || result.Ready || s.master == nil {
+		return proxies, result, err
 	}
 	s.master.mu.RLock()
 	defer s.master.mu.RUnlock()
@@ -34,7 +46,7 @@ func (s *Service) SubscriptionReadiness(ctx context.Context, identity Identity) 
 			s.master.requestSync(peer)
 		}
 	}
-	return result, nil
+	return proxies, result, nil
 }
 
 type appliedMemberConfig struct {
@@ -45,6 +57,9 @@ type appliedMemberConfig struct {
 }
 
 func firstSyncCandidates(config wire.Config, revision uint64, now time.Time, subjects map[int64]FirstSyncSubject) *appliedMemberConfig {
+	if len(subjects) == 0 {
+		return nil
+	}
 	evidence := &appliedMemberConfig{revision: revision, validUntil: map[int64]time.Time{}}
 	for _, user := range config.Users {
 		if user.ID > 0 && user.AccountingPeriod != "" && !user.BlockNew && len(user.InboundTags) > 0 && len(user.Credentials) > 0 && (user.ValidUntil == nil || user.ValidUntil.After(now)) {
@@ -58,6 +73,9 @@ func firstSyncCandidates(config wire.Config, revision uint64, now time.Time, sub
 			}
 		}
 	}
+	if len(evidence.principals) == 0 {
+		return nil
+	}
 	return evidence
 }
 
@@ -70,6 +88,7 @@ func (m *Master) recordFirstSyncAck(peer *agentPeer, revision uint64) {
 		return
 	}
 	peer.mu.Lock()
+	confirmed := false
 	if evidence := peer.firstSync; evidence != nil && evidence.revision == revision && peer.revision == revision && evidence.appliedAt.IsZero() {
 		evidence.appliedAt = m.service.Now()
 		eligible := make([]FirstSyncSubject, 0, len(evidence.principals))
@@ -79,9 +98,13 @@ func (m *Master) recordFirstSyncAck(peer *agentPeer, revision uint64) {
 			}
 		}
 		evidence.principals = eligible
+		confirmed = len(eligible) > 0
 	}
 	peer.mu.Unlock()
 	m.mu.RUnlock()
+	if !confirmed {
+		return
+	}
 	select {
 	case m.stateWake <- struct{}{}:
 	default:

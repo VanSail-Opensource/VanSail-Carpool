@@ -11,38 +11,25 @@ env:
   COMPOSE_PROFILES: postgres
 
 jobs:
-  infrastructure:
+  recovery:
+    name: Migration and recovery
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+      - &setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod
           cache: true
       - name: Verify PostgreSQL-only bootstrap configuration
         run: go test ./internal/platform/config
-      - name: Create protected infrastructure secrets
-        run: |
-          umask 077
-          mkdir -p deploy/postgres/secrets
-          for role in postgres application migration monitoring; do
-            openssl rand -hex 32 > "deploy/postgres/secrets/${role}_password"
-            chmod 0444 "deploy/postgres/secrets/${role}_password"
-          done
-          cp deploy/postgres/pgbackrest.conf.example deploy/postgres/secrets/pgbackrest_config
-          pass=$(openssl rand -hex 32)
-          sed -i "s/REPLACE_WITH_INDEPENDENT_RECOVERY_SECRET/$pass/" deploy/postgres/secrets/pgbackrest_config
-          chmod 0444 deploy/postgres/secrets/pgbackrest_config
-          docker compose config --quiet
-      - name: Start PostgreSQL 18
-        run: docker compose up -d --build --wait
-      - name: Verify SCRAM authentication and application privileges
-        run: docker compose exec -T postgres sh /opt/vansail/verify.sh
-      - name: Initialize encrypted WAL repository
-        run: docker compose exec -T --user postgres postgres pgbackrest --config=/run/secrets/pgbackrest_config --stanza=vansail stanza-create
+      - &start-postgres
+        name: Start PostgreSQL 18 with protected roles and encrypted WAL
+        run: bash scripts/ci/start_postgres.sh
       - name: Verify fresh PostgreSQL baseline and migration contracts
         id: baseline
         env:
@@ -57,18 +44,6 @@ jobs:
             admin=$(cat /run/secrets/postgres_password)
             export POSTGRES_TEST_ADMIN_URL="postgres://postgres:$admin@127.0.0.1/postgres?sslmode=disable"
             /tmp/postgres.test -test.v
-          '
-      - name: Run business contracts and concurrency checks on PostgreSQL
-        env:
-          CGO_ENABLED: 0
-        run: |
-          go test -c -o "$RUNNER_TEMP/database.test" ./internal/platform/database
-          container=$(docker compose ps -q postgres)
-          docker cp "$RUNNER_TEMP/database.test" "$container:/tmp/database.test"
-          docker compose exec -T postgres sh -c '
-            password=$(cat /run/secrets/postgres_password)
-            export POSTGRES_CONTRACT_URL="postgres://postgres:$password@127.0.0.1/vansail?sslmode=disable"
-            /tmp/database.test -test.v -test.parallel=2 -test.timeout=20m
           '
       - name: Verify administrative logical export and isolated restoration
         if: ${{ !cancelled() && steps.baseline.outcome == 'success' }}
@@ -129,8 +104,55 @@ jobs:
           grep -Eq '^pg_exporter_last_scrape_error(\{[^}]*\})? 0$' "$RUNNER_TEMP/postgres.metrics"
           grep -Eq '^vansail_financial_discrepancies(\{[^}]*\})? 0$' "$RUNNER_TEMP/postgres.metrics"
           grep -q '^vansail_accounting_known_sequence_backlog' "$RUNNER_TEMP/postgres.metrics"
-      - name: Stop isolated infrastructure
+      - &stop-postgres
+        name: Stop isolated infrastructure
         if: always()
         run: |
           docker compose logs --no-color postgres
           docker compose down -v
+
+  contracts:
+    name: Database contracts ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    steps:
+      - *checkout
+      - *setup-go
+      - *start-postgres
+      - name: Migrate the contract template and run this partition
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          SHARD: ${{ strategy.job-index }}
+          SHARD_COUNT: ${{ strategy.job-total }}
+        run: |
+          go build -o "$RUNNER_TEMP/db-schema" ./cmd/db-schema
+          go test -c -o "$RUNNER_TEMP/database.test" ./internal/platform/database
+          container=$(docker compose ps -q postgres)
+          docker cp "$RUNNER_TEMP/db-schema" "$container:/tmp/db-schema"
+          docker cp "$RUNNER_TEMP/database.test" "$container:/tmp/database.test"
+          pattern=$(python3 scripts/ci/contract_partition.py "$RUNNER_TEMP/database.test" "$SHARD" "$SHARD_COUNT")
+          docker compose exec -T postgres sh -eu -c '
+            migration=$(cat /run/secrets/migration_password)
+            DB_DRIVER=postgres DATABASE_URL="postgres://vansail_migration:$migration@127.0.0.1/vansail?sslmode=disable" /tmp/db-schema migrate
+            admin=$(cat /run/secrets/postgres_password)
+            export POSTGRES_CONTRACT_URL="postgres://postgres:$admin@127.0.0.1/vansail?sslmode=disable"
+            exec /tmp/database.test -test.v -test.parallel=2 -test.timeout=20m -test.run "$1"
+          ' sh "$pattern"
+      - *stop-postgres
+
+  infrastructure:
+    needs: [recovery, contracts]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require recovery and every contract partition
+        env:
+          RECOVERY_RESULT: ${{ needs.recovery.result }}
+          CONTRACT_RESULT: ${{ needs.contracts.result }}
+        run: test "$RECOVERY_RESULT" = success && test "$CONTRACT_RESULT" = success

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"errors"
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/aiassisted"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/preferences"
 	"net/http"
@@ -36,6 +37,10 @@ func (s *Server) updateUserPreferences(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	value, err := s.deps.Store.UpdateUserPreferences(r.Context(), user.ID, patch, time.Now().UTC())
+	if errors.Is(err, aiassisted.ErrCredential) {
+		s.aiAssistedFailure(w, r, err)
+		return
+	}
 	if errors.Is(err, database.ErrInsufficientBalance) {
 		s.writeError(w, r, http.StatusConflict, "INSUFFICIENT_BALANCE", "A positive balance is required to enable PAYG.")
 		return

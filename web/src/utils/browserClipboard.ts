@@ -53,3 +53,9 @@ export async function copyText(value: string): Promise<boolean> {
   if (await copyWithClipboardAPI(value)) return true
   return copyWithSelection(value)
 }
+
+/** Let keyboard users copy a read-only fallback field in one keystroke. */
+export function selectFieldText(event: globalThis.FocusEvent): void {
+  const field = event.target
+  if (field instanceof globalThis.HTMLInputElement || field instanceof globalThis.HTMLTextAreaElement) field.select()
+}

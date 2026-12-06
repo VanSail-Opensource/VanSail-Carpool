@@ -19,18 +19,11 @@ const requiredRestrictionExpiryJob = `(EXISTS(SELECT 1 FROM connection_ip_blocks
  AND (COALESCE((CASE WHEN COALESCE(job.payload IS JSON,false) THEN job.payload ELSE '{}' END)::jsonb->>'banOperationId','')=''
  OR ban.ban_operation_id=(CASE WHEN COALESCE(job.payload IS JSON,false) THEN job.payload ELSE '{}' END)::jsonb->>'banOperationId'))))`
 
-// Historical paid setups still dispatch through their account job. An uncertain
-// remote create must retain its retry path until setup completes or is refunded.
-const requiredLegacyProvisionJob = `(job.kind='emby_provision_account' AND EXISTS(
- SELECT 1 FROM emby_accounts account WHERE account.id=(CASE WHEN COALESCE(job.payload IS JSON,false) THEN job.payload ELSE '{}' END)::jsonb->>'accountId'
- AND account.status IN ('queued','provisioning','pending_review') AND account.refunded_at IS NULL))`
-
 func outboxDeletionRequiresRecoveryTx(ctx context.Context, tx *sql.Tx, jobID string, now time.Time) (bool, error) {
 	var required bool
 	err := tx.QueryRowContext(ctx, `SELECT
 	 (job.status<>'done' AND job.kind IN ('xnode_hourly_settle','draw_raffle_settle','account_purge','account_cleanup_probe'))
  OR `+requiredRestrictionExpiryJob+`
- OR `+requiredLegacyProvisionJob+`
  OR EXISTS(SELECT 1 FROM provider_operation_items item JOIN provider_operations operation ON operation.id=item.operation_id
  WHERE item.target_type='outbox_job' AND item.target_id=job.id AND operation.kind='outbox_retry'
  AND operation.status IN ('queued','processing','pending_review','partial'))

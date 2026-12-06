@@ -1,3 +1,4 @@
+import { cloneForEditing } from '@/utils/browserCompatibility'
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { xnodeMemberApi, type RoutingChoice, type RoutingPath, type RoutingView } from '@/api/xnodeMember'
 import { memberOperationsApi } from '@/api/memberOperations'
@@ -52,7 +53,7 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
       const keepDraft = !!options && !!current.value && JSON.stringify(choices.value) !== savedChoices
       current.value = value
       if (['active', 'disabled'].includes(value.plan.phase) && value.plan.operationId === command.receipt.value?.id && !command.submitting.value) command.reset()
-      const incoming = globalThis.structuredClone(value.plan.choices)
+      const incoming = cloneForEditing(value.plan.choices)
       if (!keepDraft) choices.value = incoming
       savedChoices = JSON.stringify(incoming)
       for (const choice of choices.value) if (choice.inboundEndpointId && !entryHosts.has(choice.inboundNodeId)) entryHosts.set(choice.inboundNodeId, choice.inboundEndpointId)
@@ -110,7 +111,7 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   if (options) {
     watch(options.initial, () => void load())
     if (options.paused) watch(options.paused, schedulePreview)
-    watch(choices, value => options.onDraft(globalThis.structuredClone(value.map(choice => ({ ...choice })))), { deep: true })
+    watch(choices, value => options.onDraft(cloneForEditing(value.map(choice => ({ ...choice })))), { deep: true })
   }
   onMounted(load)
   onScopeDispose(() => { disposed = true; generation++; previewGeneration++; reader?.abort(); previewReader?.abort(); if (timer) clearTimeout(timer); paths.value = []; trace.value = null })

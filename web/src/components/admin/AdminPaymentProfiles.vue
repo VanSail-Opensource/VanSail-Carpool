@@ -131,7 +131,7 @@ async function saveAll(): Promise<boolean> {
   return true
 }
 
-defineExpose({ saveAll, loading })
+defineExpose({ saveAll, loading, loaded, load })
 
 onMounted(() => void load())
 onScopeDispose(() => { disposed = true; latest.dispose() })
@@ -145,7 +145,7 @@ onScopeDispose(() => { disposed = true; latest.dispose() })
     </div>
     <InlineNotice v-if="success" tone="success">{{ success }}</InlineNotice>
     <InlineNotice v-if="error" tone="warning">{{ error }}<UButton v-if="!loaded" variant="link" :label="t('common.tryAgain')" :disabled="loading" @click="load" /></InlineNotice>
-    <UTable class="admin-table" :data="profiles" :columns="columns" :loading="loading">
+    <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminPaymentProfiles.title')" :caption="t('adminPaymentProfiles.title')" :data="profiles" :columns="columns" :loading="loading">
       <template #name-cell="{ row }">{{ drafts[row.original.id]?.providerName || t('adminPaymentProfiles.unnamed') }}</template>
       <template #provider-cell="{ row }">{{ t(`payment.providers.${drafts[row.original.id]?.provider}`) }}</template>
       <template #endpoint-cell="{ row }"><code>{{ drafts[row.original.id]?.endpoint }}</code></template>

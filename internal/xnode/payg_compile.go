@@ -3,8 +3,9 @@ package xnode
 import (
 	"context"
 	"encoding/json"
-	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 	"sort"
+
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 // Financial eligibility and short leases are overlaid at synchronization, not
@@ -15,7 +16,7 @@ func (s *Service) paygUsers(ctx context.Context, node Node, inbounds map[string]
 	if !ok {
 		return out, nil
 	}
-	accounts, err := r.XNodePAYGAccounts(ctx, "", node.ID)
+	accounts, err := paygMemberships(ctx, r, "", node.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -101,25 +102,27 @@ func (s *Service) paygUsers(ctx context.Context, node Node, inbounds map[string]
 	return out, nil
 }
 
-func (s *Service) extendOwnerRules(ctx context.Context, users []wire.User, custom Customization, rules []any) error {
-	for _, raw := range rules {
-		rule, ok := raw.(map[string]any)
-		if !ok {
-			continue
-		}
-		selectors := []string{}
-		for _, user := range users {
-			identity, e := s.repo.XNodeIdentity(ctx, int64(user.ID))
-			if e != nil {
-				return e
-			}
-			if identity.MemberOwnerID() == custom.UserID && custom.UserID != "" {
-				selectors = append(selectors, userMatcher(int64(user.ID)))
-			}
-		}
-		if len(selectors) > 0 {
-			rule["user"] = selectors
-		}
+// PAYGMembership is the stable inventory projection used during compilation and
+// subscription rendering. A fresh funding read authorizes every live lease.
+type PAYGMembership struct {
+	ProxyUserID                       int64
+	UserID, GroupID, NodeID, PeriodID string
+	Disabled                          bool
+}
+
+func paygMemberships(ctx context.Context, repo paygRepository, user, node string) ([]PAYGMembership, error) {
+	if r, ok := repo.(interface {
+		XNodePAYGMemberships(context.Context, string, string) ([]PAYGMembership, error)
+	}); ok {
+		return r.XNodePAYGMemberships(ctx, user, node)
 	}
-	return nil
+	accounts, err := repo.XNodePAYGAccounts(ctx, user, node)
+	if err != nil {
+		return nil, err
+	}
+	members := make([]PAYGMembership, 0, len(accounts))
+	for _, a := range accounts {
+		members = append(members, PAYGMembership{a.ProxyUserID, a.UserID, a.GroupID, a.NodeID, a.PeriodID, a.Disabled})
+	}
+	return members, nil
 }

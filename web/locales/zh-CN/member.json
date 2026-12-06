@@ -27,7 +27,6 @@
     "thisTerm": "本周期",
     "aroundTx": "TX 服务",
     "memberTools": "成员工具",
-    "embyNote": "共享媒体访问",
     "linkReplaced": "链接已更换",
     "previousLinkInvalid": "旧链接已失效。",
     "noStatistics": "暂无用量数据",
@@ -88,42 +87,6 @@
     "errors": {
       "quoteUnavailable": "暂时无法获取实时操作报价。",
       "operationFailed": "操作请求未被接受。"
-    }
-  },
-  "emby": {
-    "disabledLibraries": "禁用的媒体库",
-    "disabledLibrariesHint": "默认启用全部媒体库。仅勾选此账户不得访问的媒体库。",
-    "title": "你的 Emby 访问",
-    "notConfigured": "尚未配置 Emby",
-    "notConfiguredHint": "管理员连接 Emby 后才能开始设置。",
-    "unavailable": "Emby 暂时不可用。",
-    "usernameHint": "你的 Emby 登录名。",
-    "preferences": "观看偏好",
-    "preferencesHint": "每次更新时，服务器都会重新应用限制并对照完整远程策略进行验证。",
-    "rating": "最高家长分级",
-    "noRating": "不限制分级",
-    "savePreferences": "保存偏好",
-    "changePassword": "修改密码",
-    "changePasswordHint": "新密码会直接发送到 Emby，不会被保留。",
-    "newPassword": "新密码",
-    "changingPassword": "正在修改密码",
-    "provisioningStarted": "配置已开始，你可以安全离开此页面。",
-    "preferencesUpdated": "Emby 偏好已更新。",
-    "passwordChanged": "Emby 密码已修改。",
-    "provisioningFailed": "Emby 未能完成此更新，请重试或联系管理员。",
-    "createAccount": "创建 Emby 账户",
-    "setupCost": "设置费用为 {amount}。配置完成后密码会被清除。",
-    "initialPassword": "初始密码",
-    "passwordHint": "至少 8 个字符，不会出现在日志或响应中。",
-    "safetyControls": "远程控制、共享设备控制、转码、转换、同步和下载始终保持禁用。",
-    "startingSetup": "正在开始设置",
-    "payAndCreate": "支付 {amount} 并创建账户",
-    "status": {
-      "queued": "排队中",
-      "provisioning": "配置中",
-      "active": "已启用",
-      "failed": "失败",
-      "pending_review": "等待审核"
     }
   }
 }

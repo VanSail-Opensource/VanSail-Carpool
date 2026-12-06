@@ -11,7 +11,7 @@
 - `experience.ts` selects browser or Mini App behavior without loading the Telegram SDK.
 - `feedback.ts` delegates member haptics installed by Mini App bootstrap and stays inactive in the browser console.
 
-- `browserClipboard.ts` isolates the clipboard API and selection fallback; `browserCompatibility.ts` re-exports `copyText` for existing callers while keeping browser capability checks focused.
+- `browserClipboard.ts` isolates the clipboard API and selection fallback, including keyboard selection of read-only fields; `browserCompatibility.ts` re-exports `copyText` for existing callers while keeping browser capability checks focused.
 
 - `format.ts` formats authoritative money, dates, bytes, and TXB input; CNY/USD use `￥`/`$` prefixes. `displayCurrency.ts` converts member-facing TXB displays with `BigInt` fixed-point arithmetic only, falls back from a zero USD conversion to CNY and then to TXB, supplies primary/approximate catalog price lines, and exposes the effective input currency (falling back to TXB when the persisted CNY/USD rate is unavailable) for editable amount fields.
 - `transferUnits.ts` parses administrator size/speed input such as `1GB`, `500MiB`, `100Mbps`, `12.5MB/s` or exact bytes, and renders editable values that round-trip exactly. `transferUnits.test.ts` covers bit/byte conversion, binary size units and exact display.
@@ -44,3 +44,5 @@
 Display-currency amount inputs parse decimal strings directly before BigInt
 conversion; they reject fractional minor units and use the same TXB fallback
 for entry and labels when a persisted conversion rate is unavailable.
+
+`objectHasOwn.ts` installs the non-enumerable ES2022 own-property method on legacy hosts before the signing dependency initializes. `objectHasOwn.test.ts` checks property semantics and preservation of the native method.

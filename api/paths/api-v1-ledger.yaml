@@ -12,6 +12,9 @@ get:
         application/json:
           schema:
             $ref: '../openapi.yaml#/components/schemas/LedgerPage'
+    '400':
+      $ref: '../openapi.yaml#/components/responses/BadRequest'
+      description: The pagination cursor is invalid or the page size falls outside 1 to 100.
     '401':
       $ref: '../openapi.yaml#/components/responses/Unauthorized'
     '500':

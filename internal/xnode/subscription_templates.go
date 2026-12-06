@@ -135,6 +135,9 @@ func validateTemplateReferences(config SubscriptionTemplateConfig) error {
 		if !memberTagPattern.MatchString(item.ID) || strings.TrimSpace(item.Name) == "" || len(item.Name) > 128 || items[item.ID] != "" {
 			return ErrInvalid
 		}
+		if item.MemberSelectable && !templateFormat(item.Format) {
+			return ErrInvalid
+		}
 		items[item.ID] = item.Format
 	}
 	validate := func(refs map[string]string) error {

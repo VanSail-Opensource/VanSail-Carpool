@@ -1,5 +1,7 @@
 # VanSail Carpool OpenAPI contract
 
+Members authorize AI assisted control with a five-minute code. The dedicated API exchanges it for a renewable 24-hour account grant. Read its [API reference](../docs/ai-assisted-control/api-reference.md) and [credential lifecycle](../docs/ai-assisted-control/authentication.md), or fetch the packaged guides through the authenticated documentation index.
+
 Native configuration deletion exposes 204, missing-document 404 and protected-use
 409 outcomes. Existing administrator authentication/signing remains mandatory;
 current and historical node references continue to prevent deletion.
@@ -104,7 +106,6 @@ normalization. Administrator grants accept hours=0 only with an exact active
 generation, releasing that ban without creating or altering exemptions. The
 idempotent receipt remains pending until existing delivery versions acknowledge.
 
-Emby connection changes use administrator GET/PUT `/api/v1/admin/emby-connection`. Both secrets remain write-only, updates compare the opaque version, and changing the URL requires a fresh token. Generic settings writes cannot change the two connection keys.
 
 Provider-return status accepts a checkout-issued v2 capability or signed owner
 authentication. Capabilities expire 30 minutes after order creation; public

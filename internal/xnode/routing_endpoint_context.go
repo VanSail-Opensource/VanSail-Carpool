@@ -29,35 +29,29 @@ func (s *Service) prepareRoutingContexts(ctx context.Context, identity Identity,
 			}
 			sort.Slice(selected, func(i, j int) bool { return selected[i].ID < selected[j].ID })
 		}
-		node, settings, err := s.Node(ctx, id)
+		document, err := s.routingNodeDocument(ctx, id, true)
 		if err != nil {
 			return nil, err
 		}
-		config, err := s.ResolveConfiguration(ctx, node.ConfigID)
-		if err != nil {
-			return nil, err
-		}
-		root, expanded, err := s.routingContextDocument(ctx, config)
-		if err != nil {
-			return nil, err
-		}
+		root := document.native
 		routing, _ := root["routing"].(map[string]any)
 		if strategy, _ := routing["domainStrategy"].(string); stableMetadata && strategy != "" && strategy != "AsIs" {
-			return nil, fmt.Errorf("%w: managed routing requires domainStrategy AsIs on %s", ErrInvalid, node.Name)
-		}
-		tags, _, err := s.eligibleTags(ctx, identity.UserID, id)
-		if err != nil {
-			return nil, err
-		}
-		if !in.legacy {
-			tags = nil
-			for _, endpoint := range selected {
-				if !slices.Contains(tags, endpoint.InboundTag) {
-					tags = append(tags, endpoint.InboundTag)
-				}
-			}
+			return nil, fmt.Errorf("%w: managed routing requires domainStrategy AsIs on %s", ErrInvalid, document.node.Name)
 		}
 		if stableMetadata {
+			var tags []string
+			if in.legacy {
+				tags, _, err = s.eligibleTags(ctx, identity.UserID, id)
+				if err != nil {
+					return nil, err
+				}
+			} else {
+				for _, endpoint := range selected {
+					if !slices.Contains(tags, endpoint.InboundTag) {
+						tags = append(tags, endpoint.InboundTag)
+					}
+				}
+			}
 			context, err := routingServerContext(root, tags, torrent, usesProtocol)
 			if err != nil {
 				return nil, err
@@ -84,10 +78,11 @@ func (s *Service) prepareRoutingContexts(ctx context.Context, identity Identity,
 			}
 		}
 		if in.legacy {
-			dependencies = append(dependencies, in.endpoints[id], expanded, config.SnippetIDs, settings.InboundCertificates, settings.Certificates)
+			dependencies = append(dependencies, in.endpoints[id])
 		} else {
-			dependencies = append(dependencies, selected, expanded, config.SnippetIDs, settings.InboundCertificates, settings.Certificates)
+			dependencies = append(dependencies, selected)
 		}
+		dependencies = append(dependencies, document.canonical, document.snippetIDs, document.settings.InboundCertificates, document.settings.Certificates)
 	}
 	return dependencies, nil
 }

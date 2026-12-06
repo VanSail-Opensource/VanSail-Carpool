@@ -6,7 +6,7 @@ cutting existing connections; unavailable suspends
 PAYG authorization without changing Combo entitlements or accounting history.
 
 Administrative views render exclusively inside the independent browser console.
-The console owns navigation, identity, appearance, and the desktop workspace.
+The console owns navigation, identity, appearance, and the desktop workspace. `RuntimeSettingsEditor.vue` filters runtime settings by translated label, category or technical key; values stay in the parent draft when a filter hides a field. Runtime settings use a category index on desktop and a select on smaller screens. The aggregate Save action waits for each participating section to have a loaded snapshot. A failed initial read lists the affected sections and offers a targeted retry before any write.
 Feature panels use Nuxt UI tables, focused side editors, tabs, and compact
 toolbars; contained table scrolling supports smaller browsers.
 
@@ -64,7 +64,6 @@ Combo editing accepts the API-supported empty description and zero price. Its Zo
 
 The retired outage workspace, navigation and review controls are removed. Generic historical entitlement operations remain available through existing audit tools.
 
-`AdminEmbyConnection.vue` provides private URL/token drafts, configuration presence, local fresh-token guidance and localized load/save/conflict errors. `AdminSettingsPanel.vue` excludes these keys from generic writes and coordinates its exposed save/loading interface with the existing Save action. Failed connection saves do not produce a global success message.
 
 `AdminSettingsPanel.vue` requires an explicit successful result from every child save before announcing completion. `AdminBillingAmountLimits.vue` reports invalid/failed writes; `AdminPaymentProfiles.vue` stops a batch at its first failure and keeps the failed draft/error. The localized partial-save notice explains that earlier successful changes remain applied. `AdminSettingsPanel.test.ts` and `AdminPaymentProfiles.test.ts` cover failure propagation and batch stopping.
 
@@ -107,8 +106,11 @@ freeze the submitted reason while their action is pending.
 Every staged generic settings write rechecks workspace ownership before dispatch,
 so a delayed configuration response cannot enable an integration after its
 administrator leaves. Disposal clears private drafts and suppresses aggregate
-success feedback. The Emby connection editor also retires delayed load/save
-responses and erases URL/token drafts on teardown; its dedicated test covers
-completion after disposal.
+success feedback.
 
-`AdminEmbyConnection.test.ts` covers private connection draft disposal and prevents a late save from reporting success after its editor is removed.
+
+The member directory keeps counts scoped to displayed rows, hides previous-query
+results while the next search is pending, and retries failed pagination from
+its current cursor. Filters can be reset from the results toolbar.
+
+Catalog searches and status filters are independent for plans and squads. They filter the currently loaded records, and any further API page is reachable through Load more.

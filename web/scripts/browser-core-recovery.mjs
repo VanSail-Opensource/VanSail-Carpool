@@ -61,8 +61,12 @@ export async function checkoutRecoveryScenarios(scenario, size) {
       assert.equal(await page.evaluate(() => globalThis.__recoveryAudit.snapshot().cancels), 1)
       await capture('pending')
       await page.evaluate(() => globalThis.__recoveryAudit.pay())
-      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+      const dialog = page.getByRole('dialog')
+      const confirmation = dialog.locator('[data-test="wallet-confirmation"]')
+      await confirmation.getByRole('heading', { name: 'Payment confirmed', exact: true }).waitFor()
       assert.ok(await page.evaluate(() => globalThis.__recoveryAudit.snapshot().orderReads >= 2), 'pending checkout did not resume authoritative polling')
+      await confirmation.getByRole('button', { name: 'Done', exact: true }).click()
+      await dialog.waitFor({ state: 'hidden' })
     })
   }
   await scenario(size, 'payment-empty', 'recovery-audit.html?empty', async (page, capture) => {
@@ -79,6 +83,20 @@ export async function checkoutRecoveryScenarios(scenario, size) {
 }
 
 export async function authRecoveryScenarios(scenario, size) {
+  await scenario(size, 'landing-admin-return', 'browser-auth-audit.html?returnTo=/admin/users', async page => {
+    const help = page.locator('.landing-admin')
+    await help.getByText(/generate a one-use console link/).waitFor()
+    await help.locator('summary').press('Enter')
+    assert.equal(await help.locator('p').isVisible(), false)
+    const entrance = page.getByRole('link', { name: 'Open in Telegram', exact: true })
+    assert.equal(await entrance.getAttribute('href'), 'https://t.me/vansail_carpool_bot?startapp')
+  })
+  await scenario(size, 'landing-entry-retry', 'browser-auth-audit.html?empty&error', async page => {
+    await page.getByRole('button', { name: 'Try again', exact: true }).click()
+    await page.getByText('The Telegram entrance is temporarily unavailable.', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('link', { name: 'Open in Telegram', exact: true }).count(), 0)
+    assert.equal(await page.evaluate(() => globalThis.__browserAuthAudit.configReads), 2)
+  })
   await scenario(size, 'auth-recovery', 'browser-auth-audit.html?exchange&invalid&slow=1500#token=constructed-invalid', async (page, capture) => {
     await page.getByText('Signing you in', { exact: true }).waitFor()
     await capture('loading')

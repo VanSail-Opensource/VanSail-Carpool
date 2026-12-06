@@ -31,7 +31,6 @@ type adminUserDetailResponse struct {
 	Synchronization  adminSynchronizationResponse `json:"synchronization"`
 	ActiveCombo      *adminEntitlementResponse    `json:"activeCombo"`
 	Entitlements     []adminEntitlementResponse   `json:"entitlements"`
-	EmbyAccounts     []embyAccountResponse        `json:"embyAccounts"`
 	Payments         []adminPaymentResponse       `json:"payments"`
 	Refunds          []model.Refund               `json:"refunds"`
 	Operations       []model.OperationReceipt     `json:"operations"`
@@ -47,7 +46,6 @@ func mapAdminUserDetail(detail admin.UserDetail) adminUserDetailResponse {
 		Synchronization: adminSynchronizationResponse{Status: detail.Synchronization.Status,
 			RemoteUserID: detail.Synchronization.RemoteUserID, LastError: detail.Synchronization.LastError},
 		Entitlements: make([]adminEntitlementResponse, 0, len(detail.Entitlements)),
-		EmbyAccounts: make([]embyAccountResponse, 0, len(detail.EmbyAccounts)),
 		Payments:     make([]adminPaymentResponse, 0, len(detail.Payments)), Refunds: detail.Refunds,
 		Operations: detail.Operations, IPBlocks: []connections.IPBlock{}, CouponWallet: detail.CouponWallet,
 		AffiliateHistory: detail.AffiliateHistory, TemporaryBan: detail.TemporaryBan}
@@ -56,9 +54,6 @@ func mapAdminUserDetail(detail admin.UserDetail) adminUserDetailResponse {
 	}
 	if detail.ActiveCombo != nil {
 		response.ActiveCombo = &adminEntitlementResponse{Purchase: *detail.ActiveCombo, UserID: detail.ActiveCombo.UserID}
-	}
-	for _, account := range detail.EmbyAccounts {
-		response.EmbyAccounts = append(response.EmbyAccounts, mapEmbyAccount(account))
 	}
 	for _, payment := range detail.Payments {
 		response.Payments = append(response.Payments, adminPaymentResponse{PaymentOrder: payment, UserID: payment.UserID})

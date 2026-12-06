@@ -18,7 +18,7 @@ export function useXNodeWorkspace(tab: () => WorkspaceTab = () => 'nodes') {
   const busy = shallowRef(false)
   const canRefresh = computed(() => workspaceResources(tab()).length > 0)
   let active = true
-  let metricInFlight = false
+  const metricPending = shallowRef(false)
   let metricFailures = 0
   const latest = createLatestRequest()
   const metricLatest = createLatestRequest()
@@ -27,15 +27,15 @@ export function useXNodeWorkspace(tab: () => WorkspaceTab = () => 'nodes') {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   function stopMetrics(): void {
-    clearTimeout(timer); metricController?.abort(); metricLatest.invalidate(); metricInFlight = false
+    clearTimeout(timer); metricController?.abort(); metricLatest.invalidate(); metricPending.value = false
     if (metrics.value) metrics.value = { ...metrics.value, nodes: metrics.value.nodes.map(node => ({ ...node, stale: true })) }
   }
   async function loadMetrics(): Promise<void> {
-    if (!active || metricInFlight || document.hidden || !workspaceNeedsMetrics(tab())) return
+    if (!active || metricPending.value || document.hidden || !workspaceNeedsMetrics(tab())) return
     clearTimeout(timer)
     metricController = new AbortController()
     const ticket = metricLatest.begin()
-    metricInFlight = true
+    metricPending.value = true
     try {
       const value = await xnodeApi.metrics(metricController.signal)
       if (!metricLatest.isCurrent(ticket)) return
@@ -47,7 +47,7 @@ export function useXNodeWorkspace(tab: () => WorkspaceTab = () => 'nodes') {
       if (metrics.value) metrics.value = { ...metrics.value, nodes: metrics.value.nodes.map(node => ({ ...node, stale: true })) }
     } finally {
       if (metricLatest.isCurrent(ticket)) {
-        metricInFlight = false
+        metricPending.value = false
         if (active && !document.hidden && workspaceNeedsMetrics(tab())) timer = setTimeout(() => void loadMetrics(), Math.min(5000 * 2 ** metricFailures, 60000))
       }
     }
@@ -96,5 +96,5 @@ export function useXNodeWorkspace(tab: () => WorkspaceTab = () => 'nodes') {
   onScopeDispose(() => {
     dispose(); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('txc:session-cleared', dispose)
   })
-  return { nodes, configurations, snippets, groups, endpoints, metrics, loading, error, metricError, actionError, busy, canRefresh, load, perform }
+  return { nodes, configurations, snippets, groups, endpoints, metrics, metricPending, loading, error, metricError, actionError, busy, canRefresh, load, perform }
 }

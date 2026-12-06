@@ -1,5 +1,11 @@
 # Application store
 
+`ai_assisted_grants.go` admits member delegations and rotates their verifiers
+atomically. `ai_assisted_tokens.go` provides owner metadata and revocation,
+database-clock expiry scheduling, and commit-time checks of delegated writes.
+`ai_assisted_tokens_test.go` covers owner isolation, concurrent rotation,
+persistent restart behavior, expiry deletion and account-generation changes.
+
 `usage_breakdown_hourly_accrual.go` prorates new paid intervals across the requested usage window and retains legacy ledger-time attribution. `usage_breakdown_hourly_minimum_test.go` covers early stops, rolling boundaries, renewal rounding and legacy precision.
 
 `UpdateCommunityMembership` atomically writes only the observed group or channel
@@ -80,11 +86,11 @@ fields are covered. `pricing_export_failure_test.go` covers output failure,
 large retained values and safe failure on corrupted source JSON.
 
 `outbox_deletion.go` protects unfinished financial commands, explicit cleanup
-lanes, live retry targets, legacy paid Emby setup and restriction expiry jobs.
+lanes, live retry targets and restriction expiry jobs.
 Eligible deletion and its redacted actor audit commit together; failed expiry
 delivery never proves restoration. `outbox_deletion_test.go` and
 `outbox_expiry_retention_test.go` cover manual deletion, maintenance, exact
-receipt replay, legacy provisioning and atomic audit rollback.
+receipt replay and atomic audit rollback.
 
 `ip_lookup_lease.go` locks paid lookup reports and validates the current execution
 owner and lease expiry before progress, live evidence or financial completion.
@@ -148,9 +154,6 @@ after native barriers. `account_purge_extensions.go` forfeits unused extension
 benefits with an audit receipt. `account_purge_firewall_archive.go` preserves
 exact historical paid-grant facts without source addresses. Immutable ledger,
 native journal and byte-credit obligations remain intact.
-`account_purge_emby.go` locks the wallet before legacy account-attempt markers;
-`account_purge_emby_test.go` retains remote-create uncertainty even when its
-older parent receipt never recorded an attempt.
 `account_purge_outcomes_test.go`, `account_purge_scrub_test.go` and
 `account_purge_housekeeping_test.go` cover uncertain continuations, financial
 and foreign-owner isolation, operational cleanup and age-only deletion removal.
@@ -192,10 +195,34 @@ prunes seven-day operational history at most once per minute. Active expiries
 still run on every sweep; paid exemption evidence is retained.
 `xnode_firewall_sweep_test.go` verifies shared-audience isolation, immediate
 retirement between cleanup intervals and bounded history pruning on PostgreSQL.
+Repeated participant expiry events also skip unchanged bitmap writes while
+preserving journal cursor progress. Final-participant expiry still publishes its
+release version and source clock. `xnode_firewall_expiry_noop_test.go` checks both
+ban and source generations, including distinct event sequences and final release.
+Journal batches also lazily reuse one immutable active-member audience for
+detections and expiries. `xnode_firewall_audience.go` scopes that snapshot to one
+serializable transaction attempt; retries and later frames read membership again.
+Each expiry still reads its exact active generation in event order, preserving
+same-frame changes and final-participant/source-clock rules.
+`xnode_firewall_audience_test.go` covers mixed ban/source batches, repeated expiry
+and membership retirement between transactions; `xnode_firewall_audience_retry_test.go`
+changes membership between a failed attempt and its retry to fence stale reuse.
 `xnode_firewall_retirement.go` seeks the existing C-collated generation/source
 primary keys and limits each bank to 256 candidates before merging one 256-row
 page. The strict composite cursor still orders bans before sources; empty keys,
 released generations and bank transitions preserve the original projection.
+Before loading that audience, the sweep repairs at most 256 active membership
+flags whose node is absent or permanently retired. Ordinals and delivery receipts
+remain intact. Enabled offline nodes and unretired disabled/removing nodes retain
+their existing enforcement-confirmation dependencies. A repaired audience restarts
+the bounded generation scan; actual final releases advance their clocks and enqueue
+eligible fleet delivery in the same transaction. Positive member reconciliation
+locks the retained node before its member and ignores removed-node requests before
+using an observed version. Historical `FinishXNodeRemoval` deactivates membership
+atomically with permanent retirement. `xnode_firewall_lifecycle_test.go` and
+`xnode_firewall_lifecycle_batch_test.go` cover legacy repair, exact clocks, retained
+participants, stale reactivation, queue eligibility and bounded progress;
+`xnode_node_removal_test.go` covers preparation, rollback and final retirement.
 Every cycle wraps to the beginning, including startup/recovery; errors restore
 the cursor through `SweepFirewall`'s existing whole-transaction retry boundary.
 No admission cache, schema change, expiry shortcut or delivery-lane change is
@@ -329,6 +356,13 @@ heartbeats, duplicate completion and recovery generations.
 `outbox_completion_retry_generated.go` retains bounded whole-operation retry;
 `outbox_completion_test.go` exercises contention and stale completion in hosted
 PostgreSQL without requiring serialization retries for claim completion.
+
+`outbox_admission.go` loads processing-resource ownership only after a lane has
+an eligible candidate. Empty polls avoid repeated per-job lookups; candidate
+selection remains inside the same serialized admission transaction with
+generation-fenced claims. `outbox_admission_batches_test.go` verifies unrelated
+jobs advance past a full blocked batch while multi-resource successors retain
+their predecessor ordering across pages.
 
 `outbox_retry_policy.go` keeps desired-state routing/DIY retries between five
 and thirty seconds while preserving the existing firewall and external-command
@@ -468,7 +502,6 @@ Private draw coupons (`admin_visible=0`) can only be used through awarded wallet
 - `coupon_purchase_part2.go` continues the focused implementation from its original package module.
 - `coupons_part2.go` continues the focused implementation from its original package module.
 - `coupons_part3.go` continues the focused implementation from its original package module.
-- `emby_provisioning_part2.go` continues the focused implementation from its original package module.
 - `outbox_jobs_part2.go` continues the focused implementation from its original package module.
 - `statistics_part2.go` continues the focused implementation from its original package module.
 - `store_part2.go` continues the focused implementation from its original package module.
@@ -526,7 +559,7 @@ competing partial writers, stale work, revision advancement and identity changes
 - `catalog_queries.go` — combo reads, scans, and normalized squad UUID lists.
 - `catalog_squads.go` — sparse local merchandising and normalized profile overrides for upstream squads.
 - `catalog_admin.go` authorizes the current administrator and pairs combo saves/hides and squad override writes/removals with their audit in one transaction. Shared catalog helpers return the exact written row before commit and retain omitted activation/feature data. `catalog_admin_test.go` covers audit rollback (including dependent outbox jobs), actor authorization, exact returned snapshots, and sparse non-default availability retention. Raw catalog methods remain available to internal setup and historical fixtures.
-- `admin_actor_eligibility_test.go` verifies that catalog, Emby and pricing mutations recheck current role, active lifecycle, and unblocked status inside the transaction, leaving no mutation or success audit for demoted, purging, or blocked actors.
+- `admin_actor_eligibility_test.go` verifies that catalog and pricing mutations recheck current role, active lifecycle, and unblocked status inside the transaction, leaving no mutation or success audit for demoted, purging, or blocked actors.
 - `billing.go` — purchase normalization, quotes, creation, pricing, and debit helpers.
 - `billing_bounds.go` persists the singleton inclusive Add TXB range and atomically audits administrator updates.
 - `billing_admin_authority_test.go` verifies current active/unblocked administrator
@@ -607,11 +640,6 @@ competing partial writers, stale work, revision advancement and identity changes
 - `activity_queries.go` — game, bet, check-in, draw, and result scanners.
 - `activity_extensions.go` — durable subscription-extension credits and activation
   application.
-- `emby.go` — Emby setup debit/outbox creation and account reads.
-- `emby_provisioning.go` — retryable provisioning-saga state transitions, refund,
-  preferences, and account touch operations.
-- `emby_queries.go` — provisioning scans, preference hydration, folder replacement,
-  and provider-error normalization.
 - `operations.go` — durable job insertion, entitlement-transition enqueueing, and
   purchase expiry with an authoritative locked expiry recheck.
 - `entitlement_transition_candidates.go` parses exact candidate timestamps and orders due queued terms; `entitlement_transition_expiry_test.go` covers extended terms and fractional activation/expiry boundaries.
@@ -619,11 +647,6 @@ competing partial writers, stale work, revision advancement and identity changes
   scanning, and persisted-error sanitization.
 - `purchase_sync.go` — entitlement synchronization and traffic-reset phase state.
 - `purchase_sync_cas.go` completes a native activation only for the current owner and exact account generation, revision, status and material, with eligibility checked under account/purchase locks. `purchase_sync_cas_test.go` covers same-clock edits, late failures, owner/generation/expiry fences and unchanged successful replay evidence.
-- `emby_setup.go` owns the shared atomic setup debit, sealed state, and optional legacy outbox transaction.
-  `emby_account_fence_test.go` and `emby_account_fence_race_test.go` cover lifecycle
-  share locks for new legacy setup/retry work, including a committed closure race;
-  existing financial replay stays read-only and never recreates a queued job.
-- `emby_operations.go` atomically binds setup and reviewed retry state to one provider-operation job.
 - `outbox_retry_operations.go` atomically reactivates a target job and completes its retry receipt.
 - `payment_refund_resolution.go` closes only open Stars refund receipts from authoritative callback evidence.
 - `member_operation_begin.go` and `member_operation_validation.go` atomically validate and create member refund commands.
@@ -665,10 +688,7 @@ competing partial writers, stale work, revision advancement and identity changes
   maintenance waits for its candidate row lock. `retention_sync_jobs.go` retains
   unknown failed-job targets, allowing the existing live-term recovery to transfer
   an exact payload into fresh work before removing an older queue artifact.
-  `retention_operation_compensation.go` locks legacy Emby setup evidence before
-  compensation; `retention_emby_uncertainty_test.go` verifies that a zero-attempt
-  parent cannot override an attempted or already recorded remote creation.
-- `retention_operation_compensation.go` refunds proven never-started traffic-reset and Emby-setup debits while retaining their command receipts.
+- `retention_operation_compensation.go` refunds proven never-started traffic-reset debits while retaining their command receipts.
 - `retention_housekeeping.go` prunes completed notification events, expired authentication tokens, and old maintenance runs.
 - `continuity.go` retains native paid-successor projections and retires unclaimed legacy preparation jobs without deleting history.
 - `statistics.go` — catalog and activity administrator statistics.
@@ -714,7 +734,6 @@ or adjusted to reconcile gaps left by earlier destructive releases.
 - `activity_group_reward_test.go` — group-message counting and rewards.
 - `activity_test_helpers_test.go` — shared activity random source.
 - `coupon_features_test.go` — coupon redemption and purchase discounts.
-- `emby_test.go` — Emby setup, provisioning, retry, and refund atomicity.
 - `retention_test.go` — retained operational-record cleanup behavior. Audit
   retention counts include migration-created history and inspect fixture events
   separately without deleting historical evidence.
@@ -977,6 +996,8 @@ duplicate wakes, live leases, terminal receipts and retained DIY result evidence
 
 `xnode_payg_accounts.go` stores immutable member/squad/node attribution, its native period and atomic accounting participant reference. `xnode_payg_billing.go` appends exact GB block charges to the existing wallet ledger with immutable rate evidence. `xnode_payg_traffic.go` integrates raw usage and debits with contiguous traffic-journal commits; balances precede periods in its lock order. Connection purchases require funds, while delayed traffic may create wallet debt. PAYG never consumes combo quota or node multipliers. A GB is purchased for pending usage only when the rolling 72-hour raw window reaches 104,857,600 bytes (100 MiB) on that member/squad/node; idle connections and wallet funding cannot charge a first block. Unbilled bytes in that window count toward the purchased GB. Remaining credit expires 72 hours after its charge.
 
+`xnode_payg_credit_window.go` reads exact traffic, pending bytes and the settled-history prune boundary from one statement snapshot. At or above the threshold it tries an oldest-first, index-ordered prefix so common small prunes do not scan the entire window a second time. A full suffix check handles larger prunes. A separate range delete keeps pending rows unless they have aged out.
+
 `xnode_payg_jobs.go` coalesces balance-change provisioning through the existing outbox, scans missing tuples in bounded batches and prunes disposable 72-hour minute aggregates. Credentials, cumulative counters and financial evidence remain durable. Source IPs, connection observations, generated subscriptions and lease timestamps are never stored. `xnode_payg_owners.go` provides indexed service lookups, node-scoped compiler identities and credential-free activity ownership reads.
 
 `onboarding.go` queues `xnode_access_repair` for every agreement completion and
@@ -1135,12 +1156,6 @@ Provider requests remain outside every transaction.
 - `coupons_part3_retry_generated.go` wraps the transactional methods in `coupons_part3.go`.
 - `coupons_retry_generated.go` wraps the transactional methods in `coupons.go`.
 - `destructive_retry_generated.go` wraps the transactional methods in `destructive.go`.
-- `emby_identity_restore_retry_generated.go` wraps the transactional methods in `emby_identity_restore.go`.
-- `emby_operations_retry_generated.go` wraps the transactional methods in `emby_operations.go`.
-- `emby_provisioning_part2_retry_generated.go` wraps the transactional methods in `emby_provisioning_part2.go`.
-- `emby_provisioning_retry_generated.go` wraps the transactional methods in `emby_provisioning.go`.
-- `emby_refund_cas_retry_generated.go` wraps the transactional methods in `emby_refund_cas.go`.
-- `emby_setup_retry_generated.go` wraps the transactional methods in `emby_setup.go`.
 - `host_pricing_retry_generated.go` wraps the transactional methods in `host_pricing.go`.
 - `hourly_admin_operation_retry_generated.go` wraps the transactional methods in `hourly_admin_operation.go`.
 - `ip_lookup_cache_retry_generated.go` wraps the transactional methods in `ip_lookup_cache.go`.
@@ -1206,7 +1221,6 @@ Provider requests remain outside every transaction.
 - `retention_payg_retry_generated.go` wraps the transactional methods in `retention_payg.go`.
 - `retired_detector_retry_generated.go` wraps the transactional methods in `retired_detector.go`.
 - `settings_activity_retry_generated.go` wraps the transactional methods in `settings_activity.go`.
-- `settings_emby_retry_generated.go` wraps the transactional methods in `settings_emby.go`.
 - `store_part2_retry_generated.go` wraps the transactional methods in `store_part2.go`.
 - `store_retry_generated.go` wraps the transactional methods in `store.go`.
 - `telegram_boost_receipts_retry_generated.go` wraps the transactional methods in `telegram_boost_receipts.go`.
@@ -1276,6 +1290,7 @@ Provider cost metadata uses PostgreSQL forward migration 25. Cycle-based records
 `xnode_compile_members.go` batches users, purchase ownership, periods and access preferences into one disposable compilation scope. Existing scan functions and purchase ownership CTEs define its contract. `xnode_observed_owners.go` resolves observed owners plus idle sibling principals using existing indexes. `xnode_command_defer.go` conditionally releases a definitely rejected command attempt; `xnode_command_defer_test.go` protects replay and attempt fencing.
 
 `xnode_compile_benchmark_test.go` compares individual and batched reads over the same synthetic member set in hosted CI, including query count and allocations.
+`xnode_compile_projection_test.go` checks node-scoped principal uniqueness across multiple bindings and confirms compilation selects only the current period without discarding retained history.
 
 Payment settlement checks compact callback tombstones inside the settlement
 transaction before claiming a webhook. Replays retain order/trade/charge binding;
@@ -1461,8 +1476,6 @@ Activity retirement locks the parent draw before joins, awards, edits,
 publication/cancellation and wallet changes. The cancellation claim precedes
 refunds, and completed draws never enter the retirement path. All external
 announcement cleanup remains in the existing outbox queue.
-
-`settings_emby.go` stores the existing encrypted Emby URL/token rows atomically under an advisory lock and compares an opaque pair version. A current active administrator lock and sanitized `emby.connection.update` audit share that transaction; audit failure preserves the previous pair. Readers use one SQL snapshot. `settings_emby_retry_generated.go` retries only rolled-back transactions; `settings_emby_test.go` covers competing setup, stale writes, concurrent snapshot consistency, actor authorization and audit rollback. No new persistence or provider calls are introduced.
 
 `xnode_update_expectation.go` locks the existing provider operation to store its first immutable update intent before any attempt. Retries retain the original target; legacy in-flight mutations cannot acquire invented intent, and terminal receipts are unchanged. `xnode_update_expectation_retry_generated.go` retries only rolled-back transactions. `xnode_update_expectation_test.go` covers target changes, reload/recovery, terminal immutability and legacy attempt fences. No schema or new table is introduced.
 
@@ -1762,6 +1775,16 @@ retry repeats all checks after serialization conflicts. `xnode_first_sync_test.g
 and `xnode_first_sync_lifecycle_test.go` cover replay, fake proof, material rotation,
 concurrent child rotation and lifecycle replacement. Purge/material retirement and
 credential upserts invalidate proof; token-only rotation preserves it.
+An authoritative readiness probe skips the locking transaction when every
+captured owner is already proven. It never grants readiness and does not bypass
+generation, period or credential checks for an unproven owner. This also handles
+old subjects retained by a cached compilation after another node confirms them.
+`xnode_first_sync_efficiency_test.go` verifies redundant ACKs complete while
+unrelated account/material locks remain held and preserve the original proof.
+For an explicit operational repair that clears only `first_synced_at` on a live
+panel, increment `xnode_compile_revision.revision` for `singleton=1` in the same
+transaction (or restart the panel afterward). Normal credential/lifecycle reset
+methods already invalidate compilation; proof confirmation does not.
 
 `xnode_node_delete.go` restricts direct cleanup to disabled, never-enrolled nodes
 without published revisions, lifecycle transitions, endpoints or retained history.
@@ -2015,10 +2038,6 @@ balance credits and ledger/redemption evidence together.
 `coupon_redemption_scan.go` decodes retained redemption amounts, grant references
 and current definition metadata for transactional responses and exact replay.
 
-`emby_operation_replay_test.go` verifies exact terminal item-to-parent recovery
-after a receipt write fails, without decrypting retired payloads or repeating a
-successful password update.
-
 ## Pricing summary amount range
 
 `pricing_summary_amounts.go` preserves exact signed decimal aggregates and margins
@@ -2031,26 +2050,6 @@ and missing traffic forecasts retain their existing unavailable representation.
 margins beyond signed 64-bit range, large finite revenue/cost projections, and
 nonfinite cost arithmetic using finite stored forecasts. Historical ledger,
 payment and forecast rows are not rewritten.
-
-`emby_refund_cas.go` admits production setup refunds only for the exact retained
-attempt, revision and mutable material. Its transaction returns the committed
-account snapshot and preserves one reversal per attempt. The legacy raw helper
-remains for trusted historical fixtures. `emby_refund_cas_test.go` covers stale
-stage, revision and replacement-attempt rejection; `emby_refund_recovery_test.go`
-uses the production HTTP client to verify that a policy rejection after an
-accepted password retains the debit and can recover without a second account.
-
-`emby_retry_preflight_test.go` verifies that temporary account reads and deadlines
-leave reviewed retries queued with zero attempts, permit later recovery, and keep
-typed missing-account rejection distinct from storage unavailability.
-
-`emby_identity_restore.go` reconciles a proven server-restored remote ID through
-an active-owner and exact provisioning-snapshot transaction. Unique remote IDs
-prevent cross-owner adoption; the old/new ID audit commits with the replacement.
-`emby_identity_restore_test.go` covers stale state, candidate/owner isolation,
-audit rollback, replay and replacement setup attempts;
-`emby_identity_restore_http_test.go` exercises missing-old-ID and exact-name
-recovery through the production HTTP client without creating another account.
 
 Automatic renewal scans and failure settlement parse exact stored instants after
 indexed coarse candidate selection. The whole-second boundary of an RFC3339Nano
@@ -2237,3 +2236,24 @@ behavior and two queries for 257 purchases. Unused `ListAllPurchases`,
 `PruneTransientRecords`, direct `RecordGroupMessageFact` and the descriptive
 `ListProviderOperationItems` alias have been removed; production callers use the
 existing page, backup-gated cleanup, buffered ingestion and canonical item APIs.
+
+### PAYG funding candidate reduction
+
+`xnode_runtime_reads.go` excludes empty wallets with no prepaid bytes before
+optional pricing and preference joins. Account prices are strictly positive;
+zero product overrides fall back to that positive account price. The final
+effective-price predicate remains in the same statement, including dynamic
+pricing, nonnegative balances, prepaid bytes and all disablement fields. This
+does not retain balances or authorization decisions across reads.
+`payg_funding_boundaries_test.go` covers small fixed prices, dynamic account
+prices, insufficient funds, zero-balance prepaid access and debt exclusion.
+
+### Node compilation and funding reads
+
+`XNodeIdentitiesForNode` resolves unique native principal owners and aliases
+with set joins. The hourly binding projection stays distinct by group so
+multiple inbounds cannot duplicate a principal. Compile member preloading
+fetches only the current period for each owner. Other period lookups can
+still use the ordinary authoritative reader, and retained accounting stays
+unchanged. `XNodePAYGFunding` returns fresh, unordered authorization inputs;
+the controller selects candidates in compiled user order.

@@ -44,6 +44,19 @@ async function capturePaused(page, capture, label) {
 }
 
 export async function demonstrationScenarios(scenario, size) {
+  if (size.name === 'mobile') {
+    await scenario(size, 'explore-retry-traffic-pane', 'payg-audit.html?retry-traffic-pane', async page => {
+      const notice = page.getByRole('alert').filter({ hasText: 'This part of Explore could not load.' })
+      const launch = page.url()
+      let documents = 0
+      page.on('framenavigated', frame => { if (frame === page.mainFrame()) documents++ })
+      await notice.getByRole('button', { name: 'Try again' }).tap()
+      await page.locator('.payg-page__grid--content').waitFor()
+      assert.equal(await page.getByRole('button', { name: 'Charge by traffic', exact: true }).getAttribute('aria-pressed'), 'true')
+      assert.equal(page.url(), launch)
+      assert.equal(documents, 0)
+    })
+  }
   const motion = { ...size, reducedMotion: 'no-preference' }
   await scenario(motion, 'demo-traffic-timeline', 'hourly-audit.html?catalog&active', async (page, capture) => {
     await openBilling(page, 'traffic')

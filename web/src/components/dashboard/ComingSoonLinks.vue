@@ -9,12 +9,11 @@ const props = defineProps<{ hasValidCombo: boolean }>()
 const items = [
   { to: '/affiliates', labelKey: 'affiliates.title', noteKey: 'affiliates.dashboardNote', icon: 'i-ph-users-three' },
   { to: '/community', labelKey: 'community.title', noteKey: 'community.subtitle', icon: 'i-ph-users-three' },
-  { to: '/emby', labelKey: 'nav.emby', noteKey: 'dashboard.embyNote', icon: 'i-ph-monitor-play' },
 ]
 
 const { enabled: ipLookupEnabled } = useIPLookupAvailability()
 const visibleItems = computed(() => [
-  { to: '/knowledgebase', labelKey: 'knowledge.navTitle', noteKey: 'knowledge.subtitle', icon: 'i-ph-book-open-text-bold' },
+  { to: '/ai-assisted-control', labelKey: 'knowledge.title', noteKey: 'knowledge.subtitle', icon: 'i-ph-robot-bold' },
   ...(ipLookupEnabled.value ? [{ to: '/ip-lookup', labelKey: 'ipLookup.title', noteKey: 'ipLookup.subtitle', icon: 'i-ph-globe-hemisphere-west' }] : []),
   ...(props.hasValidCombo && preferences.showAroundTX ? items : []),
 ])

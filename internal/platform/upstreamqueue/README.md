@@ -3,7 +3,7 @@
 
 This package owns the in-memory admission queues for synchronous provider API
 calls. Each provider gets a separate bounded FIFO and context-owned workers,
-so slow X-Node traffic cannot block Emby traffic (or vice versa).
+so slow Telegram calls cannot block payment processing.
 
 `Do` and `Execute` wait for capacity, provider pacing, and the final result. The
 caller's context cancels all three phases. Application shutdown also cancels the

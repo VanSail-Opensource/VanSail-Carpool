@@ -9,12 +9,12 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/database"
 )
 
-type pricingDownloadWriter struct {
+type downloadWriter struct {
 	response http.ResponseWriter
 	started  bool
 }
 
-func (w *pricingDownloadWriter) Write(p []byte) (int, error) {
+func (w *downloadWriter) Write(p []byte) (int, error) {
 	w.started = true
 	return w.response.Write(p)
 }
@@ -52,7 +52,7 @@ func (s *Server) pricingExport(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="bapo-export.zip"`)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Trailer", "X-Pricing-Export-Status")
-	output := &pricingDownloadWriter{response: w}
+	output := &downloadWriter{response: w}
 	err = s.deps.Store.StreamPricingExport(r.Context(), output, input.Scope)
 	status := "complete"
 	if err != nil {

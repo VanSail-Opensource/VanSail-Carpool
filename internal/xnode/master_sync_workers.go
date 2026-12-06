@@ -9,36 +9,82 @@ import (
 	"time"
 )
 
+// Preserve a bounded part of the existing pass deadline for durable reconnect
+// wakes even when slow peers consume the fleet budget. No work outlives ctx.
+func syncPassContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	if deadline, ok := ctx.Deadline(); ok {
+		remaining := time.Until(deadline)
+		if remaining > 0 {
+			reserve := min(time.Second, remaining/5)
+			return context.WithDeadline(ctx, deadline.Add(-reserve))
+		}
+	}
+	return context.WithCancel(ctx)
+}
+
 // Two joined consumers share the existing reconciler, not another durable queue.
-func (m *Master) syncPeers(ctx context.Context, peers []*agentPeer, now time.Time) error {
+func (m *Master) syncPeers(ctx context.Context, peers []*agentPeer, now time.Time, reportSeconds ...int) error {
 	slices.SortFunc(peers, func(a, b *agentPeer) int { return strings.Compare(a.nodeID, b.nodeID) })
 	if len(peers) == 0 {
 		return nil
 	}
 	m.mu.Lock()
 	start := m.syncCursor % len(peers)
-	m.syncCursor = (start + 1) % len(peers)
 	m.mu.Unlock()
-	jobs := make(chan *agentPeer, len(peers))
-	for i := range peers {
-		jobs <- peers[(start+i)%len(peers)]
+	cadence := 0
+	if len(reportSeconds) > 0 {
+		cadence = reportSeconds[0]
+	}
+	jobs := make(chan peerSyncJob, len(peers))
+	for _, job := range m.peerSyncOrder(peers, start, now, cadence) {
+		jobs <- job
 	}
 	close(jobs)
+	// Each index has one consumer. Read attempts only after both workers join,
+	// so queued peers cannot be mistaken for work performed before cancellation.
+	attempted := make([]bool, len(peers))
 	var wg sync.WaitGroup
 	for range min(2, len(peers)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for peer := range jobs {
+			for job := range jobs {
 				if ctx.Err() != nil {
 					return
+				}
+				attempted[job.offset] = true
+				peer := peers[(start+job.offset)%len(peers)]
+				if job.priority {
+					peer.mu.Lock()
+					peer.paygPriorityAt = now
+					peer.mu.Unlock()
 				}
 				m.syncPeer(ctx, peer, now)
 			}
 		}()
 	}
 	wg.Wait()
+	// Resume at the first unattempted peer. Advancing by one after a partial
+	// fleet pass repeatedly revisits the same slow peers and starves later leases.
+	// A complete pass keeps rotating the starting peer, including occupied peers
+	// whose TryLock attempt returned immediately.
+	next := (start + 1) % len(peers)
+	for offset, tried := range attempted {
+		if !tried {
+			next = (start + offset) % len(peers)
+			break
+		}
+	}
+	m.mu.Lock()
+	m.syncCursor = next
+	m.mu.Unlock()
 	return ctx.Err()
+}
+
+type peerSyncRequest struct {
+	forceBaseline  bool
+	allowReplay    bool
+	refreshFunding bool
 }
 
 func (m *Master) syncPeer(ctx context.Context, peer *agentPeer, now time.Time) {
@@ -49,31 +95,39 @@ func (m *Master) syncPeer(ctx context.Context, peer *agentPeer, now time.Time) {
 	}
 	defer peer.syncMu.Unlock()
 	peer.mu.Lock()
-	force, advance := peer.forceSync, peer.forceAdvance
-	peer.forceSync, peer.forceAdvance = false, false
+	req := peerSyncRequest{
+		forceBaseline: peer.forceSync, allowReplay: !peer.forceAdvance,
+		refreshFunding: peer.refreshFunding,
+	}
+	peer.forceSync, peer.forceAdvance, peer.refreshFunding = false, false, false
 	peer.mu.Unlock()
 	child, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	started := time.Now()
-	var err error
-	if force {
-		if repo, ok := m.service.routingRepository(); ok {
-			err = repo.WakeXNodeRouting(child, now)
-		}
+	if req.forceBaseline {
+		// Reconnect evidence must wake durable routing work, but that SQL work
+		// cannot precede a short authorization lease. The joined pass coalesces it.
+		m.routingWakePending.Store(true)
 	}
-	if err == nil {
-		err = m.confirmFirstSync(child, peer)
-	}
+	published := false
+	err := m.confirmFirstSync(child, peer)
 	if err == nil {
 		// Queued prerequisites keep the ordinary reconciliation cadence; only
 		// explicit Sync callers require proof that publication has happened.
-		_, err = m.syncNodeLocked(child, peer, force, !advance)
+		published, err = m.syncNodeLocked(child, peer, req)
+	}
+	if !published && req.refreshFunding {
+		// Retry strict authorization on the next pass, including after a pending
+		// prerequisite. A concurrent wake keeps its own baseline requirements.
+		peer.mu.Lock()
+		peer.refreshFunding = true
+		peer.mu.Unlock()
 	}
 	if err != nil {
-		if force {
+		if req.forceBaseline {
 			peer.mu.Lock()
 			peer.forceSync = true
-			peer.forceAdvance = peer.forceAdvance || advance
+			peer.forceAdvance = peer.forceAdvance || !req.allowReplay
 			peer.mu.Unlock()
 		}
 		if m.logger != nil {

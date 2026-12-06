@@ -7,12 +7,12 @@ describe('member navigation access gating', () => {
     expect(mobileNavigationItems(false, false, true).map(item => item.to)).toEqual(['/home', '/catalog'])
     const desktop = desktopNavigationItems(key => key, false, false, false, false, false, true)
     expect(desktop.filter(item => item.to).map(item => item.to)).toEqual(['/home', '/catalog'])
-    expect(desktop.find(item => item.value === 'around-tx')?.children?.map(item => item.to)).toEqual(['/knowledgebase'])
+    expect(desktop.find(item => item.value === 'around-tx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control'])
   })
 
   it('keeps education available when optional paid tools are hidden', () => {
     const around = desktopNavigationItems(key => key, false).find(item => item.value === 'around-tx')
-    expect(around?.children?.map(item => item.to)).toEqual(['/knowledgebase'])
+    expect(around?.children?.map(item => item.to)).toEqual(['/ai-assisted-control'])
   })
 
   it('keeps Settings for members with access', () => {

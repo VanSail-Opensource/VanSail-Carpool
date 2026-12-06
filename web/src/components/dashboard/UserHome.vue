@@ -20,7 +20,7 @@ import UsageBreakdownPanel from './UsageBreakdownPanel.vue'
 import MemberLiveMetrics from './MemberLiveMetrics.vue'
 import type { ActivityStatus } from './memberActivity'
 
-const { dashboard, loading, error, usageRatio, activeSquadNames, load } = useDashboard()
+const { dashboard, loading, refreshing, error, usageRatio, activeSquadNames, load } = useDashboard()
 const { activeCombo: hasValidCombo, refresh: refreshCommunityAccess } = useCommunityAccess()
 const sessionStore = useSessionStore()
 const positiveBalance = computed(() => {
@@ -105,6 +105,7 @@ function requestTopUp(): void {
 <template>
   <div class="page page--home">
     <template v-if="loading">
+      <span class="sr-only" role="status">{{ $t('common.loading') }}</span>
       <SkeletonBlock height="13rem" />
       <div class="content-grid">
         <SkeletonBlock height="18rem" />
@@ -126,6 +127,10 @@ function requestTopUp(): void {
         <KnowledgeHomeCard v-if="isNewUser" />
         <div class="home-layout__columns">
           <div class="home-alerts">
+            <InlineNotice v-if="error" tone="warning">
+              {{ error }}
+              <UButton color="neutral" variant="link" :label="$t('common.tryAgain')" :loading="refreshing" data-haptic="retry" @click="load({ quiet: true })" />
+            </InlineNotice>
             <InlineNotice v-if="autoRenewalFailureMessage" tone="warning" :title="$t('home.autoRenewalFailureTitle')">{{ autoRenewalFailureMessage }}</InlineNotice>
             <InlineNotice v-if="queuedCancellationNotice" tone="success">{{ $t('home.queuedCancelled') }}</InlineNotice>
           </div>
@@ -159,7 +164,7 @@ function requestTopUp(): void {
         </div>
       </div>
     </template>
-    <div v-else class="error-state">
+    <div v-else class="error-state" role="alert">
       <h1>{{ $t('dashboard.unavailable') }}</h1>
       <p>{{ error ?? $t('dashboard.loadFailed') }}</p>
       <UButton :label="$t('common.tryAgain')" data-haptic="retry" @click="load()" />

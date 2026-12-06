@@ -18,7 +18,7 @@ const saving = shallowRef(false)
 const saveError = shallowRef<string | null>(null)
 const names = createLatestRequest()
 const copies = createLatestRequest()
-const preview = computed(() => (draft.value.trim() || props.host.publishedName || props.host.name).replaceAll('{price}', props.host.priceLabel || ''))
+const preview = computed(() => (draft.value.trim() || props.host.publishedName || props.host.name).split('{price}').join(props.host.priceLabel || ''))
 function editName(): void {
   if (saving.value) return
   draft.value = props.host.nameOverride || ''

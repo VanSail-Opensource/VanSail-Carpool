@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onErrorCaptured, onMounted, onScopeDispose, shallowRef } from 'vue'
+import { onMounted, onScopeDispose, shallowRef } from 'vue'
 import { useI18n } from '@/i18n'
 import { selectionHaptic } from '@/utils/telegram'
-import { isRouteChunkError } from '@/router/recovery'
 import CatalogChunkState from './CatalogChunkState.vue'
 import { catalogPages, preloadCatalogPages } from './catalogPages'
 
-const HourlyPage = defineAsyncComponent({ loader: catalogPages.hourly, loadingComponent: CatalogChunkState, errorComponent: CatalogChunkState, delay: 0 })
-const PAYGPage = defineAsyncComponent({ loader: catalogPages.traffic, loadingComponent: CatalogChunkState, errorComponent: CatalogChunkState, delay: 0 })
 const loadBillingDemo = () => import('./BillingDemo.vue')
-const BillingDemo = defineAsyncComponent({ loader: loadBillingDemo, loadingComponent: CatalogChunkState, errorComponent: CatalogChunkState, delay: 80 })
-onErrorCaptured(error => isRouteChunkError(error) ? false : undefined)
 
 const { t } = useI18n()
 const mode = shallowRef<'payg' | 'combo'>('payg')
@@ -51,10 +46,9 @@ function selectMode(next: 'payg' | 'combo'): void {
       <UButton class="catalog-experience__demo" color="neutral" variant="ghost" icon="i-ph-play-circle" :label="t('payg.demo.open')" :aria-label="t('payg.demo.openFor', { mode: t(mode === 'payg' ? 'payg.title' : 'hourly.title') })" data-billing-demo @pointerenter="preloadDemo" @focus="preloadDemo" @click="openDemo" />
     </header>
     <div :key="mode" class="catalog-experience__content">
-      <PAYGPage v-if="mode === 'payg'" />
-      <HourlyPage v-else />
+      <CatalogChunkState :load="mode === 'payg' ? catalogPages.traffic : catalogPages.hourly" />
     </div>
-    <BillingDemo v-if="demoOpen" v-model:open="demoOpen" :mode="mode === 'payg' ? 'traffic' : 'hourly'" :return-focus="demoTrigger" />
+    <CatalogChunkState v-if="demoOpen" :load="loadBillingDemo" v-model:open="demoOpen" :mode="mode === 'payg' ? 'traffic' : 'hourly'" :return-focus="demoTrigger" />
   </div>
 </template>
 

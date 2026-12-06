@@ -42,17 +42,25 @@ describe('administrator profile mutation recovery', () => {
     let reject!: (reason: Error) => void
     read.mockReturnValueOnce(new Promise((_resolve, fail) => { reject = fail }))
     const pending = state.load(true)
+    expect(state.refreshing.value).toBe(true)
     expect(state.loading.value).toBe(false)
     expect(state.detail.value).toMatchObject(original)
     reject(new Error('profile read unavailable'))
     await pending
+    expect(state.refreshing.value).toBe(false)
     expect(state.loading.value).toBe(false)
     expect(state.detail.value).toMatchObject(original)
     expect(state.error.value).toBeTruthy()
     const mutate = vi.fn()
     expect(await state.perform('refund:purchase', mutate)).toBe(false)
     expect(mutate).not.toHaveBeenCalled()
-    await state.load(true)
+    let restore!: (detail: AdminUserDetail) => void
+    read.mockReturnValueOnce(new Promise(resolve => { restore = resolve }))
+    const retry = state.load(true)
+    expect(await state.perform('refund:purchase', mutate)).toBe(false)
+    expect(mutate).not.toHaveBeenCalled()
+    restore(original)
+    await retry
     expect(state.error.value).toBeNull()
     expect(state.detail.value).toMatchObject(original)
     wrapper.unmount()

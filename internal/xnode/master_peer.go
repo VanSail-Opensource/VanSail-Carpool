@@ -19,8 +19,11 @@ type agentPeer struct {
 	trafficRetry          trafficRetry               // mu; bounded retries for an unchanged rejected journal head
 	paygRecoveryAt        time.Time                  // mu; bounded recovery requeue after interrupted attempts
 	paygReady             bool                       // mu; true only after a committed journal barrier
+	paygFailureVersion    uint64                     // mu; journal failures fence in-flight recovery
+	paygPublishedUntil    time.Time                  // mu; earliest sent PAYG deadline, scheduling only
+	paygPriorityAt        time.Time                  // mu; last urgent scheduling attempt
 	paygRecoveryQueued    bool                       // mu; durable recovery is coalesced per boot
-	paygOverlayKey        string                     // syncMu; disposable authorization projection
+	paygOverlayKey        [32]byte                   // syncMu; disposable authorization projection
 	paygPublished         map[int]publishedPAYGLease // syncMu; last sent full baseline on this socket
 	paygHeld              bool                       // syncMu; unchanged-only projection during a report gap
 	publicIP              string
@@ -56,6 +59,7 @@ type agentPeer struct {
 	compiled              *compiledState           // protected by syncMu
 	compileFailure        *compileFailure          // protected by syncMu
 	wireState             *preparedWire            // protected by syncMu
+	refreshFunding        bool                     // mu; PAYG job requires fresh authorization, even across a report gap
 	forceAdvance          bool                     // mu; internal requests require a new baseline
 	forceSync             bool                     // protected by mu; coalesced by the existing reconciler
 	failedDigest          string                   // protected by mu

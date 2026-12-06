@@ -16,7 +16,7 @@ const error = shallowRef<string | null>(null)
 const { copied, copy: copyLink, reset: resetCopy } = useClipboard()
 let generation = 0
 let disposed = false
-const returnTo = computed(() => typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/admin/') ? route.query.returnTo : '/admin/settings')
+const returnTo = computed(() => typeof route.query.returnTo === 'string' && route.query.returnTo.startsWith('/admin/') ? route.query.returnTo : '/admin/overview')
 const current = (ticket: number) => !disposed && ticket === generation && session.isAdmin
 const usable = (value: AdminAccessLink | null): value is AdminAccessLink => !!value && Number.isFinite(Date.parse(value.expiresAt)) && Date.parse(value.expiresAt) > Date.now()
 async function generate(): Promise<AdminAccessLink | null> {
@@ -60,10 +60,10 @@ onScopeDispose(() => { disposed = true; generation++; link.value = null; resetCo
   <div class="admin-access-panel">
     <header class="page-header"><h1>{{ t('browser.adminAccess') }}</h1></header>
     <section class="admin-access-link">
-      <UAlert v-if="error" color="warning" variant="soft" :title="error" />
+      <UAlert v-if="error" role="alert" color="warning" variant="soft" :title="error" />
       <UInput v-if="link" :model-value="link.url" readonly :aria-label="t('browser.copyLink')" class="w-full" />
       <div class="button-row"><UButton :loading="busy" :disabled="busy || !session.isAdmin" icon="i-ph-arrow-square-out-bold" :label="t('browser.openConsole')" @click="open" /><UButton color="neutral" variant="outline" icon="i-ph-copy-bold" :disabled="busy || !link" :label="t('browser.copyLink')" @click="copy" /></div>
-      <div class="admin-access-meta"><p role="status">{{ copied ? t('browser.linkCopied') : t('browser.linkExpiry') }}</p><UButton variant="link" color="neutral" :disabled="busy || !session.isAdmin" :label="t('browser.regenerateLink')" @click="generate" /></div>
+      <div class="admin-access-meta"><p role="status">{{ copied ? t('browser.linkCopied') : link ? t('browser.linkExpiry') : '' }}</p><UButton variant="link" color="neutral" :disabled="busy || !session.isAdmin" :label="t('browser.regenerateLink')" @click="generate" /></div>
     </section>
   </div>
 </template>

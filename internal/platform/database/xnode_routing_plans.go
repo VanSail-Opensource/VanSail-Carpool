@@ -93,6 +93,9 @@ func (s *Store) retryAttempt_QueueXNodeRouting(ctx context.Context, p xnode.Rout
 	if err = queueXNodeRoutingTx(ctx, tx, p, input, op.Receipt.ID, now); err != nil {
 		return op.Receipt, err
 	}
+	if err = checkAIAssistedWrite(ctx, tx, input.OwnerUserID); err != nil {
+		return model.OperationReceipt{}, err
+	}
 	return op.Receipt, tx.Commit()
 }
 func (s *Store) retryAttempt_AdvanceXNodeRouting(ctx context.Context, id int64, operation, from, to string, now time.Time) error {

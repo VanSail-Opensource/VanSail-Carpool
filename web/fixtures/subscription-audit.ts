@@ -6,6 +6,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { api } from '@/api/client'
 import { usageBreakdownApi } from '@/api/usageBreakdown'
 import { usageBreakdownFixture } from './usage-breakdown-data'
+import { paygApi } from '@/api/payg'
 import { pricingApi } from '@/api/pricing'
 import { ApiError } from '@/api/http'
 import { subscriptionApi, type MemberSubscription } from '@/api/subscription'
@@ -14,6 +15,7 @@ import { ipLookupApi } from '@/api/ipLookup'
 import { memberOperationsApi } from '@/api/memberOperations'
 import { preferencesApi } from '@/api/preferences'
 import { displayCurrencyApi } from '@/api/displayCurrency'
+import { pendingRouteRecoveryPath } from '@/router/recovery'
 import { useSessionStore } from '@/stores/session'
 import { usePreferencesStore } from '@/stores/preferences'
 import { setLocale, t } from '@/i18n'
@@ -28,7 +30,10 @@ const compatibility: DIYCompatibility[] = params.has('compatibility') ? [
   { format: 'clash', key: 'muxXudpConcurrency', state: 'unsupported', appliedHosts: 0, incompatibleHosts: 2, reasons: ['format'] },
 ] : []
 ipLookupApi.state = async () => ({ enabled: false }) as never
-xnodeMemberApi.subscription = async () => ({ ready: !params.has('first-sync'), firstSyncedAt: params.has('first-sync') ? null : new Date().toISOString(), username: 'native-member', active: true, incomplete: false, url: 'https://panel.example/subscription/' + 'a'.repeat(43), downloadUrl: 'https://panel.example/api/v1/subscriptions/' + 'a'.repeat(43), usedBytes: '0', limitBytes: '1000', expiresAt: null, connectionOptions: compatibility, formats: { native: true, base64: true, xray: true, 'sing-box': true, clash: true, stash: !params.has('diagnostics') }, formatDiagnostics: params.has('diagnostics') ? { 'sing-box': { code: 'SUBSCRIPTION_ENDPOINTS_EXCLUDED', excludedEndpoints: 2 }, stash: { code: 'SUBSCRIPTION_FORMAT_RENDER_FAILED', excludedEndpoints: 0 } } : undefined })
+xnodeMemberApi.subscription = async () => {
+  if (state.formatStatus) throw new ApiError(state.formatStatus, { code: 'FIXTURE_FORMAT_ERROR', message: '' })
+  return { ready: !params.has('first-sync'), firstSyncedAt: params.has('first-sync') ? null : new Date().toISOString(), username: 'native-member', templateOptions: params.has('templates') ? { clash: [{ id: 'mobile', name: 'Mobile' }] } : undefined, active: true, incomplete: false, url: 'https://panel.example/subscription/' + 'a'.repeat(43), downloadUrl: 'https://panel.example/api/v1/subscriptions/' + 'a'.repeat(43), usedBytes: '0', limitBytes: '1000', expiresAt: null, connectionOptions: compatibility, formats: { native: true, base64: true, xray: true, 'sing-box': true, clash: true, stash: !params.has('diagnostics') }, formatDiagnostics: params.has('diagnostics') ? { 'sing-box': { code: 'SUBSCRIPTION_ENDPOINTS_EXCLUDED', excludedEndpoints: 2 }, stash: { code: 'SUBSCRIPTION_FORMAT_RENDER_FAILED', excludedEndpoints: 0 } } : undefined }
+}
 xnodeMemberApi.routing = async () => ({ plan: { revision: 0, choices: [], phase: 'active', reason: '', operationId: '' }, nodes: [], templates: [], paths: [] })
 xnodeMemberApi.previewRouting = async () => ({ paths: [], trace: null })
 xnodeMemberApi.metrics = async () => {
@@ -63,7 +68,7 @@ usageBreakdownApi.get = async () => {
 }
 if (params.has('telegram')) Object.assign(window, { Telegram: { WebApp: { platform: 'ios', version: '9.0', initData: '', initDataUnsafe: {}, BackButton: { show() {}, hide() {}, onClick() {}, offClick() {} } } } })
 const hostNames: Record<string, string> = {}
-const state = { reads: 0, summaryReads: 0, revocations: 0, saves: 0, checks: 0, resolves: [] as string[], savedConfig: null as unknown, failure: params.has('error'), get usageReads() { return usageReads } }
+const state = { reads: 0, summaryReads: 0, revocations: 0, saves: 0, checks: 0, resolves: [] as string[], savedConfig: null as unknown, failure: params.has('error'), formatStatus: 0, get usageReads() { return usageReads } }
 const now = Date.now()
 const at = (offset: number) => new Date(now + offset).toISOString()
 const day = 86_400_000
@@ -117,10 +122,9 @@ useSessionStore(pinia).status = 'ready'
 if (params.has('around')) installAroundTxFixture(params, () => useSessionStore(pinia).user!)
 preferencesApi.get = async () => {
   if (params.has('preferences-delay')) await new Promise(resolve => setTimeout(resolve, Number(params.get('preferences-delay')) || 1800))
-  return { paygEnabled: true, paygSquads: {}, activeCombo: true, showAroundTx: params.has('around') || mode === 'navigation', showActivity: mode === 'navigation', includeNodePrices: true, showReferralUsername: true, notifications: { combos: true, traffic: true, money: true, activity: true, account: true } }
+  return { paygEnabled: true, paygSquads: {}, activeCombo: true, showAroundTx: params.has('around') || mode === 'navigation', showActivity: mode === 'navigation' || params.has('activity'), includeNodePrices: true, showReferralUsername: true, notifications: { combos: true, traffic: true, money: true, activity: true, account: true } }
 }
 displayCurrencyApi.get = async () => ({ currency: 'TXB', rates: null }) as never
-;(window as Window & { __subscriptionAuditSetup?: () => void }).__subscriptionAuditSetup?.()
 usePreferencesStore(pinia).bind('audit-member')
 const router = shell ? (await import('@/router')).createMemberRouter() : createRouter({ history: createWebHistory(), routes: [
   { path: '/fixtures/subscription-audit.html', component: SubscriptionAudit },
@@ -129,6 +133,34 @@ const router = shell ? (await import('@/router')).createMemberRouter() : createR
   { path: '/catalog', component: SubscriptionAudit },
   { path: '/:pathMatch(.*)*', component: SubscriptionAudit },
 ] })
-if (shell) await router.replace(mode === 'home' ? '/home' : mode === 'knowledge' ? '/knowledgebase' : '/subscription')
+if (params.has('stale-chunk') || params.has('offline-tabs')) {
+  const zero = { currency: 'TXB', minor: '0', display: '0 TXB' } as const
+  paygApi.get = async () => ({ balance: zero, windowStart: at(0), asOf: at(0), trafficBytes: '0', spent: zero, squads: [] })
+}
+if (shell && params.has('offline-tabs')) {
+  // Optional billing panels have separate loaders. Warm only those, so the
+  // check isolates whether the four primary route components are available.
+  const { catalogPages } = await import('@/components/catalog/catalogPages')
+  await Promise.all([catalogPages.traffic(), catalogPages.hourly()])
+  const originalFetch = globalThis.fetch
+  globalThis.fetch = (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href)
+    if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
+      return Promise.reject(new TypeError('OFFLINE'))
+    }
+    return originalFetch(input, init)
+  }
+}
+if (shell && params.has('stale-chunk') && !pendingRouteRecoveryPath('member')) {
+  let attempts = 0
+  router.addRoute({ path: '/subscription', name: 'subscription', component: async () => {
+    if (++attempts === 1 || params.has('persistent-chunk')) throw new TypeError('Failed to fetch dynamically imported module')
+    return import('@/views/SubscriptionView.vue')
+  } })
+}
+if (shell && !pendingRouteRecoveryPath('member')) {
+  await router.replace(mode === 'home' ? '/home' : mode === 'knowledge' ? '/knowledgebase' : '/subscription')
+}
 app.use(router); app.use(ui)
-void router.isReady().then(() => app.mount('#app'))
+if (shell) app.mount('#app')
+else void router.isReady().then(() => app.mount('#app'))

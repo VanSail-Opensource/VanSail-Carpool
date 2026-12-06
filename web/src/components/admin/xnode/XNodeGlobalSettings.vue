@@ -13,9 +13,9 @@ const validPolicies = shallowRef(true)
 
 <template>
   <LoadingPlaceholder v-if="loading" :variant="draft ? 'compact' : 'form'" :rows="6" />
-  <UAlert v-if="error" color="warning" variant="soft" :title="error" />
+  <UAlert v-if="error" role="alert" color="warning" variant="soft" :title="error" />
   <UButton v-if="!loading && !canSave && !busy" class="justify-self-start" variant="outline" color="neutral" :label="t('common.tryAgain')" @click="load" />
-  <form v-if="draft" class="global-settings" @submit.prevent="save">
+  <form v-if="draft" class="global-settings" @submit.prevent="validPolicies && save()">
     <fieldset :disabled="!canSave" class="contents">
       <div class="global-fields">
         <UFormField :label="t('xnode.connectionLimit')" :description="t('xnode.connectionLimitHint')"><UInput v-model.number="draft.connectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
@@ -45,8 +45,10 @@ const validPolicies = shallowRef(true)
 </template>
 
 <style scoped>
-.global-settings { display: grid; gap: 20px; }
-.global-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 24px; }
+.global-settings { container: global-settings / inline-size; display: grid; gap: 1.5rem; }
+.global-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.global-group legend { padding: 0 0 .65rem; color: var(--text); font-size: 1rem; font-weight: 600; }
+.global-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 1.5rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 summary { cursor: pointer; font-weight: 600; }
-@media(max-width:600px) { .global-fields { grid-template-columns: minmax(0,1fr); } }
+@container global-settings (min-width: 32rem) { .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

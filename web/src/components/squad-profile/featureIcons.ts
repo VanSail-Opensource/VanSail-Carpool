@@ -39,7 +39,7 @@ export const squadFeatureIcons = {
 } as const
 
 export function squadFeatureIcon(icon: string): string {
-  return Object.hasOwn(squadFeatureIcons, icon)
+  return Object.prototype.hasOwnProperty.call(squadFeatureIcons, icon)
     ? squadFeatureIcons[icon as keyof typeof squadFeatureIcons]
     : 'i-ph-sparkle'
 }

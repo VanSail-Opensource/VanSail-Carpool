@@ -80,7 +80,6 @@ describe('AppShell accessibility', () => {
         { path: '/balance', component: { template: '<div />' } },
         { path: '/activity', component: { template: '<div />' } },
         { path: '/connections', component: { template: '<div />' } },
-        { path: '/emby', component: { template: '<div />' } },
         { path: '/settings/admin-access', component: { template: '<div />' } },
       ],
     })
@@ -89,8 +88,14 @@ describe('AppShell accessibility', () => {
     const wrapper = mount(AppShell, { attachTo: document.body, global: { plugins: [pinia, router] }, slots: { default: '<h1>Content</h1>' } })
 
     expect(wrapper.get('main').attributes('tabindex')).toBe('-1')
+    await wrapper.get('.member-skip').trigger('click')
+    expect(document.activeElement).toBe(wrapper.get('main').element)
     const scrollContainer = wrapper.get('.app-frame__content').element
     scrollContainer.scrollTop = 240
+    await router.replace({ path: '/home', query: { topUp: '1' } })
+    await router.replace('/home')
+    expect(wrapper.get('.app-frame__content').element).toBe(scrollContainer)
+    expect(scrollContainer.scrollTop).toBe(240)
     await router.push('/catalog')
     await nextTick()
     expect(wrapper.get('.app-frame__content').element.scrollTop).toBe(0)
@@ -107,14 +112,17 @@ describe('AppShell accessibility', () => {
     await nextTick()
     const bottomNavigationItems = wrapper.findAll('.bottom-nav__item')
     expect(bottomNavigationItems).toHaveLength(3)
-    expect(bottomNavigationItems[0]?.attributes('data-state')).toBe('active')
+    expect(wrapper.find('.bottom-nav a[href]').exists()).toBe(false)
+    expect(wrapper.findAll('.bottom-nav button[type="button"]')).toHaveLength(3)
+    expect(bottomNavigationItems[0]?.attributes('aria-current')).toBe('page')
     expect(wrapper.find('.bottom-nav__locale').exists()).toBe(false)
     expect(wrapper.find('.side-rail__footer').exists()).toBe(true)
     expect(wrapper.find('.side-rail__member').exists()).toBe(false)
     expect(wrapper.find('.side-rail__footer').text()).toContain('DIY Center')
     expect(wrapper.find('.side-rail__footer').text()).not.toContain('Admin access')
-    await router.push('/catalog')
+    await wrapper.get('.bottom-nav button:nth-child(2)').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/catalog'))
+    expect(wrapper.get('.bottom-nav button:nth-child(2)').attributes('aria-current')).toBe('page')
     expect(window.location.href).toBe(launchURL)
 
     await router.push('/activity')
@@ -122,7 +130,7 @@ describe('AppShell accessibility', () => {
 
     await router.push('/connections')
     await nextTick()
-    expect(wrapper.findAll('.bottom-nav__item[data-state="active"]')).toHaveLength(0)
+    expect(wrapper.findAll('.bottom-nav__item[aria-current="page"]')).toHaveLength(0)
 
     wrapper.unmount()
     expect(offClick).toHaveBeenCalledOnce()
@@ -155,7 +163,7 @@ describe('AppShell accessibility', () => {
 
     await router.push('/settings/admin-access')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/settings/admin-access'))
-    expect(wrapper.findAll('.bottom-nav__item[data-state="active"]')).toHaveLength(0)
+    expect(wrapper.findAll('.bottom-nav__item[aria-current="page"]')).toHaveLength(0)
 
     wrapper.unmount()
   })
@@ -174,11 +182,11 @@ describe('AppShell accessibility', () => {
     expect(home?.children?.some(item => item.label === 'nav.addSquads')).toBe(false)
   })
 
-  it('keeps Knowledgebase available while restricting optional Around TX tools', () => {
+  it('keeps AI assisted control available while restricting optional Around TX tools', () => {
     const withoutCombo = desktopNavigationItems(key => key, false)
     const withCombo = desktopNavigationItems(key => key, false, true)
 
-    expect(withoutCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/knowledgebase'])
-    expect(withCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/knowledgebase', '/affiliates', '/community', '/emby'])
+    expect(withoutCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control'])
+    expect(withCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control', '/affiliates', '/community'])
   })
 })

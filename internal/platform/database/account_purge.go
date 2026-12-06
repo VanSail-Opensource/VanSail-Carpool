@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"time"
@@ -50,7 +49,7 @@ func (s *Store) retryAttempt_CompleteAccountPurge(ctx context.Context, id string
 		return err
 	}
 	var pending bool
-	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM outbox_jobs WHERE kind<>'account_purge' AND status='processing' AND `+accountJobTargets+`)`, id, id, id, id, id).Scan(&pending); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM outbox_jobs WHERE kind<>'account_purge' AND status='processing' AND `+accountJobTargets+`)`, id).Scan(&pending); err != nil {
 		return err
 	}
 	if pending {
@@ -128,21 +127,5 @@ func archiveAccountAcceptanceTx(ctx context.Context, tx *sql.Tx, id string, gene
 	if err != nil {
 		return err
 	}
-	if err = insertAuditTx(ctx, tx, fmt.Sprintf("account-purge-consent:%s:%d", id, generation), nil, "account.archived_consent", "user", id, string(detail), now); err != nil {
-		return err
-	}
-	var embyID, remote string
-	var price int64
-	err = tx.QueryRowContext(ctx, `SELECT id,COALESCE(remote_user_id,''),setup_price_txb_minor FROM emby_accounts WHERE user_id=$1`, id).Scan(&embyID, &remote, &price)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	detail, err = json.Marshal(map[string]any{"accountId": embyID, "remoteId": remote, "setupPriceMinor": price})
-	if err != nil {
-		return err
-	}
-	return insertAuditTx(ctx, tx, "account-purge-emby:"+embyID, nil, "account.archived_emby", "user", id, string(detail), now)
+	return insertAuditTx(ctx, tx, fmt.Sprintf("account-purge-consent:%s:%d", id, generation), nil, "account.archived_consent", "user", id, string(detail), now)
 }

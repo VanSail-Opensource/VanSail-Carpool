@@ -77,6 +77,7 @@ watch(() => props.reissueOrderId, (orderId) => {
 <template>
   <section class="home-balance">
     <div class="home-balance__copy">
+      <p>{{ $t('payg.balance') }}</p>
       <AnimatePresence mode="wait" :initial="false">
         <motion.strong
           :key="`${balance.currency}:${balance.minor}`"

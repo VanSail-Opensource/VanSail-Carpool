@@ -10,42 +10,44 @@ import (
 
 func (s *Service) hostPriceLabels(ctx context.Context, user string, proxies []subscription.Proxy) (map[string]string, error) {
 	out := map[string]string{}
-	prices := map[int64]int64{}
-	if r, ok := s.paygRepository(); ok && user != "" {
-		accounts, e := r.XNodePAYGAccounts(ctx, user, "")
-		if e != nil {
-			return nil, e
-		}
-		byGroup := map[string]int64{}
-		for _, a := range accounts {
-			price, found := byGroup[a.GroupID]
-			if !found {
-				price = a.UnitPriceMinor
-				base := s.repo
-				if reads, ok := base.(*compileReads); ok {
-					base = reads.Repository
-				}
-				if pricing, ok := base.(interface {
-					HostPAYGRate(context.Context, string, string, time.Time) (int64, error)
-				}); ok {
-					price, e = pricing.HostPAYGRate(ctx, user, a.GroupID, s.now().UTC())
-					if e != nil {
-						return nil, e
-					}
-				}
-				byGroup[a.GroupID] = price
-			}
-			prices[a.ProxyUserID] = price
-		}
+	repo, ok := s.paygRepository()
+	if !ok || user == "" {
+		return out, nil
 	}
-	for _, p := range proxies {
-		if p.BillingMode == "hourly" {
-			continue // Hourly ingress is priced by its enrollment.
-		}
-		if price, ok := prices[p.PrincipalID]; ok && p.PrincipalID != 0 {
-			out[p.ID] = fmt.Sprintf("%d.%02d TXB/GB", price/100, price%100)
+	pricing, hasPricing := repo.(interface {
+		HostPAYGRate(context.Context, string, string, time.Time) (int64, error)
+	})
+	labels := map[string]string{}
+	now := s.now().UTC()
+	for _, proxy := range proxies {
+		// Every native PAYG host (including its split projections) carries
+		// the single billed group. Historical accounts are not export input.
+		if !isPAYGProxy(proxy) || proxy.PrincipalID <= 0 || len(proxy.GroupIDs) != 1 {
 			continue
 		}
+		group := proxy.GroupIDs[0]
+		label, found := labels[group]
+		if !found {
+			var price int64
+			var err error
+			if hasPricing {
+				price, err = pricing.HostPAYGRate(ctx, user, group, now)
+			} else {
+				var account PAYGAccount
+				account, err = repo.XNodePAYGAccount(ctx, proxy.PrincipalID)
+				if account.UserID == user && account.GroupID == group {
+					price = account.UnitPriceMinor
+				}
+			}
+			if err != nil {
+				return nil, err
+			}
+			if price > 0 {
+				label = fmt.Sprintf("%d.%02d TXB/GB", price/100, price%100)
+			}
+			labels[group] = label
+		}
+		out[proxy.ID] = label
 	}
 	return out, nil
 }

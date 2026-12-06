@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useBrowserSession } from './session'
+import { adminEntranceDestination } from './navigation'
 import { installBrowserRouteRecovery } from './routeRecovery'
 
 const router = createRouter({
@@ -10,8 +11,8 @@ const router = createRouter({
     { path: '/admin/login', redirect: to => ({ path: '/', query: to.query }) },
     { path: '/admin/access', name: 'browser-access', component: () => import('./BrowserAccess.vue'), meta: { public: true } },
     { path: '/payment-result', name: 'payment-result', component: () => import('@/views/PaymentResultView.vue'), meta: { public: true, payment: true } },
-    { path: '/admin', redirect: '/admin/settings' },
-    { path: '/admin/emby', redirect: '/admin/users' },
+    { path: '/admin', redirect: '/admin/overview' },
+    { path: '/admin/overview', name: 'admin-overview', component: () => import('./OperationsOverview.vue'), meta: { console: true, adminSection: 'overview' } },
     { path: '/admin/entitlements', redirect: '/admin/users' },
     { path: '/admin/pm', redirect: '/admin/users' },
     { path: '/admin/pricing', component: () => import('@/views/AdminPricingView.vue'), meta: { console: true, adminSection: 'pricing', pricingMode: 'overview' } },
@@ -33,7 +34,7 @@ router.beforeEach(async to => {
   // Keep initial transport failures recoverable without redirecting away from the requested URL.
   if (session.error && !session.state) return false
   if (to.meta.console && !session.isAdmin) return { path: '/', query: { returnTo: to.fullPath } }
-  if (to.name === 'browser-entry' && session.isAdmin) return '/admin/settings'
+  if (to.name === 'browser-entry' && session.isAdmin) return adminEntranceDestination(router, to.query.returnTo)
   return true
 })
 export const browserRouteRecovery = installBrowserRouteRecovery(router)

@@ -9,10 +9,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/nodelogs"
 	"github.com/gorilla/websocket"
 )
 
 type Master struct {
+	logArchive             *nodelogs.Archive
 	purgedActivity         map[int]*purgeActivityFence // mu; bounded volatile presentation fences
 	purgeActivityScopes    int
 	purgeActivitySession   uint64
@@ -21,6 +23,7 @@ type Master struct {
 	automaticFreshness     atomic.Int64
 	automaticWake          chan struct{}
 	syncCursor             int
+	routingWakePending     atomic.Bool
 	compute                *computePool
 	trafficMetrics         trafficObservations
 	trafficBatcher         *trafficBatcher
@@ -169,6 +172,10 @@ func (m *Master) queueSync(peer *agentPeer, advance bool) {
 	peer.forceSync = true
 	peer.forceAdvance = peer.forceAdvance || advance
 	peer.mu.Unlock()
+	m.wakeState()
+}
+
+func (m *Master) wakeState() {
 	select {
 	case m.stateWake <- struct{}{}:
 	default:

@@ -56,7 +56,7 @@ func (s *Store) retryAttempt_BeginConnectionIPBlock(ctx context.Context, input c
 		blockID, input.UserID, input.NodeUUID, input.IPDigest, input.SealedIP, operation.Receipt.ID,
 		expiryJobID, stamp(now), stamp(now), stamp(input.ExpiresAt))
 	if err != nil {
-		if isUniqueViolation(err) {
+		if isUniqueConstraint(err) {
 			return connections.IPBlockRecord{}, providerops.Operation{}, false, ErrConflict
 		}
 		return connections.IPBlockRecord{}, providerops.Operation{}, false, fmt.Errorf("insert connection IP block: %w", err)

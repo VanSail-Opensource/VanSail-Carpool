@@ -1,6 +1,37 @@
 import assert from 'node:assert/strict'
+import { memberNavigationRecovery } from './browser-member-navigation-recovery.mjs'
 
 export async function memberRecoveryScenarios(scenario, size) {
+  if (size.name === 'mobile') await memberNavigationRecovery(scenario, size)
+  await scenario(size, 'subscription-independent-retry', 'subscription-audit.html?templates', async (page, capture) => {
+    const format = page.getByRole('combobox', { name: 'Subscription format' })
+    const copy = page.getByRole('button', { name: 'Copy client link' })
+    const hostList = page.getByRole('heading', { name: 'Accessible hosts' })
+    await format.click()
+    await page.getByRole('option', { name: 'Clash Meta YAML' }).click()
+    await page.evaluate(() => { globalThis.__subscriptionAudit.formatStatus = 503; globalThis.dispatchEvent(new globalThis.Event('focus')) })
+    const formatsError = page.getByText('Could not refresh client formats and templates.')
+    await formatsError.waitFor()
+    assert.equal(await copy.isDisabled(), true)
+    assert.equal(await hostList.isVisible(), true)
+    await capture('formats-unavailable')
+    await page.evaluate(() => { globalThis.__subscriptionAudit.formatStatus = 0 })
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await formatsError.waitFor({ state: 'detached' })
+    await page.waitForFunction(() => Array.from(globalThis.document.querySelectorAll('button')).some(button => button.textContent.includes('Copy client link') && !button.disabled))
+    assert.match(await format.innerText(), /Clash Meta YAML/)
+    await page.evaluate(() => { globalThis.__subscriptionAudit.formatStatus = 403; globalThis.dispatchEvent(new globalThis.Event('focus')) })
+    await formatsError.waitFor()
+    assert.equal(await format.count(), 0)
+    assert.equal(await hostList.isVisible(), true)
+    await page.evaluate(() => { globalThis.__subscriptionAudit.failure = true; globalThis.dispatchEvent(new globalThis.Event('focus')) })
+    await page.getByText('Could not load your subscription link and hosts.').waitFor()
+    assert.equal(await hostList.count(), 0)
+    await page.evaluate(() => { globalThis.__subscriptionAudit.failure = false; globalThis.__subscriptionAudit.formatStatus = 0 })
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await hostList.waitFor()
+    await format.waitFor()
+  })
   await scenario(size, 'member-current-routing-contract', 'detector-retirement-audit.html?native', async (page, capture) => {
     const save = page.getByRole('button', { name: 'Save', exact: true })
     await save.waitFor()
@@ -61,6 +92,13 @@ export async function memberRecoveryScenarios(scenario, size) {
     assert.equal(await page.locator('[data-test="community-access"]').innerText(), 'false')
     assert.equal(await page.getByRole('link', { name: 'Settings', exact: true }).count(), 0)
   })
+  await scenario(size, 'onboarding-empty-publication', 'onboarding-audit.html?empty', async page => {
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await retry.click()
+    await retry.waitFor()
+    assert.equal(await page.getByRole('checkbox').count(), 0)
+    assert.deepEqual(await page.evaluate(() => globalThis.__onboardingAudit.calls), ['content', 'content'])
+  })
   await scenario(size, 'onboarding-intro-retry', 'onboarding-audit.html?intro&advance-error', async (page, capture) => {
     await page.getByText('Something went wrong. Please try again.', { exact: true }).waitFor()
     assert.equal(await page.evaluate(() => globalThis.__onboardingAudit.calls.filter(call => call === 'continue').length), 1)
@@ -98,7 +136,7 @@ export async function memberRecoveryScenarios(scenario, size) {
     await page.locator('.community-page__empty').waitFor()
     assert.match(await page.locator('.community-page__empty').innerText(), /We could not refresh community access right now\./)
     assert.equal(await page.getByRole('button', { name: 'Join', exact: true }).count(), 0)
-    assert.equal(await page.getByRole('button', { name: 'Refresh', exact: true }).isEnabled(), true)
+    assert.equal(await page.getByRole('button', { name: 'Refresh', exact: true }).count(), 0)
   })
   await scenario(size, 'community-membership-owner', 'community-audit.html?defer-membership', async page => {
     await page.getByText('Checking community access', { exact: true }).waitFor()

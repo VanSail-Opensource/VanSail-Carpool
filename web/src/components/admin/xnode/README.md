@@ -1,5 +1,16 @@
 # X-Node administration
 
+`XNodeNavigation.vue` groups the ten existing destinations into fleet operations,
+configuration and access. On narrow workspaces a grouped selector retains the
+same `xnodeTab` URLs as the desktop directory. Navigation loads only the
+selected section's resources. `XNodeInventory.vue` filters the loaded nodes
+by name, country, provider, configuration and their observed status. The global
+form groups traffic controls, geodata, reporting/updates and speed tests, with
+the same validation on keyboard and pointer submission. The inventory emits
+actions to the existing node editor and command handlers. The metrics page
+shows observation times, leaves unreported throughput unavailable and offers
+log access from the node inventory even when live telemetry cannot load.
+
 Audit recovery: `XNodeDDNSSettings.test.ts` covers stable editable rows, endpoint
 binding isolation after deletion and temporary duplicate job names.
 `XNodeCommands.test.ts` rejects results from a command superseded by a later

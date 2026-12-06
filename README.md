@@ -5,13 +5,13 @@ VanSail Carpool provides a premium-dark Telegram Mini App for member onboarding,
 ## What is included
 
 - Telegram member authentication with five-minute `initData` validation; independent browser admin sessions use short-lived one-use access links. Authenticated requests use replay-protected HMAC signing.
+- AI assisted control lets members authorize an assistant using a one-time code, view and revoke renewable 24-hour grants, and fetch the guides included in each release. [API reference](docs/ai-assisted-control/api-reference.md)
 - Resumable agreement onboarding, verified Telegram identity, and paid community membership.
 - Server-priced combos, optional X-Node internal squads, renewals, queued plan changes, and a transactional TXB ledger.
 - EZPay, BEPusdt, and Telegram Stars top-ups with signed, idempotent callback processing.
-- Authoritative X-Node WebSocket control with per-node execution queues; queued Emby access, subscription rotation, traffic statistics and durable synchronization jobs.
+- Authoritative X-Node WebSocket control with per-node execution queues, subscription rotation, traffic statistics and durable synchronization jobs.
 - Memory-only automatic firewall leases and automatically refreshed member IP observations; bounded 72-hour per-node PAYG history. [Operation and hosted measurements](docs/automatic-firewall-leases.md).
 - Multiple Activity games, daily check-ins, weighted lucky draws, and coupon wallets.
-- Durable Emby account setup, encrypted temporary credentials, server-enforced restricted policies, and compensating refunds.
 - Audited administration for settings, catalog, users, adjustments, entitlements, refunds, schema-aware database inspection, backups, offline recovery, and failed jobs.
 - Daily verified PostgreSQL exports with seven-day retention, authenticated download, and offline recovery.
 
@@ -31,7 +31,6 @@ Go HTTP server :8080 ---- embedded Vue assets
       +---- persistent outbox and scheduler
       +---- Telegram Bot API
       +---- authenticated X-Node agent WebSockets
-      +---- Emby API
       +---- EZPay / BEPusdt / Telegram Stars
 ```
 
@@ -103,7 +102,7 @@ If a host bind mount is used instead of a named volume, make the mounted directo
 
 1. Deploy the HTTPS origin with the required environment and a durable `/data` volume. Embedded PostgreSQL also requires the existing durable `/var/lib/postgresql` volume; external PostgreSQL requires its independently managed durable storage.
 2. Open the Mini App as a configured `ADMIN_TELEGRAM_ID` and use `/settings/admin-access` to obtain a short-lived, one-use browser console link. Browser administration has its own device session; member signup remains independent.
-3. Configure Telegram membership, payment profiles, required `txb_per_*` rates and catalog products. Add native X-Node configurations, nodes and access groups, then generate per-node enrollment credentials. Configure the encrypted Emby token, HTTPS URL and setup price when Emby access is offered.
+3. Configure Telegram membership, payment profiles, required `txb_per_*` rates and catalog products. Add native X-Node configurations, nodes and access groups, then generate per-node enrollment credentials.
 4. Review native access groups and their published nodes. Configure product prices, visibility, plain-text descriptions and ordered feature lists in the catalog.
 5. In BotFather, select the deployed URL as the bot's Main Mini App. The service configures the Telegram webhook and chat menu button from `PUBLIC_BASE_URL`; the bot needs invite and join-request administration rights in both chats.
 6. Confirm `/readyz` reports `status: ok` before sharing the Mini App.
@@ -119,7 +118,7 @@ Payment redirects are navigation only. TXB is credited exclusively after a verif
 ## Operations and recovery
 
 - `/healthz` proves HTTP and PostgreSQL liveness. `/readyz` also checks required dashboard setup readiness.
-- A single context-managed scheduler handles entitlement boundaries, kind-routed outbox retries, payment reconciliation, purchase accounting closure and compute jobs, Emby provisioning, and daily online backups.
+- A single context-managed scheduler handles entitlement boundaries, kind-routed outbox retries, payment reconciliation, purchase accounting closure and compute jobs, and daily online backups.
 - Verified backups are written atomically under `/data/backups`; completed files older than seven days are removed. Failed backup attempts remain visible to the admin and never publish a partial database file.
 - Administrators download verified PostgreSQL archives. Restore runs offline into an isolated target; verify schema, exact recovery fingerprints and role grants before resuming one application/master. The browser has no database upload or live replacement action.
 - Logs are structured. Bot tokens, provider secrets, encrypted setting plaintext, session cookies, Telegram raw `initData`, and X-Node subscription URLs must never appear in logs or audit details.

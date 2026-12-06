@@ -12,12 +12,13 @@ type compileVersionRepository interface {
 }
 
 type compiledState struct {
-	version      int64
-	localVersion int64
-	until        time.Time
-	config       wire.Config
-	fingerprint  [32]byte
-	firstSync    map[int64]FirstSyncSubject
+	version        int64
+	localVersion   int64
+	until          time.Time
+	config         wire.Config
+	fingerprint    [32]byte
+	firstSync      map[int64]FirstSyncSubject
+	routeAddresses map[string]bool // Read-only native address references, guarded by syncMu.
 }
 
 type compileFailure struct {
@@ -120,9 +121,17 @@ func (m *Master) compileMayBackoff() bool {
 func (m *Master) connectionControls(config wire.Config) map[int]bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	controls := make(map[int]bool, len(config.Users))
+	if len(m.globalBlocks) == 0 {
+		return nil
+	}
+	var controls map[int]bool
 	for _, user := range config.Users {
-		controls[user.ID] = m.globalBlocks[user.ID]
+		if m.globalBlocks[user.ID] {
+			if controls == nil {
+				controls = make(map[int]bool)
+			}
+			controls[user.ID] = true
+		}
 	}
 	return controls
 }

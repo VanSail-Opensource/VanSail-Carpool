@@ -1,77 +1,3 @@
-EmbyOverview:
-  type: object
-  additionalProperties: false
-  required: [configured, setupPrice, ratings, libraries, account]
-  properties:
-    configured:
-      type: boolean
-    setupPrice:
-      $ref: '../../openapi.yaml#/components/schemas/Money'
-    ratings:
-      type: array
-      items:
-        $ref: '../../openapi.yaml#/components/schemas/EmbyRating'
-    libraries:
-      type: array
-      items:
-        $ref: '../../openapi.yaml#/components/schemas/EmbyLibrary'
-    account:
-      oneOf:
-        - $ref: '../../openapi.yaml#/components/schemas/EmbyAccount'
-        - type: 'null'
-
-EmbyPreferencesRequest:
-  type: object
-  additionalProperties: false
-  required: [disabledLibraryIds]
-  properties:
-    maxParentalRating:
-      type: [integer, 'null']
-      format: int32
-    disabledLibraryIds:
-      type: array
-      uniqueItems: true
-      items:
-        type: string
-
-EmbySetupRequest:
-  type: object
-  additionalProperties: false
-  required: [password, disabledLibraryIds]
-  properties:
-    password:
-      type: string
-      minLength: 1
-      writeOnly: true
-    maxParentalRating:
-      type: [integer, 'null']
-      format: int32
-    disabledLibraryIds:
-      type: array
-      uniqueItems: true
-      items:
-        type: string
-
-EmbyPasswordRequest:
-  type: object
-  additionalProperties: false
-  required: [password]
-  properties:
-    password:
-      type: string
-      minLength: 1
-      writeOnly: true
-
-EmbyAccountList:
-  type: object
-  additionalProperties: false
-  required: [items]
-  properties:
-    items:
-      type: array
-      items:
-        $ref: '../../openapi.yaml#/components/schemas/EmbyAccount'
-
 AdminSetting:
   type: object
   additionalProperties: false
@@ -88,7 +14,7 @@ AdminSetting:
       type: boolean
     category:
       type: string
-      enum: [telegram, rates, payments, activity, emby, application]
+      enum: [telegram, rates, payments, activity, application]
     updatedAt:
       $ref: '../../openapi.yaml#/components/schemas/Timestamp'
 

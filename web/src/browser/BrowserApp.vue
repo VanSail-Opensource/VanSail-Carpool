@@ -14,7 +14,6 @@ import { browserRouteRecovery } from './router'
 
 const route = useRoute()
 const router = useRouter()
-const startupTarget = globalThis.location.pathname + globalThis.location.search + globalThis.location.hash
 const { reducedMotion } = useMotionPreferences()
 provide(operationReceiptLoaderKey, adminOperationsApi.getOperation)
 const session = useBrowserSession()
@@ -26,12 +25,18 @@ const accessLeaving = shallowRef(false)
 watch(() => route.name, (_next, previous) => { accessLeaving.value = previous === 'browser-access' })
 async function retryStartup(): Promise<void> {
   if (session.loading) return
-  await session.bootstrap(true)
-  if (!session.error) await router.replace(browserRouteRecovery.target.value ?? startupTarget).catch(() => undefined)
+  const target = browserRouteRecovery.target.value ?? globalThis.location.pathname + globalThis.location.search + globalThis.location.hash
+  const destination = router.resolve(target)
+  if (destination.name !== 'browser-access' && !destination.meta.payment) {
+    await session.bootstrap(true)
+    if (session.error) return
+  }
+  await router.replace(target).catch(() => undefined)
 }
 function refresh(): void {
   if (globalThis.document.visibilityState !== 'visible') return
   if (!route.matched.length) { void retryStartup(); return }
+  if (route.meta.payment || route.name === 'browser-access') return
   void session.bootstrap(true).then(() => session.renew())
 }
 function expired(): void { void session.bootstrap(true) }
@@ -58,16 +63,16 @@ onUnmounted(() => {
       </BrowserLoading>
     </Transition>
     <RouterView v-slot="{ Component }">
-      <BrowserConsole v-if="route.meta.console" :key="identity.user?.id"><component :is="Component" /></BrowserConsole>
+      <BrowserConsole v-if="route.meta.console" v-show="!browserRouteRecovery.error.value" :key="identity.user?.id"><component :is="Component" /></BrowserConsole>
       <Transition name="browser-startup" :css="!reducedMotion && accessLeaving" @before-leave="element => element.setAttribute('inert', '')">
-        <component :is="Component" v-if="Component && !route.meta.console" />
+        <component :is="Component" v-if="Component && !route.meta.console" v-show="!browserRouteRecovery.error.value" />
       </Transition>
     </RouterView>
     <UModal :open="session.expired && route.meta.console === true" :dismissible="false" :close="false" :title="t('browser.sessionExpired')" :description="t('browser.sessionExpiredHint')" :ui="{ overlay: 'z-[100]', content: 'z-[101]' }">
       <template v-if="session.error" #body><UAlert color="warning" variant="soft" :title="session.error" /></template>
       <template #footer>
-        <UButton :to="session.config?.miniAppUrl || undefined" :disabled="!session.config?.miniAppUrl" external target="_blank" rel="noopener noreferrer" :label="t('browser.linkExpired')" icon="i-ph-sign-in-bold" />
-        <UButton color="neutral" variant="outline" :label="t('common.tryAgain')" @click="refresh" />
+        <UButton :to="session.config?.miniAppUrl || undefined" :disabled="!session.config?.miniAppUrl" external target="_blank" rel="noopener noreferrer" :label="t('browser.memberEntrance')" icon="i-ph-telegram-logo" />
+        <UButton color="neutral" variant="outline" :loading="session.loading" :label="t('common.tryAgain')" @click="refresh" />
       </template>
     </UModal>
   </UApp>
