@@ -68,9 +68,9 @@ const steps = [
 @keyframes new-user-step-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @keyframes new-user-ping { 0% { opacity: 0; transform: scale(.72); } 35% { opacity: .65; } 100% { opacity: 0; transform: scale(1.22); } }
 @keyframes new-user-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .new-user-journey__step { grid-template-columns: auto minmax(0, 1fr); }
-  .new-user-journey__action { grid-column: 1 / -1; margin-inline-start: 2.55rem; }
+  .new-user-journey__action { grid-column: 1 / -1; margin-inline-start: 2.55rem; width: fit-content; }
 }
 @media (prefers-reduced-motion: reduce) {
   .new-user-journey__rocket, .new-user-journey__pulse, .new-user-journey__steps > * { animation: none; }

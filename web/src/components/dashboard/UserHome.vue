@@ -134,7 +134,7 @@ function requestTopUp(): void {
           <HomeSubscriptionEntrance v-if="hasAccess" />
           <AddBalanceGuide v-else @add-balance="requestTopUp" />
           <NewUserJourney v-if="isNewUser" />
-          <MemberLiveMetrics @activity="activity = $event" />
+          <MemberLiveMetrics v-if="hasAccess" @activity="activity = $event" />
           <template v-if="hasAccess">
             <UsageBreakdownPanel class="home-layout__usage" />
             <UsagePanel

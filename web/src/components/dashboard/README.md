@@ -52,7 +52,9 @@ offline requires complete fresh coverage reporting no open flows.
 
 New members without any access see `NewUserJourney.vue` below the animated
 `AddBalanceGuide.vue`: three staggered steps (add balance, choose a squad,
-connect) with a pulsing current step and an Explore plans action. The journey,
+connect) with a pulsing current step and an Explore plans action. The live
+usage card is intentionally not mounted for them; it appears with member access
+when there is traffic and admission data to show. The journey,
 the guide's billing-mode reveal and the live status dot are all disabled under
 reduced motion. The shell's durable paid-traffic evidence, not the current
 wallet balance, decides who still counts as new.

@@ -74,7 +74,6 @@ const showLine = computed(() => samples.value.length > 1)
 .live-throughput__spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .live-throughput__spark polyline { fill: none; stroke: color-mix(in srgb, var(--accent) 55%, transparent); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .live-throughput__pulse { position: absolute; top: .2rem; right: 0; width: .3rem; height: .3rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); animation: live-throughput-pulse 2.4s ease-out infinite; }
-.live-throughput__spark::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; border-bottom: 1px solid var(--line); }
 @keyframes live-throughput-pulse {
   0% { opacity: .4; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); }
   55% { opacity: 1; box-shadow: 0 0 0 .35rem color-mix(in srgb, var(--accent) 0%, transparent); }
