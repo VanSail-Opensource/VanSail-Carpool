@@ -1,6 +1,6 @@
 # Dashboard components
 
-`MemberMetricValue.vue` transitions a changed live value in place without estimating intermediate usage. `MemberMetricValue.test.ts` covers motion eligibility; `MemberLiveValues.test.ts` covers how fresh and unavailable readings are displayed.
+`MemberMetricValue.vue` transitions changed live numeric values vertically by direction (up for increases, down for decreases) in one accessible DOM node without estimating intermediate usage. `MemberMetricValue.test.ts` covers directional motion and cancellation; `MemberLiveValues.test.ts` covers fresh, unavailable, and active-lease counts.
 
 `EntitlementSummary.vue` labels retained purchases as grandfathered fixed-term
 benefits and keeps their existing renewal and paid-successor controls reachable.
@@ -10,8 +10,8 @@ automatic paid reset controls are retired. The dashboard shows usage
 facts without purchase entrances; legacy Home add-on query links redirect to
 Settings. This keeps dashboard actions separate from subscription settings.
 
-- `UserHome.vue` composes Home in one balance-first flow. Ordered active squad labels arrive in its owner-scoped dashboard response, and usage summaries carry node labels and country metadata. Home no longer fetches the full Explore catalog or persists duplicate squad data. Retired traffic multiplier metadata remains constant 1 only for API compatibility and is not displayed.
-- `BalanceHero.vue` opens the real funding sheet from Home and refetches a provider-returned reissue order before prepopulating it; `SubscriptionPanel.vue` is reused on Subscription for the active URL and mobile Connections/Revoke actions, with desktop actions in the sidebar. Mobile Home exposes the subscription entrance only when the account has a positive balance or a server-confirmed active combo; otherwise `AddBalanceGuide.vue` shows a localized animated icon guide that opens the same funding sheet, and `BalanceHero` hides its own action so the guide owns the only Add Balance button. The guide's two billing-mode rows animate in with a staggered reveal and a looping icon pulse/ring, state their advantage (no commitment for Charge by traffic; stop anytime for Charge by hour), and fall back to static rows under reduced motion. The sidebar's Subscription/Connections/Revoke children follow the same access gate.
+- `UserHome.vue` composes Home in one balance-first flow (`max-width: 1080px` with a balanced two-column `.home-layout__columns` grid above `900px`, single-column mobile-first stack below, empty `.home-alerts` collapsed, full-span cards when odd rows occur, and compositor `home-card-enter` reveal under `prefers-reduced-motion: no-preference`). Ordered active squad labels arrive in its owner-scoped dashboard response, and usage summaries carry node labels and country metadata. Home no longer fetches the full Explore catalog or persists duplicate squad data. Retired traffic multiplier metadata remains constant 1 only for API compatibility and is not displayed.
+- `BalanceHero.vue` opens the real funding sheet from Home and refetches a provider-returned reissue order before prepopulating it; `SubscriptionPanel.vue` is mounted directly on `UserHome.vue` when the member has access, presenting the active URL, mobile Connections/Revoke actions, and a subscription-details button to navigate to `/subscription` via Vue Router (`SubscriptionPanel.test.ts` verifies navigation without document reloads; desktop sidebar keeps Connections and Home `?revoke=1`). Otherwise `AddBalanceGuide.vue` shows a localized animated icon guide that opens the same funding sheet, and `BalanceHero` hides its own action so the guide owns the only Add Balance button. The guide's two billing-mode rows animate in with a staggered reveal and a looping icon pulse/ring, state their advantage (no commitment for Charge by traffic; stop anytime for Charge by hour), and fall back to static rows under reduced motion. The sidebar's Subscription/Connections/Revoke children follow the same access gate.
 
 `UsagePanel.vue` retains the legacy quota meter and stale-data disclosure. The old per-node breakdown bar and reset controls are retired; detailed traffic belongs to Usage Breakdown.
 - `HomePreferences.vue` is the compact new-user preferences strip on Home, rendered only for a non-administrator member without combo access or a positive balance: a centered inline `LanguageControl.vue` · `CurrencyControl.vue` group without the Settings row labels, placed below `AddBalanceGuide.vue`. It exposes a localized group name for assistive technology, keeps 44px controls that wrap at 390px, and removes its short fade under reduced motion. Members with access keep the labelled rows in Settings.
@@ -33,22 +33,19 @@ additionally require the persisted entrance preference; AI assisted control stay
 
 The IP Lookup entrance in `ComingSoonLinks.vue` remains available to members with positive balance or an active combo when the feature is enabled; it uses its own availability gate rather than the paid community preference.
 
-`MemberLiveMetrics.vue` renders on `UserHome.vue` for all members (fixed-term, PAYG, pay-by-hour, and unactivated zero-balance accounts), polling owner-scoped, memory-only metrics every five seconds while visible, with incomplete-node warnings, pending block-delay countdowns, and localized limitation reasons. `MemberLiveValues.vue` and `liveMetricItems.ts` display download/upload/combined bandwidth alongside traffic-active connections, established connections, and distinct active IPs using a container-query grid.
+`MemberLiveMetrics.vue` renders on `UserHome.vue` for all members (fixed-term, PAYG, pay-by-hour, and unactivated zero-balance accounts), polling owner-scoped, memory-only metrics every five seconds while visible, with incomplete-node warnings, pending block-delay countdowns, and localized limitation reasons. `MemberLiveValues.vue` and `liveMetricItems.ts` display download/upload/combined bandwidth alongside traffic-active connections, established connections, and active lease counts (`activeLeases` with `activeIps` fallback) using a container-query grid.
 
 `MemberLiveValues.vue` composes a compact throughput strip (`LiveThroughput.vue`)
 with the connection and active-IP limit rows. The strip keeps the three rate
-values on one hairline surface and draws a short combined-rate sparkline from
-the mounted panel's own samples; the online status dot breathes and the
-sparkline end point pulses unless reduced motion is requested. The sparkline is
-omitted until there is a real series, so the card has no empty divider. When the
-agent supplies admission limits, each count renders as a labelled progress row
-(`value / limit`) with a percentage chip: accent below 60%, warning from 60% to
-89%, and danger from 90% or when the server reports exceedance. Without limits
-the counts collapse into a quiet three-column list. A changed count shows a brief
-up/down delta chip; first observations and hidden pages stay static. Each changed
-numeric text node still settles in place. Labels and counts wrap on narrow
-panels. Total counts are decimal strings; missing totals from older or
-unavailable agents remain unknown. `memberActivity.ts` projects the server's
+values on one hairline surface with directional vertical value animations and no
+sparkline graph or separate delta chips; the online status dot breathes unless
+reduced motion is requested. When the agent supplies admission limits, each
+count renders as a labelled progress row (`value / limit`) with `MemberMetricValue.vue`
+and a percentage chip: accent below 60%, warning from 60% to 89%, and danger from
+90% or when the server reports exceedance. Without limits the counts collapse into
+a quiet three-column list. First observations and hidden pages stay static. Labels
+and counts wrap on narrow panels. Total counts are decimal strings; missing totals
+from older or unavailable agents remain unknown. `memberActivity.ts` projects the server's
 expiring status: a fresh open flow is online even with zero sampled activity;
 offline requires complete fresh coverage reporting no open flows.
 

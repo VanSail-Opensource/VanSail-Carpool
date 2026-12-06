@@ -17,7 +17,7 @@ member route remains separate from the browser admin root. Browser fixtures use
 `fixtures/member-connections-audit.html`; admin scans and unblock dialogs remain
 under administrator modules. Hosted regressions own backend behavior checks.
 
-`ConnectionLeaseForm.vue` accepts a canonical IP. `ConnectionObservationList.vue` displays observations and lease times. `useMemberConnections.ts` owns private paging, cancellation and grant refresh.
+`ConnectionLeaseForm.vue` accepts a canonical IP. `ConnectionObservationList.vue` displays observations, lease times, and a per-IP remove-lease action when an active lease is present. `useMemberConnections.ts` owns private paging, cancellation, grant, and DELETE `/api/v1/subscription/connections/leases` lease removal/refresh.
 
 `ConnectionSummary.vue` derives the returned address count, configured lease
 duration and snapshot time from the current page. Filtered counts are labelled

@@ -87,7 +87,8 @@ export async function memberDesignScenarios(scenario, size) {
     await scenario(size, `design-${name}`, path, async (page, capture) => {
       await settled(page, selector)
       if (name === 'home') {
-        assert.equal(await page.locator('.subscription-entrance').isVisible(), size.name === 'mobile', 'Home subscription shortcut visibility differs from the sidebar layout')
+        assert.equal(await page.locator('.home-subscription').isVisible(), true, 'Home subscription link panel should be visible')
+        assert.equal(await page.locator('.home-subscription__details').isVisible(), true, 'Home subscription details button should be visible')
         assert.equal(await page.locator('.side-rail__member').count(), 0, 'desktop member identity remained visible')
         if (size.name === 'desktop') assert.equal(await page.locator('.side-rail a[href="/subscription"]').isVisible(), true)
       }

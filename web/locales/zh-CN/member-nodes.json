@@ -10,8 +10,6 @@
     "countdownPending": "新连接暂停倒计时",
     "countdownRelease": "新连接恢复倒计时",
     "countdownSeconds": "{seconds} 秒",
-    "trendUp": "上升 {delta}",
-    "trendDown": "下降 {delta}",
     "limitProgress": "{label}：{value} / {limit}",
     "connectionCounts": "{active} / {total}",
     "connectionsLabel": "{active} 个有流量活动的连接 / {total} 个已建立连接",

@@ -9,7 +9,7 @@ export async function memberNavigationRecovery(scenario, size) {
       page.on('framenavigated', frame => { if (frame === page.mainFrame()) documents++ })
       const notice = page.locator('.member-route-notice')
       const tabs = page.locator('.bottom-nav')
-      const openSubscription = () => page.locator('.subscription-entrance button').tap()
+      const openSubscription = () => page.locator('.home-subscription__details').tap()
       const retry = notice.getByRole('button', { name: 'Try again' })
       const reload = notice.getByRole('button', { name: 'Reload', exact: true })
       await openSubscription()

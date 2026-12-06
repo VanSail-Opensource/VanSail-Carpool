@@ -135,3 +135,30 @@ func (s *Service) GrantOwnedConnection(ctx context.Context, user, ip string) (Me
 	}
 	return grant, err
 }
+
+// RemoveOwnedConnection drops this owner's associations for one canonical public IP.
+func (s *Service) RemoveOwnedConnection(ctx context.Context, user, ip string) error {
+	if s.master == nil {
+		return ErrUnavailable
+	}
+	parsed, err := firewallPublicAddr(ip)
+	if err != nil || ip != parsed.String() {
+		return ErrInvalid
+	}
+	member, err := s.repo.UserByID(ctx, user)
+	if err != nil {
+		return err
+	}
+	if member.OnboardingState != "complete" || member.AccountStatus != "active" {
+		return ErrConflict
+	}
+	principals, err := s.MemberPrincipals(ctx, user, "")
+	if isMissing(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = s.master.automaticLeases.removeOwnerLease(principals, ip, s.Now())
+	return err
+}

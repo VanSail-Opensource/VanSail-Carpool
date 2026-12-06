@@ -10,8 +10,6 @@
     "countdownPending": "New connections pause in",
     "countdownRelease": "New connections resume in",
     "countdownSeconds": "{seconds}s",
-    "trendUp": "Up {delta}",
-    "trendDown": "Down {delta}",
     "limitProgress": "{label}: {value} of {limit}",
     "connectionCounts": "{active} / {total}",
     "connectionsLabel": "{active} traffic-active connections / {total} open connections",

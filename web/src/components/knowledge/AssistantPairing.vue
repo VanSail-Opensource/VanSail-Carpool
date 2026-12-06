@@ -98,7 +98,7 @@ onScopeDispose(() => {
       </UFormField>
       <UButton type="submit" icon="i-ph-key-bold" :loading="busy" :disabled="busy" :label="t(code ? 'knowledge.replace' : 'knowledge.generate')" />
     </form>
-    <p class="pairing-note">{{ t('knowledge.replaceHint') }}</p>
+    <p v-if="code" class="pairing-note">{{ t('knowledge.replaceHint') }}</p>
     <p v-if="error" class="control-error" role="alert">{{ error }}</p>
     <p v-if="expired" role="status">{{ t('knowledge.codeExpired') }}</p>
     <div v-if="code" class="issued-code">
@@ -116,12 +116,12 @@ onScopeDispose(() => {
 </template>
 
 <style scoped>
-.pairing-form { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
-.pairing-form > :first-child { flex: 1 1 15rem; min-width: 0; }
-.pairing-form :deep(input), .code-field :deep(input) { min-height: 44px; font-size: 1rem; }
-.pairing-note { font-size: .8rem; }
-.issued-code { display: grid; gap: .5rem; padding: .85rem; border-radius: var(--radius-control); background: var(--surface-raised); }
-.issued-code label { font-size: .8rem; font-weight: 600; }
-.code-field { flex: 1 1 18rem; min-width: 0; }
+.pairing-form { display: flex; flex-wrap: wrap; align-items: end; gap: .55rem; }
+.pairing-form > :first-child { flex: 1 1 13rem; min-width: 0; }
+.pairing-form :deep(input), .code-field :deep(input) { min-height: 44px; font-size: .95rem; }
+.pairing-note { font-size: .76rem; color: var(--text-faint); }
+.issued-code { display: grid; gap: .4rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-raised); }
+.issued-code label { font-size: .76rem; font-weight: 600; color: var(--text-muted); }
+.code-field { flex: 1 1 14rem; min-width: 0; }
 .code-field :deep(input) { font-family: monospace; user-select: text; }
 </style>

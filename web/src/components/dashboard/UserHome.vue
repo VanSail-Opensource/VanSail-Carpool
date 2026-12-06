@@ -3,6 +3,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import InlineNotice from '@/components/common/InlineNotice.vue'
+import OperationStatusNotice from '@/components/common/OperationStatusNotice.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { useCommunityAccess } from '@/composables/useCommunityAccess'
 import { useDashboard } from '@/composables/useDashboard'
@@ -11,7 +12,7 @@ import { useSessionStore } from '@/stores/session'
 import BalanceHero from './BalanceHero.vue'
 import ComingSoonLinks from './ComingSoonLinks.vue'
 import EntitlementSummary from './EntitlementSummary.vue'
-import HomeSubscriptionEntrance from '@/components/subscription/HomeSubscriptionEntrance.vue'
+import SubscriptionPanel from './SubscriptionPanel.vue'
 import KnowledgeHomeCard from '@/components/knowledge/KnowledgeHomeCard.vue'
 import AddBalanceGuide from './AddBalanceGuide.vue'
 import HomePreferences from './HomePreferences.vue'
@@ -21,7 +22,10 @@ import UsageBreakdownPanel from './UsageBreakdownPanel.vue'
 import MemberLiveMetrics from './MemberLiveMetrics.vue'
 import type { ActivityStatus } from './memberActivity'
 
-const { dashboard, loading, refreshing, error, usageRatio, activeSquadNames, load } = useDashboard()
+const {
+  dashboard, loading, refreshing, error, revoking, revokeBlocked, revokeReceipt,
+  revokeChecking, revokeError, revokeSubscription, refreshRevoke, usageRatio, activeSquadNames, load,
+} = useDashboard()
 const { activeCombo: hasValidCombo, hasAccess: hasMemberAccess, loading: accessLoading, refresh: refreshCommunityAccess } = useCommunityAccess()
 const sessionStore = useSessionStore()
 
@@ -43,6 +47,8 @@ const hasTrafficLimit = computed(() => {
 })
 const showUsagePanel = computed(() => hasValidCombo.value && hasTrafficLimit.value)
 const showUsageEmptyState = computed(() => hasValidCombo.value && !dashboard.value?.statistics)
+const hasUsageCard = computed(() => (showUsagePanel.value && Boolean(dashboard.value?.statistics)) || showUsageEmptyState.value)
+const hasEntitlementCard = computed(() => Boolean(dashboard.value?.activePurchase || dashboard.value?.queuedPurchase))
 const queuedCancellationNotice = shallowRef(false)
 const activity = shallowRef<ActivityStatus>('unavailable')
 const route = useRoute()
@@ -53,7 +59,7 @@ const reissueOrderId = computed(() => typeof route.query.reissue === 'string' &&
 // a router round-trip; redirected `?topUp=1` requests still work the same way.
 const localTopUpRequested = shallowRef(false)
 const topUpRequested = computed(() => localTopUpRequested.value || (route.query.topUp === '1' && !reissueOrderId.value))
-watch(() => route.query.revoke, value => { if (value === '1') void router.replace({ path: '/subscription', query: { revoke: '1' } }) }, { immediate: true })
+const revokeRequested = computed(() => route.query.revoke === '1')
 watch(() => route.query.addSquads, value => { if (value === '1') void router.replace({ path: '/settings', query: { addSquads: '1' } }) }, { immediate: true })
 const autoRenewalFailureMessage = computed(() => {
   const reason = dashboard.value?.autoRenewalFailure?.reason
@@ -97,6 +103,18 @@ function requestTopUp(): void {
   localTopUpRequested.value = true
 }
 
+function handleRevokeSubscription(): void {
+  if (revokeRequested.value) consumeRevokeRequest()
+  void revokeSubscription()
+}
+
+function consumeRevokeRequest(): void {
+  if (route.query.revoke !== '1') return
+  const query = { ...route.query }
+  delete query.revoke
+  void router.replace({ name: 'home', query }).catch(() => undefined)
+}
+
 </script>
 
 <template>
@@ -124,19 +142,30 @@ function requestTopUp(): void {
         <KnowledgeHomeCard v-if="isNewUser" />
         <div class="home-layout__columns">
           <div class="home-alerts">
-            <InlineNotice v-if="error" tone="warning">
+            <InlineNotice v-if="error && error !== revokeError" tone="warning">
               {{ error }}
               <UButton color="neutral" variant="link" :label="$t('common.tryAgain')" :loading="refreshing" data-haptic="retry" @click="load({ quiet: true })" />
             </InlineNotice>
+            <OperationStatusNotice v-if="revokeReceipt?.status !== 'succeeded'" :receipt="revokeReceipt" :error="revokeError" :checking="revokeChecking" @refresh="refreshRevoke" />
+            <InlineNotice v-if="revokeReceipt?.status === 'succeeded'" tone="success" :title="$t('dashboard.linkReplaced')">{{ $t('dashboard.previousLinkInvalid') }}</InlineNotice>
             <InlineNotice v-if="autoRenewalFailureMessage" tone="warning" :title="$t('home.autoRenewalFailureTitle')">{{ autoRenewalFailureMessage }}</InlineNotice>
             <InlineNotice v-if="queuedCancellationNotice" tone="success">{{ $t('home.queuedCancelled') }}</InlineNotice>
           </div>
-          <HomeSubscriptionEntrance v-if="hasAccess" />
-          <AddBalanceGuide v-else @add-balance="requestTopUp" />
+          <SubscriptionPanel
+            v-if="hasAccess"
+            :subscription-url="dashboard.subscriptionUrl"
+            :revoking="revoking"
+            :revoke-blocked="revokeBlocked"
+            :open-revoke="revokeRequested"
+            show-details
+            @revoke="handleRevokeSubscription"
+            @revoke-request-consumed="consumeRevokeRequest"
+          />
+          <AddBalanceGuide v-else :class="{ 'home-layout__span-full': !isNewUser }" @add-balance="requestTopUp" />
           <NewUserJourney v-if="isNewUser" />
           <MemberLiveMetrics v-if="hasAccess" @activity="activity = $event" />
           <template v-if="hasAccess">
-            <UsageBreakdownPanel class="home-layout__usage" />
+            <UsageBreakdownPanel class="home-layout__usage" :class="{ 'home-layout__span-full': !hasUsageCard && !hasEntitlementCard }" />
             <UsagePanel
               v-if="showUsagePanel && dashboard.statistics"
               class="home-layout__usage"
@@ -150,6 +179,7 @@ function requestTopUp(): void {
               <div><h3>{{ $t('dashboard.noStatistics') }}</h3><p>{{ $t('dashboard.statisticsPending') }}</p></div>
             </section>
             <EntitlementSummary
+              :class="{ 'home-layout__span-full home-ride--wide': hasUsageCard }"
               :active="dashboard.activePurchase"
               :queued="dashboard.queuedPurchase"
               :squad-names="activeSquadNames"
@@ -157,7 +187,7 @@ function requestTopUp(): void {
               @auto-renewal-changed="handleAutoRenewalChanged"
             />
           </template>
-          <HomePreferences v-else-if="isNewUser" />
+          <HomePreferences v-else-if="isNewUser" class="home-layout__span-full" />
           <ComingSoonLinks :has-valid-combo="hasValidCombo" />
         </div>
       </div>

@@ -15,6 +15,8 @@
     "ipPlaceholder": "IPv4 or IPv6 address",
     "grantHelp": "Add one public IP for the configured lease duration. Adding it again does not extend its expiry.",
     "add": "Add IP",
+    "removeLease": "Remove lease",
+    "removeLeaseNamed": "Remove lease for {ip}",
     "grantUnavailable": "Adding an IP requires completed onboarding, an eligible account, an active fixed-term plan, prepaid hourly access or positive traffic balance, and enabled automatic leases.",
     "initial": "Initial lease time",
     "observed": "Last observed",
@@ -25,6 +27,7 @@
     "incomplete": "Some observations are unavailable or the retained history is incomplete.",
     "loadFailed": "Connections could not be loaded. Refresh to try again.",
     "grantFailed": "The IP could not be added. Check the address, eligibility, and lease capacity.",
+    "removeFailed": "The lease could not be removed. Refresh and try again.",
     "page": "Page {page} of {pages} · {total} addresses",
     "status": {
       "available": "Available",

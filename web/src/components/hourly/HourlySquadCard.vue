@@ -31,7 +31,7 @@ const reason = computed(() => {
 </script>
 
 <template>
-  <SquadPricingCard :squad="item.squad" :selected="false" :included="false" informational class="hourly-squad" :class="{ 'hourly-squad--acquired': acquired, 'hourly-squad--leaving': leaving, 'hourly-squad--released': released }">
+  <SquadPricingCard :squad="item.squad" :selected="false" :included="false" informational :data-hourly-group="item.offer.groupId" class="hourly-squad" :class="{ 'hourly-squad--enrolled': enrolled, 'hourly-squad--acquired': acquired, 'hourly-squad--leaving': leaving, 'hourly-squad--released': released }">
     <template #status>
       <StatusBadge v-if="statusTone" :tone="statusTone" :label="statusLabel" />
     </template>
@@ -63,35 +63,34 @@ const reason = computed(() => {
 </template>
 
 <style scoped>
-.hourly-squad { align-self: stretch; }
-.hourly-squad--acquired { overflow: hidden; animation: hourly-acquired-glow 1.7s ease-out both; }
-.hourly-squad--acquired::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--accent) 24%, transparent) 48%, transparent 68%); transform: translateX(-130%); animation: hourly-acquired-sweep 950ms 120ms ease-out both; }
-.hourly-squad--leaving { filter: saturate(.25) brightness(.76); opacity: .62; border-color: color-mix(in srgb, var(--warning) 34%, var(--line)); transform: translateY(2px) scale(.995); transition: filter 320ms ease, opacity 320ms ease, border-color 320ms ease, transform 320ms ease; }
-.hourly-squad--released { filter: saturate(.15); opacity: .58; transition: filter 900ms ease, opacity 900ms ease; }
-.hourly-squad__veil { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 22%, transparent), transparent 62%); animation: hourly-leave-veil 560ms ease-out both; }
-.hourly-squad__veil i { position: absolute; left: 50%; top: 6%; width: 0.3rem; height: 0.3rem; border-radius: 50%; background: color-mix(in srgb, var(--text-faint) 72%, transparent); animation: hourly-leave-fall 1.5s cubic-bezier(.4, .1, .8, .4) both; }
-.hourly-squad__veil i:nth-child(1) { left: 38%; animation-delay: 0.05s; }
-.hourly-squad__veil i:nth-child(2) { left: 50%; animation-delay: 0.35s; }
-.hourly-squad__veil i:nth-child(3) { left: 62%; animation-delay: 0.15s; }
+.hourly-squad { align-self: stretch; transition: transform 200ms cubic-bezier(.22, 1, .36, 1), border-color 200ms ease, background-color 200ms ease, filter 320ms ease, opacity 320ms ease; }
+.hourly-squad--enrolled { border-color: color-mix(in srgb, var(--accent) 34%, var(--line)); background: color-mix(in srgb, var(--accent) 4%, var(--surface-raised)); }
+.hourly-squad--acquired { overflow: hidden; animation: hourly-acquired-glow 1.5s cubic-bezier(.22, 1, .36, 1) both; }
+.hourly-squad--acquired::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--accent) 24%, transparent) 48%, transparent 68%); transform: translateX(-130%); animation: hourly-acquired-sweep 880ms 100ms cubic-bezier(.22, 1, .36, 1) both; }
+.hourly-squad--leaving { filter: saturate(.18) brightness(.72); opacity: .44; border-style: dashed; border-color: color-mix(in srgb, #7492b8 42%, var(--line)); transform: scale(.985); }
+.hourly-squad--released { filter: saturate(.15); opacity: .58; transition-duration: 720ms; }
+.hourly-squad__veil { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, #1c2838 28%, transparent), transparent 68%); animation: hourly-leave-veil 480ms ease-out both; }
+.hourly-squad__veil i { display: none; }
 .hourly-squad__price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.2rem; }
 .hourly-squad__price strong { font: 600 1.05rem var(--font-mono); overflow-wrap: anywhere; }
 .hourly-squad__price small { color: var(--text-muted); font-size: 0.65rem; white-space: nowrap; }
-.hourly-squad__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.8rem; color: var(--text-muted); font-size: 0.74rem; line-height: 1.45; }
-.hourly-squad__facts > span { display: inline-flex; align-items: center; gap: 0.28rem; min-width: 0; }
-.hourly-squad__facts > span .iconify { flex: 0 0 auto; color: var(--text-faint); font-size: 0.85rem; }
-.hourly-squad__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
-.hourly-squad__reason { display: inline-flex; align-items: flex-start; gap: 0.28rem; flex: 1 1 12rem; min-width: 0; color: var(--warning); font-size: 0.74rem; line-height: 1.45; }
-.hourly-squad__reason .iconify { flex: 0 0 auto; margin-top: 0.12rem; color: inherit; font-size: 0.85rem; }
-.hourly-squad__action { margin-inline-start: auto; min-height: 2.75rem; transition: transform 120ms ease, box-shadow 160ms ease; }
+.hourly-squad__facts { display: grid; gap: 0.36rem; color: var(--text-muted); font-size: 0.74rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.hourly-squad__facts > span { display: inline-flex; align-items: flex-start; gap: 0.34rem; min-width: 0; }
+.hourly-squad__facts > span .iconify { flex: 0 0 auto; margin-top: 0.16rem; color: var(--text-faint); font-size: 0.85rem; }
+.hourly-squad__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.1rem; }
+.hourly-squad__reason { display: inline-flex; align-items: flex-start; gap: 0.28rem; flex: 1 1 12rem; min-width: 0; color: var(--warning); font-size: 0.73rem; line-height: 1.45; }
+.hourly-squad__reason .iconify { flex: 0 0 auto; margin-top: 0.14rem; color: inherit; font-size: 0.85rem; }
+.hourly-squad__action { margin-inline-start: auto; min-height: 2.75rem; transition: transform 140ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease; }
 .hourly-squad__action:active { transform: scale(0.97); }
+@media (hover: hover) { .hourly-squad:not(.hourly-squad--leaving):not(.hourly-squad--released):hover { transform: translateY(-1px); } }
 @media (max-width: 430px) { .hourly-squad__action { width: 100%; } }
 @media (prefers-reduced-motion: reduce) {
+  .hourly-squad { transition: none; }
   .hourly-squad--acquired, .hourly-squad--acquired::after { animation: none; }
   .hourly-squad__veil, .hourly-squad__veil i { animation: none; }
   .hourly-squad__veil i { display: none; }
-  .hourly-squad--leaving, .hourly-squad--released { transition: none; }
   .hourly-squad__action { transition: none; }
-  .hourly-squad__action:active { transform: none; }
+  .hourly-squad__action:active, .hourly-squad:hover { transform: none; }
 }
 @keyframes hourly-acquired-glow { 0% { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 35% { box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 12%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @keyframes hourly-acquired-sweep { to { transform: translateX(130%); } }

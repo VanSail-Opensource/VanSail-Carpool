@@ -6,7 +6,6 @@ import OperationStatusNotice from '@/components/common/OperationStatusNotice.vue
 import { operationIsActive } from '@/composables/useOperationReceipt'
 import MemberRoutingGraph from './MemberRoutingGraph.vue'
 import RouteSpeedtestPanel from './RouteSpeedtestPanel.vue'
-import RoutingSaveStatus from './RoutingSaveStatus.vue'
 import { useMemberRouting } from './useMemberRouting'
 import type { RoutingChoice, RoutingView } from '@/api/xnodeMember'
 
@@ -25,13 +24,11 @@ const rules = computed(() => filtered.value.map(({ rule, index }) => ({
   template: state.templates.value.find(item => item.value === rule.templateId)?.label ?? '—',
 })))
 const statusLabel = computed(() => t(`managedRouting.routeState.${state.routeStatus.value}`))
-const saveState = computed<'saving' | 'deploying' | 'pending' | null>(() => {
-  if (props.saving || state.command.submitting.value) return 'saving'
-  if (props.pending) return 'pending'
+const routingBusy = computed(() => {
+  if (props.saving || state.command.submitting.value || props.pending) return true
   const receipt = state.command.receipt.value
-  if (receipt && operationIsActive(receipt.status)) return 'deploying'
-  if (state.locked.value && state.current.value && !state.command.error.value) return 'deploying'
-  return null
+  if (receipt && operationIsActive(receipt.status)) return true
+  return Boolean(state.locked.value && state.current.value && !state.command.error.value)
 })
 const canAdd = computed(() => !props.disabled && !state.locked.value && state.nodes.value.length >= 2 && state.templates.value.length > 0 && state.choices.value.length < 64)
 </script>
@@ -53,7 +50,7 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
           <span class="route-toolbar__state" :data-status="state.routeStatus.value"><i aria-hidden="true" />{{ statusLabel }}</span>
           <span class="route-toolbar__count">{{ t('managedRouting.ruleCount', { count: state.choices.value.length }) }}</span>
         </div>
-        <MemberRoutingGraph v-if="graphNodes.length" :nodes="graphNodes" :paths="state.paths.value" :trace="state.trace.value" :selected="state.filterNode.value" :choices="state.choices.value" :endpoints="state.endpoints.value" :templates="state.current.value.templates" :status="state.routeStatus.value" :busy="saveState === 'saving' || saveState === 'deploying'" @select="state.selectNode" />
+        <MemberRoutingGraph v-if="graphNodes.length" :nodes="graphNodes" :paths="state.paths.value" :trace="state.trace.value" :selected="state.filterNode.value" :choices="state.choices.value" :endpoints="state.endpoints.value" :templates="state.current.value.templates" :status="state.routeStatus.value" :busy="routingBusy" @select="state.selectNode" />
         <RouteSpeedtestPanel v-if="state.traceNodes.value.length" :eligible="state.canSpeedtest.value" :nodes="state.current.value.nodes" :endpoints="state.endpoints.value" :request="{ revision: state.current.value.plan.revision, start: state.start.value, startEndpointId: state.startEndpoint.value, destination: { domain: state.destination.value, ip: state.destination.value, port: 443, network: 'tcp' } }" />
         <UButton :data-haptic="external ? 'action' : undefined" v-if="state.filterNode.value" class="justify-self-start" color="neutral" variant="ghost" :label="t('managedRouting.showAll')" @click="state.filterNode.value = ''" />
         <form class="grid gap-3" @submit.prevent="external ? emit('save') : state.save()">
@@ -83,9 +80,7 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
           <p v-if="!state.choices.value.length" class="text-sm text-muted">{{ t('managedRouting.empty') }}</p>
           <p v-if="!state.templates.value.length" class="text-sm text-muted">{{ t('managedRouting.noTemplates') }}</p>
           <UAlert v-if="state.previewError.value" color="warning" :title="state.previewError.value" />
-          <RoutingSaveStatus v-if="saveState" :state="saveState" />
           <div v-if="!external" class="route-savebar">
-            <span class="route-savebar__status" :data-status="state.routeStatus.value"><i aria-hidden="true" />{{ statusLabel }}</span>
             <div class="route-savebar__actions">
               <UButton :data-haptic="external ? 'action' : undefined" type="button" variant="outline" color="neutral" icon="i-ph-plus-bold" :label="t('managedRouting.add')" :disabled="!canAdd" @click="state.add" />
               <UButton :data-haptic="external ? 'action' : undefined" type="submit" :loading="state.command.submitting.value || state.previewing.value" :disabled="!state.canSave.value" :label="t('common.save')" />
@@ -101,13 +96,13 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
 <style scoped>
 .route-trace-controls { padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
 .route-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
-.route-toolbar__state, .route-savebar__status { display: inline-flex; align-items: center; gap: .38rem; min-width: 0; color: var(--text-muted); font-size: .69rem; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; }
-.route-toolbar__state i, .route-savebar__status i { width: .4rem; height: .4rem; flex: 0 0 auto; border-radius: 50%; background: var(--ui-text-dimmed); }
-.route-toolbar__state[data-status='active'] i, .route-savebar__status[data-status='active'] i { background: var(--ui-success); }
-.route-toolbar__state[data-status='draft'] i, .route-savebar__status[data-status='draft'] i { background: var(--ui-warning); }
-.route-toolbar__state[data-status='deploying'] i, .route-savebar__status[data-status='deploying'] i { background: var(--ui-warning); animation: route-checking 1.1s ease-in-out infinite; }
-.route-toolbar__state[data-status='checking'] i, .route-savebar__status[data-status='checking'] i { background: var(--ui-warning); animation: route-checking 1.1s ease-in-out infinite; }
-.route-toolbar__state[data-status='error'] i, .route-savebar__status[data-status='error'] i { background: var(--ui-error); }
+.route-toolbar__state { display: inline-flex; align-items: center; gap: .38rem; min-width: 0; color: var(--text-muted); font-size: .69rem; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; }
+.route-toolbar__state i { width: .4rem; height: .4rem; flex: 0 0 auto; border-radius: 50%; background: var(--ui-text-dimmed); }
+.route-toolbar__state[data-status='active'] i { background: var(--ui-success); }
+.route-toolbar__state[data-status='draft'] i { background: var(--ui-warning); }
+.route-toolbar__state[data-status='deploying'] i { background: var(--ui-warning); animation: route-checking 1.1s ease-in-out infinite; }
+.route-toolbar__state[data-status='checking'] i { background: var(--ui-warning); animation: route-checking 1.1s ease-in-out infinite; }
+.route-toolbar__state[data-status='error'] i { background: var(--ui-error); }
 .route-toolbar__count { color: var(--text-faint); font: .66rem var(--font-mono); white-space: nowrap; }
 .route-rule { min-width: 0; display: grid; gap: .7rem; padding: .75rem .8rem .85rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface-raised) 62%, transparent); transition: border-color .18s var(--ease-out), background-color .18s var(--ease-out); }
 .route-rule:focus-within { border-color: var(--accent-line); background: var(--surface-raised); }
@@ -119,7 +114,7 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
 .route-rule__summary .route-rule__template { color: var(--accent); }
 .route-rule__actions { display: flex; flex: 0 0 auto; gap: .05rem; margin-inline-start: auto; }
 .route-rule__actions :deep(button) { min-width: 32px; min-height: 32px; }
-.route-savebar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.route-savebar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 .route-savebar__actions { display: flex; gap: .4rem; margin-inline-start: auto; }
 @keyframes route-checking { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 @media (max-width: 599px) {
@@ -130,6 +125,6 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
 }
 @media (prefers-reduced-motion: reduce) {
   .route-rule { transition: none; }
-  .route-toolbar__state i, .route-savebar__status i { animation: none; }
+  .route-toolbar__state i { animation: none; }
 }
 </style>

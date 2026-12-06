@@ -24,18 +24,21 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.control-page { display: grid; gap: 1.35rem; max-width: 52rem; }
+.control-page { display: grid; gap: .85rem; max-width: 68rem; }
 .control-page > .page-header { display: block; margin: 0; }
 .control-page > .page-header h1 { margin: 0; }
-.control-page > .page-header p { max-width: 52ch; margin: .45rem 0 0; }
-.control-flow { display: grid; grid-template-columns: minmax(0, 1fr); }
-.control-flow :deep(section) { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .75rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
-.control-flow :deep(section) + :deep(section) { margin-top: 1.25rem; }
-.control-flow :deep(h2) { display: flex; align-items: center; gap: .55rem; margin: 0; color: var(--text); font-size: 1.05rem; font-weight: 650; }
-.control-flow :deep(.control-step) { display: inline-grid; flex: none; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--accent-line); border-radius: 50%; color: var(--accent); background: var(--accent-soft); font-family: var(--font-mono); font-size: .7rem; font-weight: 700; }
-.control-flow :deep(p) { margin: 0; color: var(--text-muted); font-size: .9rem; line-height: 1.55; }
+.control-page > .page-header p { max-width: 56ch; margin: .25rem 0 0; }
+.control-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; align-items: start; }
+.control-flow :deep(section) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .55rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.control-flow :deep(h2) { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--text); font-size: .98rem; font-weight: 650; }
+.control-flow :deep(.control-step) { display: inline-grid; flex: none; place-items: center; width: 1.4rem; height: 1.4rem; border: 1px solid var(--accent-line); border-radius: 50%; color: var(--accent); background: var(--accent-soft); font-family: var(--font-mono); font-size: .68rem; font-weight: 700; }
+.control-flow :deep(p) { margin: 0; color: var(--text-muted); font-size: .84rem; line-height: 1.45; }
 .control-flow :deep(button), .control-flow :deep(summary) { min-height: 44px; }
-.control-flow :deep(.control-actions) { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
-.control-flow :deep(.control-message) { color: var(--accent); }
-.control-flow :deep(.control-error) { color: var(--danger, var(--text)); }
+.control-flow :deep(.control-actions) { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.control-flow :deep(.control-message) { color: var(--accent); font-size: .8rem; }
+.control-flow :deep(.control-error) { color: var(--danger, var(--text)); font-size: .8rem; }
+@media (min-width: 820px) {
+  .control-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-flow > :deep(.assistant-tokens) { grid-column: 1 / -1; }
+}
 </style>

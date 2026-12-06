@@ -11,7 +11,7 @@ vi.mock('@/i18n', () => ({
 
 const metrics: XNodeUserMetrics = {
   activityStatus: 'online', activityExpiresAt: null, fetchedAt: '2026-11-22T00:00:00Z',
-  connections: 3, totalConnections: '9007199254740993', activeIps: 2, uploadBytesPerSecond: 1024,
+  connections: 3, totalConnections: '9007199254740993', activeIps: 5, activeLeases: 2, uploadBytesPerSecond: 1024,
   downloadBytesPerSecond: 2097152, incomplete: true, limited: false, reasons: [],
   exceededReasons: [], blockPendingSeconds: null,
 }
@@ -55,13 +55,14 @@ describe('member live values', () => {
     wrapper.unmount()
   })
 
-  it('signals a count direction briefly after a change', async () => {
+  it('renders counts with MemberMetricValue without separate trend badges', async () => {
     const wrapper = mount(MemberLiveValues, { props: { metrics: limited }, global: { stubs: { UIcon: true } } })
-    await wrapper.setProps({ metrics: { ...limited, connections: 4, activeIps: 3 } })
+    expect(wrapper.get('[data-metric="activeIps"] .member-metric-value__number').text()).toBe('2')
+    await wrapper.setProps({ metrics: { ...limited, connections: 4, activeIps: 9, activeLeases: 3 } })
     await nextTick()
-    await nextTick()
-    expect(wrapper.get('[data-metric="activeConnections"] .live-limit__trend--up').text()).toContain('1')
-    expect(wrapper.find('[data-metric="activeIps"] .live-limit__trend--up').exists()).toBe(true)
+    expect(wrapper.find('.live-limit__trend').exists()).toBe(false)
+    expect(wrapper.get('[data-metric="activeConnections"] .member-metric-value__number').text()).toBe('4')
+    expect(wrapper.get('[data-metric="activeIps"] .member-metric-value__number').text()).toBe('3')
     wrapper.unmount()
   })
 })

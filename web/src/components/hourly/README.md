@@ -31,14 +31,14 @@ while `legacyBlocked` is set.
 ## Cards, stock, funding and regression coverage
 
 `HourlySquadCard.vue` reuses the catalog `SquadPricingCard` presentation, adding
-a localized enrollment status badge, paid-through time, the hourly renewal rate
-(including idle hours), upfront minimum enable cost/hours, activation
+an enrolled card highlight, localized status badge, concise paid-through and
+hourly renewal facts (or prepay requirement before activation), activation
 eligibility, and capacity continuity. Enable and disable are explicit labelled
 buttons with the squad name in their accessible label; an active squad shows a
 neutral stop action, while an eligible offer shows one primary purchase action.
-`HourlyPage.vue` adds one billing note stating that paid hours include unmetered
-traffic and that enabled squads renew even when idle; it keeps Explore free of
-repeated account totals.
+`HourlyPage.vue` uses a card-grid skeleton aligned with the squad grid and one
+concise billing note at the bottom; card entrance, confirmation dim/veil, and
+`HourlyMoment.vue` toast animations respect `prefers-reduced-motion`.
 
 A successful activation mounts `HourlyMoment.vue` in its `acquired` tone: one
 short, non-blocking glass receipt with an animated seal, a small accent burst
@@ -48,9 +48,8 @@ settled operation receipt, not the queued request and emits the Telegram success
 haptic; reduced motion keeps a static receipt for a shorter beat and disables
 particles, sweeps and glow.
 
-Opening the disable confirmation dims and desaturates that card with a slow
-falling mote, so the choice reads as a departure before anything is submitted.
-A settled disable mounts the same component in its `released` tone: a slower,
+Opening the disable confirmation dims and vacates that card while `HourlyDisableDialog.vue` flies the squad from its clicked rectangle into the centered modal in a cool overcast state with an animated crying emblem (`hourly-cry-face`) and asks whether to proceed (`hourly.disableAsk` / `hourly.disableWarning`), keeping a static sorrowful pose under reduced motion.
+A settled disable mounts `HourlyMoment.vue` in its `released` tone: a slower,
 muted receipt that states the stopped access and that unused prepaid time is not
 refunded, while the card stays desaturated for the moment and a warning haptic
 marks the stop. Both overlays never capture pointer events and do not move

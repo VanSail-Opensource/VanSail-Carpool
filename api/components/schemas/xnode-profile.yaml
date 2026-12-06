@@ -40,6 +40,7 @@ XNodeProfileMetrics:
     connections: { type: integer, minimum: 0 }
     totalConnections: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/totalConnections' }
     activeIps: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeIps' }
+    activeLeases: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeLeases' }
     connectionLimit: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/connectionLimit' }
     establishedConnectionLimit: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/establishedConnectionLimit' }
     activeIpLimit: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeIpLimit' }

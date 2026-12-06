@@ -87,7 +87,7 @@ export function buildCapacityTiles(metrics: DeepReadonly<XNodeUserMetrics> | nul
   const reasons = metrics?.exceededReasons ?? []
   const active = metrics?.connections ?? null
   const open = openConnectionCount(metrics?.totalConnections)
-  const ips = metrics?.activeIps ?? null
+  const ips = metrics?.activeLeases ?? metrics?.activeIps ?? null
   const activeLimit = countLimit(metrics?.connectionLimit)
   const openLimit = countLimit(metrics?.establishedConnectionLimit)
   const ipLimit = countLimit(metrics?.activeIpLimit)

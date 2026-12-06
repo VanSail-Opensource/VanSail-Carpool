@@ -64,6 +64,7 @@
 }
 
 .home-balance__button,
+.home-subscription__details,
 .home-subscription__connections,
 .home-subscription__revoke,
 .home-ride__catalog {
@@ -86,6 +87,12 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   background: var(--canvas-soft);
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+}
+
+.home-subscription__value--copied {
+  border-color: var(--accent-line);
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--canvas-soft));
 }
 
 .home-subscription__value code {
@@ -106,6 +113,11 @@
   padding: 0;
   border-left: 1px solid var(--line);
   border-radius: 0;
+  transition: color 160ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.home-subscription__copy:active {
+  transform: scale(0.94);
 }
 
 .home-subscription__actions {

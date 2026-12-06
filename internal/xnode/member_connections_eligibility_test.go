@@ -59,3 +59,32 @@ func TestMemberGrantRequiresFundingAndEligibilityWithoutCharging(t *testing.T) {
 		t.Fatalf("account disabled: %v", err)
 	}
 }
+
+func TestMemberRemoveLeaseSyncsUserMetricsActiveLeases(t *testing.T) {
+	f := controlFixture(t, false)
+	ctx := context.Background()
+	if _, err := f.store.AdjustBalance(ctx, f.user.ID, 1, "lease-funding", "fixture", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.service.GrantOwnedConnection(ctx, f.user.ID, "1.1.1.1"); err != nil {
+		t.Fatal(err)
+	}
+	metrics, err := f.master.UserMetrics(ctx, f.user.ID)
+	if err != nil || metrics.ActiveLeases != 1 {
+		t.Fatalf("expected activeLeases=1, got %d err=%v", metrics.ActiveLeases, err)
+	}
+	if err := f.service.RemoveOwnedConnection(ctx, f.user.ID, "1.1.1.1"); err != nil {
+		t.Fatal(err)
+	}
+	metrics, err = f.master.UserMetrics(ctx, f.user.ID)
+	if err != nil || metrics.ActiveLeases != 0 {
+		t.Fatalf("expected activeLeases=0 after remove, got %d err=%v", metrics.ActiveLeases, err)
+	}
+	page, err := f.service.OwnedConnections(ctx, f.user.ID, "", 1, 25)
+	if err != nil || len(page.Items) != 0 {
+		t.Fatalf("expected removed manual lease absent, got %+v err=%v", page.Items, err)
+	}
+	if err := f.service.RemoveOwnedConnection(ctx, f.user.ID, "127.0.0.1"); !errors.Is(err, xnode.ErrInvalid) {
+		t.Fatalf("expected invalid IP error, got %v", err)
+	}
+}

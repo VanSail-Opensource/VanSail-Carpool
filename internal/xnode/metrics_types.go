@@ -46,6 +46,7 @@ type UserMetrics struct {
 	Connections       int64      `json:"connections"`
 	TotalConnections  *string    `json:"totalConnections"`
 	ActiveIPs         int        `json:"activeIps"`
+	ActiveLeases      int        `json:"activeLeases"`
 	// Admission limits mirror the committed global policy. Zero means the
 	// metric is unlimited, so members can render usage without inventing caps.
 	ConnectionLimit            int             `json:"connectionLimit"`

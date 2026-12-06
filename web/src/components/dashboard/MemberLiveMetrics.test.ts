@@ -10,7 +10,7 @@ import MemberLiveValues from './MemberLiveValues.vue'
 const initial = (): { metrics: XNodeUserMetrics; deadline: number } => ({
   metrics: {
     activityStatus: 'online', activityExpiresAt: '2026-10-19T00:00:15Z', fetchedAt: '2026-10-19T00:00:00Z',
-    connections: 1, totalConnections: '1', activeIps: 1,
+    connections: 1, totalConnections: '1', activeIps: 1, activeLeases: 1,
     uploadBytesPerSecond: 0, downloadBytesPerSecond: 0, incomplete: false, limited: false, reasons: [],
     exceededReasons: [], blockPendingSeconds: null,
   },

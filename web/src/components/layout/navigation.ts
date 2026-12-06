@@ -45,7 +45,7 @@ export function desktopNavigationItems(t: Translate, _isAdmin: boolean, showArou
     ? [
         { value: 'subscription', label: t('subscription.title'), to: '/subscription', icon: 'i-ph-link-bold' },
         { value: 'connections', label: t('nav.connections'), to: '/connections', icon: 'i-ph-devices' },
-        { value: 'revoke', label: t('nav.revoke'), to: { path: '/subscription', query: { revoke: '1' } }, icon: 'i-ph-trash', exactQuery: true },
+        { value: 'revoke', label: t('nav.revoke'), to: { path: '/home', query: { revoke: '1' } }, icon: 'i-ph-trash', exactQuery: true },
       ]
     : []
   const items: NavigationMenuItem[] = [

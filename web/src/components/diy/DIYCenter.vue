@@ -62,9 +62,8 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
       <LoadingPlaceholder v-if="state.autoPreview.pending.value" variant="compact" />
       <UAlert v-if="state.autoPreview.error.value" color="warning" :title="state.autoPreview.error.value" />
       <OperationStatusNotice :receipt="state.tracker.receipt.value" :error="state.tracker.error.value" :checking="state.tracker.checking.value" @refresh="state.tracker.refresh" />
-      <Transition name="diy-feedback"><p v-if="state.saved.value" role="status" class="diy-saved text-sm text-success"><UIcon :name="routePending ? 'i-ph-clock-countdown' : 'i-ph-check-circle'" aria-hidden="true" />{{ t(routePending ? 'diy.routingPending' : 'diy.saved') }}</p></Transition>
-      <div class="diy-save" :class="{ 'is-busy': state.submitting.value }">
-        <span v-if="state.submitting.value" class="diy-save__progress" role="progressbar" :aria-label="t('diy.saving')"><span /></span>
+      <Transition name="diy-feedback"><p v-if="state.saved.value && !state.tracker.receipt.value && !state.tracker.error.value" role="status" class="diy-saved text-sm text-success"><UIcon name="i-ph-check-circle" aria-hidden="true" />{{ t('diy.saved') }}</p></Transition>
+      <div class="diy-save">
         <div class="diy-save-actions"><UButton data-haptic="action" variant="ghost" color="neutral" icon="i-ph-arrow-u-up-left" :label="t('diy.reset')" :title="t('diy.resetHint')" :disabled="state.submitting.value" @click="state.reset" /><UButton data-haptic="confirm" icon="i-ph-floppy-disk" :label="t('common.save')" :loading="state.submitting.value" :disabled="state.submitting.value || state.loading.value || !state.confirmed.value || state.invalid.value || state.autoPreview.pending.value" @click="state.save" /></div>
       </div>
     </template>
@@ -81,12 +80,6 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
 .diy-routing-label { font-size: .85rem; color: var(--text-muted); }
 .diy-center p { margin: 0; }
 .diy-save { position: relative; display: flex; justify-content: flex-end; padding-block: .8rem; border-top: 1px solid var(--line); background: var(--canvas); }
-.diy-save__progress { position: absolute; inset-inline: 0; top: 0; height: 2px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, var(--line)); }
-.diy-save__progress > span { display: block; width: 34%; height: 100%; border-radius: inherit; background: var(--accent); animation: diy-save-scan 1.3s var(--ease-out) infinite; }
-@keyframes diy-save-scan { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
-@media (prefers-reduced-motion: reduce) {
-  .diy-save__progress > span { animation: none; width: 100%; opacity: .5; }
-}
 .diy-save-actions { display: flex; gap: .5rem; }
 .diy-tabs { min-width: 0; max-width: 100%; }
 .diy-categories { position: relative; min-width: 0; }

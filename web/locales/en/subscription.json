@@ -3,7 +3,7 @@
     "firstSyncPending": "Waiting for the first node sync",
     "firstSyncHint": "Your links appear after a node confirms your eligible account in its applied configuration. Synchronization is requested automatically.",
     "title": "Subscription",
-    "copy": "Your subscription and individual host import links.",
+    "copy": "Client formats and accessible host import links.",
     "hosts": "Accessible hosts",
     "copyHost": "Copy {name} link",
     "qrHost": "QR code for {name}",

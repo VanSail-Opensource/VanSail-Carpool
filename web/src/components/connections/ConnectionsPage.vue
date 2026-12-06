@@ -28,16 +28,17 @@ const data = computed(() => state.data.value)
           <UInput v-model="state.search.value" icon="i-ph-magnifying-glass" class="connections-page__search" type="search" :aria-label="t('connections.search')" :placeholder="t('connections.search')" />
         </div>
         <LoadingPlaceholder v-if="state.loading.value" variant="compact" class="p-4" />
+        <UAlert v-if="state.removeError.value" class="connections-page__notice" color="warning" icon="i-ph-warning-circle" :title="state.removeError.value" />
         <UAlert v-if="data.status === 'stale' || data.status === 'unavailable'" class="connections-page__notice" color="warning" icon="i-ph-cloud-warning" :title="t(`connections.status.${data.status}`)" />
         <p v-if="data.incomplete" role="status" class="connections-page__incomplete"><UIcon name="i-ph-info" aria-hidden="true" />{{ t('connections.incomplete') }}</p>
-        <ConnectionObservationList v-if="data.items.length" :items="data.items" :leases="data.settings.enabled" />
+        <ConnectionObservationList v-if="data.items.length" :items="data.items" :leases="data.settings.enabled || data.items.some(item => item.expiresAt !== null)" :removing="state.removingIp.value" :busy="state.saving.value" @remove="state.remove" />
         <div v-else class="connections-page__empty" role="status"><UIcon name="i-ph-plugs" aria-hidden="true" /><p>{{ t('connections.status.empty') }}</p><UButton v-if="state.search.value.trim()" color="neutral" variant="outline" :label="t('common.clear')" @click="state.search.value = ''" /></div>
         <footer v-if="data.total > 0" class="connections-page__pagination">
           <p>{{ t('connections.page', { page: data.page, pages: Math.max(1, Math.ceil(data.total / data.pageSize)), total: data.total }) }}</p>
           <UPagination v-model:page="state.page.value" :total="data.total" :items-per-page="data.pageSize" :sibling-count="1" show-edges :disabled="state.loading.value" size="sm" />
         </footer>
       </section>
-      <aside class="connections-page__grant"><ConnectionLeaseForm :enabled="data.canGrant" :busy="state.saving.value" :error="state.grantError.value" @grant="state.grant" /></aside>
+      <aside class="connections-page__grant"><ConnectionLeaseForm :enabled="data.canGrant" :busy="state.saving.value || state.removingIp.value !== null" :error="state.grantError.value" @grant="state.grant" /></aside>
     </div>
   </section>
 </template>

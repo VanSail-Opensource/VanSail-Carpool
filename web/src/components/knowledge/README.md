@@ -5,7 +5,7 @@ also have a shortcut on Home. The canonical route is `/ai-assisted-control`.
 Existing `/knowledgebase` links redirect there.
 
 - `KnowledgeHomeCard.vue` opens the route through Vue Router and warms its view on intent.
-- `KnowledgePage.vue` lays out the capability summary, starter prompt, pairing form and active tokens.
+- `KnowledgePage.vue` lays out a compact capability strip above a two-column desktop workflow (`KnowledgePrompt.vue` and `AssistantPairing.vue`) and full-width `AssistantTokens.vue` grid to minimize vertical whitespace.
   The route keys this component by account ID, so switching accounts disposes its state.
 - `KnowledgeCapabilities.vue` states the delegated permission groups in the member's language:
   account reads, confirmed settings and subscription changes, and consent-gated spending.

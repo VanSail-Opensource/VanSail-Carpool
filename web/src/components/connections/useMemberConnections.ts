@@ -7,7 +7,8 @@ export function useMemberConnections() {
   const data = shallowRef<MemberConnectionPage | null>(null)
   const search = ref(''), page = ref(1)
   const loading = ref(true), saving = ref(false)
-  const error = ref(''), grantError = ref('')
+  const removingIp = shallowRef<string | null>(null)
+  const error = ref(''), grantError = ref(''), removeError = ref('')
   const latest = createLatestRequest()
   let controller: AbortController | undefined
   let disposed = false
@@ -15,7 +16,7 @@ export function useMemberConnections() {
   async function load() {
     controller?.abort(); controller = new AbortController()
     const ticket = latest.begin()
-    loading.value = true; error.value = ''
+    loading.value = true; error.value = ''; removeError.value = ''
     try {
       const next = await memberConnectionsApi.list(search.value, page.value, controller.signal)
       if (!latest.isCurrent(ticket)) return
@@ -27,15 +28,33 @@ export function useMemberConnections() {
     } finally { if (latest.isCurrent(ticket)) loading.value = false }
   }
   async function grant(ip: string) {
-    if (saving.value || !data.value?.canGrant) return
+    if (saving.value || removingIp.value !== null || !data.value?.canGrant) return
     saving.value = true; grantError.value = ''
     try { await memberConnectionsApi.grant(ip.trim()); if (!disposed) await load() }
     catch (caught) { if (!disposed) grantError.value = localizedError(caught, 'connections.grantFailed') }
     finally { if (!disposed) saving.value = false }
   }
+  async function remove(ip: string) {
+    if (saving.value || removingIp.value !== null) return
+    removingIp.value = ip; removeError.value = ''
+    try {
+      await memberConnectionsApi.remove(ip)
+    } catch (caught) {
+      if (!disposed) {
+        removeError.value = localizedError(caught, 'connections.removeFailed')
+        removingIp.value = null
+      }
+      return
+    }
+    try {
+      if (!disposed) await load()
+    } finally {
+      if (!disposed) removingIp.value = null
+    }
+  }
   watch(search, () => { latest.invalidate(); controller?.abort(); page.value = 1; if (timer) clearTimeout(timer); timer = setTimeout(() => void load(), 250) })
   watch(page, () => { if (!loading.value) void load() })
   onMounted(() => void load())
   onScopeDispose(() => { disposed = true; latest.dispose(); controller?.abort(); if (timer) clearTimeout(timer) })
-  return { data, search, page, loading, saving, error, grantError, load, grant }
+  return { data, search, page, loading, saving, removingIp, error, grantError, removeError, load, grant, remove }
 }

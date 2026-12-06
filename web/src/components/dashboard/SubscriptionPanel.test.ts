@@ -24,4 +24,31 @@ describe('subscription credential replacement', () => {
     expect(wrapper.emitted('revokeRequestConsumed')).toHaveLength(1)
     wrapper.unmount()
   })
+
+  it('navigates to subscription details via Vue Router without changing document URL', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/home', component: { template: '<div />' } },
+        { path: '/subscription', name: 'subscription', component: { template: '<div />' } },
+      ],
+    })
+    await router.push('/home')
+    const launchURL = window.location.href
+    const wrapper = mount(SubscriptionPanel, {
+      props: { subscriptionUrl: 'https://example.test/sub/old', revoking: false, revokeBlocked: false, showDetails: true },
+      global: { plugins: [router], stubs: { ConfirmDialog: true } },
+    })
+    try {
+      const details = wrapper.get('button.home-subscription__details')
+      expect(details.attributes('type')).toBe('button')
+      expect(wrapper.find('.home-subscription a').exists()).toBe(false)
+      await details.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.name).toBe('subscription')
+      expect(window.location.href).toBe(launchURL)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

@@ -10,6 +10,7 @@
     "noActiveCombo": "No active fixed-term plan",
     "choosePlan": "Choose Charge by traffic or Charge by hour to get connected.",
     "subscriptionLink": "Subscription link",
+    "subscriptionDetails": "Subscription details",
     "subscriptionHint": "Treat this URL like a password. Anyone with it can use your access.",
     "copySubscription": "Copy subscription link",
     "noActiveLink": "No active link",

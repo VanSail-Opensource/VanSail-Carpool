@@ -32,12 +32,12 @@ draft, checking, unavailable or disabled routing; it never implies measured
 destination reachability. `routingPresentation.ts` simplifies only proven literal
 selector inclusion and preserves other intersections/exclusions without guessing.
 
-`HomeSubscriptionEntrance.vue` links every onboarded member to Subscription using
-Vue Router so Telegram keeps the launch URL. `HomeSubscriptionEntrance.test.ts`
-covers navigation without a document link. `SubscriptionPage.vue` composes the
-owner-only link, format diagnostics and accessible host links. At wide desktop
-widths, the subscription link and host inventory share the main column while
-client compatibility uses the adjacent column; phones retain their vertical order.
+The main subscription link panel (`SubscriptionPanel.vue`) now lives on Home with a
+button to open Subscription via Vue Router so Telegram keeps the launch URL
+(and `/subscription?revoke=1` redirects back to Home). `SubscriptionPage.vue`
+focuses on client format selection, format diagnostics, and accessible host links
+(`HostLinkRow.vue`). At wide desktop widths, the host inventory and client formats
+sit side by side in balanced columns; phones retain their vertical order.
 `HostLinkRow.vue`
 provides name editing, clipboard feedback and on-demand QR codes.
 At narrow panel widths, copy and QR controls move below the host identity so
@@ -104,9 +104,9 @@ inferred beyond the server-provided diagnostic records.
 The DIY Center entrance lives on mobile Settings and the desktop sidebar. This page retains subscription links,
 host inventory and availability diagnostics.
 
-In the external DIY workspace, MemberRoutingEditor omits its repeated heading/refresh description and delegates Save to the shared bar; rule editing and trace controls keep their existing behavior. The editor now shows a status toolbar above the graph (applied, unsaved, checking, unavailable) with the current rule count, and rule cards lead with an index chip and an `inbound → template → outbound` summary above their fields. `RoutingSaveStatus.vue` renders a compact saving/applying/waiting track when the member save or the DIY page save is in flight; the graph animates highlighted paths while a preview is checked and flashes the selected paths when a save settles as applied. All of this motion is removed under reduced motion.
+In the external DIY workspace, MemberRoutingEditor omits its repeated heading/refresh description and delegates Save to the shared bar; rule editing and trace controls keep their existing behavior. The editor shows one status toolbar above the graph (applied, unsaved, applying, checking, unavailable) with the current rule count, and rule cards lead with an index chip and an `inbound → template → outbound` summary above their fields. The graph animates highlighted paths while saving or checking and flashes the selected paths when a save settles as applied without duplicating save notices or adding a separate progress bar. All of this motion is removed under reduced motion.
 
-The non-external editor keeps its in-flow Add/Save bar so it cannot cover the last rule or the Add route action. The external DIY page passes its own saving/pending state into the editor; the shared Save bar keeps an indeterminate progress line while the page request is in flight, and the existing saved/deployment text remains the terminal message.
+The non-external editor keeps its in-flow Add/Save bar without repeating the toolbar status label or overlapping `OperationStatusNotice`. The external DIY page relies on `OperationStatusNotice` when a durable operation receipt or error is active, shows `diy.saved` when only tuning preferences change, and uses the Save button spinner without a separate progress bar.
 
 Recovered routing receipts use the shared OperationStatusNotice, including
 terminal review/failure and polling errors. Applying is shown only for active

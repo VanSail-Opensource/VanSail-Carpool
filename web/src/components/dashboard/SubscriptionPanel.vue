@@ -11,6 +11,7 @@ const props = defineProps<{
   revoking: boolean
   revokeBlocked: boolean
   openRevoke?: boolean
+  showDetails?: boolean
 }>()
 
 const emit = defineEmits<{ revoke: []; revokeRequestConsumed: [] }>()
@@ -48,17 +49,34 @@ function confirmRevoke(): void {
 function openConnections(): void {
   void router.push('/connections').catch(() => undefined)
 }
+
+function openSubscription(): void {
+  void router.push({ name: 'subscription' }).catch(() => undefined)
+}
 </script>
 
 <template>
   <section class="section-block home-subscription">
     <div class="section-heading">
       <h2>{{ $t('dashboard.subscriptionLink') }}</h2>
-      <span class="feature-icon feature-icon--small"><UIcon name="i-ph-key" /></span>
+      <UButton
+        v-if="showDetails"
+        type="button"
+        class="home-subscription__details"
+        color="neutral"
+        variant="soft"
+        size="sm"
+        icon="i-ph-sliders-horizontal"
+        trailing-icon="i-ph-arrow-right"
+        :label="$t('dashboard.subscriptionDetails')"
+        data-haptic="navigate"
+        @click="openSubscription"
+      />
+      <span v-else class="feature-icon feature-icon--small"><UIcon name="i-ph-key" /></span>
     </div>
     <template v-if="subscriptionUrl">
       <p class="home-subscription__lead">{{ $t('dashboard.subscriptionHint') }}</p>
-      <div class="home-subscription__value">
+      <div class="home-subscription__value" :class="{ 'home-subscription__value--copied': copied }">
         <UInput
           v-if="failed" type="text" readonly autofocus variant="none" class="home-subscription__manual"
           :model-value="subscriptionUrl" :aria-label="$t('publicSubscription.url')" @focus="selectFieldText"

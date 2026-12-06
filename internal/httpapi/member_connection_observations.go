@@ -58,3 +58,20 @@ func (s *Server) grantMemberConnection(w http.ResponseWriter, r *http.Request) {
 	privateSubscriptionHeaders(w)
 	writeJSON(w, http.StatusOK, result)
 }
+
+func (s *Server) removeMemberConnectionLease(w http.ResponseWriter, r *http.Request) {
+	user := currentUser(r)
+	if !s.requireOnboarded(w, r, user) {
+		return
+	}
+	if s.deps.XNode == nil {
+		s.xnodeError(w, r, xnode.ErrUnavailable)
+		return
+	}
+	if err := s.deps.XNode.RemoveOwnedConnection(r.Context(), user.ID, r.URL.Query().Get("ip")); err != nil {
+		s.xnodeError(w, r, err)
+		return
+	}
+	privateSubscriptionHeaders(w)
+	w.WriteHeader(http.StatusNoContent)
+}

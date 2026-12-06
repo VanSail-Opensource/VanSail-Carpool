@@ -107,3 +107,58 @@ func (m *automaticLeaseManager) memberLeases(principals []int64, now time.Time) 
 	}
 	return items, m.associationsTruncated
 }
+
+func (m *automaticLeaseManager) memberLeaseCount(principals []int64, now time.Time) int {
+	if m == nil || len(principals) == 0 {
+		return 0
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.expireLocked(now)
+	count := 0
+	for _, item := range m.leases {
+		for _, principal := range principals {
+			if _, ok := item.owners[principal]; ok {
+				count++
+				break
+			}
+		}
+	}
+	return count
+}
+
+func (m *automaticLeaseManager) removeOwnerLease(principals []int64, raw string, now time.Time) (bool, error) {
+	ip, err := firewallPublicAddr(raw)
+	if err != nil || raw != ip.String() {
+		return false, ErrInvalid
+	}
+	if m == nil || len(principals) == 0 {
+		return false, nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.expireLocked(now)
+	item := m.leases[ip]
+	if item == nil {
+		return false, nil
+	}
+	removed := false
+	for _, principal := range principals {
+		if _, ok := item.owners[principal]; ok {
+			delete(item.owners, principal)
+			m.ownerAssociations--
+			removed = true
+		}
+	}
+	if !removed || len(item.owners) > 0 {
+		return false, nil
+	}
+	if item.index >= 0 && item.index < len(m.expiry) && m.expiry[item.index] == item {
+		heap.Remove(&m.expiry, item.index)
+	}
+	delete(m.leases, ip)
+	delete(m.pendingBans, ip)
+	m.revision++
+	m.snapshot, m.snapshotAt = nil, 0
+	return true, nil
+}

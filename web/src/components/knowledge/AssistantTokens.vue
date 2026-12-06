@@ -48,16 +48,16 @@ const { items, loading, revoking, revokedName, error, load, revoke } = useAssist
 </template>
 
 <style scoped>
-.token-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.token-heading { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
 .token-name { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-width: 0; }
 .token-name strong { min-width: 0; overflow-wrap: anywhere; }
-.token-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
-.token-list li { display: grid; gap: .4rem; padding: .8rem .95rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-raised); }
-.token-empty { display: flex; align-items: center; gap: .7rem; padding: .9rem; border: 1px dashed var(--line-strong); border-radius: var(--radius-control); }
-.token-empty p { font-size: .85rem; }
-.empty-icon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; color: var(--text-faint); background: var(--canvas-soft); }
-.token-meta { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin: .15rem 0 0; }
+.token-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.token-list li { display: grid; gap: .35rem; padding: .72rem .85rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-raised); }
+.token-empty { display: flex; align-items: center; gap: .6rem; padding: .68rem .85rem; border: 1px dashed var(--line-strong); border-radius: var(--radius-control); }
+.token-empty p { font-size: .82rem; }
+.empty-icon { display: grid; flex: none; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: .5rem; color: var(--text-faint); background: var(--canvas-soft); }
+.token-meta { display: flex; flex-wrap: wrap; gap: .45rem 1.05rem; margin: .1rem 0 0; }
 .token-meta > div { min-width: 0; }
-.token-meta dt { color: var(--text-faint); font-size: .75rem; }
-.token-meta dd { margin: .15rem 0 0; color: var(--text); font-size: .85rem; overflow-wrap: anywhere; }
+.token-meta dt { color: var(--text-faint); font-size: .72rem; }
+.token-meta dd { margin: .1rem 0 0; color: var(--text); font-size: .8rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 </style>

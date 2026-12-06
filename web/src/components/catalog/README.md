@@ -43,9 +43,9 @@ and coupon components below remain in those supported flows.
   accounting remains unchanged. `PAYGPage.test.ts` covers loading, empty results
   and retained inventory after a failed refresh.
 - `PAYGSquadCard.vue` adds per-GiB pricing, availability, raw traffic/spending,
-  a share-of-recent-traffic meter and a short positive traffic delta when a poll
-  shows new usage. Changed traffic, spending and price values settle in place;
-  reduced motion removes the tick, pulse and share transition.
+  and a short positive traffic delta when a poll shows new usage. Changed
+  traffic, spending and price values settle in place; reduced motion removes
+  the tick and pulse transitions.
 - `PAYGStatusDot.vue` exposes localized availability through a keyboard/touch
   popover. Available squads use a soft readiness pulse; reduced motion disables
   the opacity/ring animation.

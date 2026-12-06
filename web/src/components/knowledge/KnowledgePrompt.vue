@@ -41,6 +41,6 @@ async function copyPrompt() {
 </template>
 
 <style scoped>
-.knowledge-prompt summary { display: list-item; width: fit-content; align-content: center; cursor: pointer; color: var(--text-muted); font-size: .85rem; }
-.knowledge-prompt :deep(.prompt-text) { display: block; width: 100%; resize: vertical; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: var(--radius-control); padding: .8rem; font: inherit; font-size: .88rem; line-height: 1.55; white-space: pre-wrap; user-select: text; }
+.knowledge-prompt summary { display: list-item; width: fit-content; align-content: center; cursor: pointer; color: var(--text-muted); font-size: .8rem; }
+.knowledge-prompt :deep(.prompt-text) { display: block; width: 100%; resize: vertical; border: 1px solid var(--line); background: var(--canvas-soft); color: var(--text); border-radius: var(--radius-control); padding: .7rem .8rem; font: inherit; font-size: .82rem; line-height: 1.5; white-space: pre-wrap; user-select: text; }
 </style>

@@ -22,3 +22,19 @@ post:
     '401': {$ref: '../openapi.yaml#/components/responses/Unauthorized'}
     '409': {$ref: '../openapi.yaml#/components/responses/Conflict'}
     '503': {$ref: '../openapi.yaml#/components/responses/ServiceUnavailable'}
+delete:
+  tags: [Dashboard]
+  operationId: removeOwnedConnectionLease
+  summary: Remove the current owner's automatic lease association for one public IP
+  parameters:
+    - name: ip
+      in: query
+      required: true
+      schema: {type: string, minLength: 2, maxLength: 45}
+  responses:
+    '204':
+      description: Owner lease association removed or already absent.
+    '401': {$ref: '../openapi.yaml#/components/responses/Unauthorized'}
+    '409': {$ref: '../openapi.yaml#/components/responses/Conflict'}
+    '422': {$ref: '../openapi.yaml#/components/responses/Unprocessable'}
+    '503': {$ref: '../openapi.yaml#/components/responses/ServiceUnavailable'}

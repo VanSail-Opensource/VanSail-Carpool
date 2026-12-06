@@ -20,3 +20,66 @@
 .home-alerts {
   gap: 0.9rem;
 }
+
+.home-alerts:not(:has(> *)) {
+  display: none;
+}
+
+.home-alerts,
+.home-layout__span-full {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .page--home {
+    max-width: 1080px;
+  }
+
+  .home-layout {
+    gap: 1.05rem;
+  }
+
+  .home-layout__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .home-layout__columns > section {
+    height: 100%;
+  }
+
+  .home-ride--wide .home-ride__metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-ride--wide .home-ride__metrics > div:last-child {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-layout > .home-balance,
+  .home-layout > .section-block,
+  .home-layout__columns > section,
+  .home-layout__columns > .home-preferences {
+    animation: home-card-enter 340ms var(--ease-out) both;
+  }
+
+  .home-layout__columns > section:nth-of-type(1) { animation-delay: 35ms; }
+  .home-layout__columns > section:nth-of-type(2) { animation-delay: 70ms; }
+  .home-layout__columns > section:nth-of-type(3) { animation-delay: 105ms; }
+  .home-layout__columns > section:nth-of-type(4) { animation-delay: 140ms; }
+  .home-layout__columns > section:nth-of-type(5) { animation-delay: 175ms; }
+}
+
+@keyframes home-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

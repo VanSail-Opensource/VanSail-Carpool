@@ -155,37 +155,47 @@ watch(() => props.stage, (stage, previousStage) => {
 </script>
 
 <template>
-  <PaymentProviderStep
-    v-if="paymentStep === 'provider'"
-    :options="providerItems"
-    :selected-value="selectedProfileKey"
-    :can-continue="canContinue && !couponBusy && stage === 'configure'"
-    :disabled="couponBusy || stage !== 'configure'"
-    @choose="chooseProfile"
-    @continue="continueToChannel"
-  />
-  <div v-if="paymentStep === 'provider' && selectedProvider === 'coupon'" class="coupon-redemption">
-    <div class="coupon-redemption__form">
-      <UInput v-model="couponCode" :disabled="couponBusy" :placeholder="$t('payment.couponCode')" :aria-label="$t('payment.couponCode')" />
-      <UButton block :disabled="!couponCode.trim() || couponBusy" :loading="couponBusy" :label="$t('payment.redeemCoupon')" data-haptic="action" @click="redeemCoupon" />
+  <div :key="paymentStep" class="payment-config-step">
+    <PaymentProviderStep
+      v-if="paymentStep === 'provider'"
+      :options="providerItems"
+      :selected-value="selectedProfileKey"
+      :can-continue="canContinue && !couponBusy && stage === 'configure'"
+      :disabled="couponBusy || stage !== 'configure'"
+      @choose="chooseProfile"
+      @continue="continueToChannel"
+    />
+    <div v-if="paymentStep === 'provider' && selectedProvider === 'coupon'" class="coupon-redemption">
+      <div class="coupon-redemption__form">
+        <UInput v-model="couponCode" :disabled="couponBusy" :placeholder="$t('payment.couponCode')" :aria-label="$t('payment.couponCode')" />
+        <UButton block :disabled="!couponCode.trim() || couponBusy" :loading="couponBusy" :label="$t('payment.redeemCoupon')" data-haptic="action" @click="redeemCoupon" />
+      </div>
+      <UAlert v-if="couponError" color="error" variant="soft" :description="couponError" />
     </div>
-    <UAlert v-if="couponError" color="error" variant="soft" :description="couponError" />
+    <PaymentChannelStep
+      v-else-if="paymentStep === 'channel'"
+      v-model:amount="amount"
+      :channels="channelItems"
+      :selected-method-id="selectedMethodId"
+      :amount-minor="amountMinor"
+      :amount-valid="amountValid"
+      :stage="stage"
+      :error="error"
+      :can-create="canCreate"
+      :can-reissue="canReissue"
+      :minimum-minor="minimumMinor"
+      :maximum-minor="maximumMinor"
+      @choose-method="emit('chooseMethod', $event)"
+      @create-order="emit('createOrder')"
+      @retry-operation="emit('retryOperation')"
+    />
   </div>
-  <PaymentChannelStep
-    v-else-if="paymentStep === 'channel'"
-    v-model:amount="amount"
-    :channels="channelItems"
-    :selected-method-id="selectedMethodId"
-    :amount-minor="amountMinor"
-    :amount-valid="amountValid"
-    :stage="stage"
-    :error="error"
-    :can-create="canCreate"
-    :can-reissue="canReissue"
-    :minimum-minor="minimumMinor"
-    :maximum-minor="maximumMinor"
-    @choose-method="emit('chooseMethod', $event)"
-    @create-order="emit('createOrder')"
-    @retry-operation="emit('retryOperation')"
-  />
 </template>
+
+<style scoped>
+.payment-config-step { display: grid; gap: 0.75rem; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .payment-config-step { animation: payment-step-in 200ms var(--ease-out) both; }
+}
+@keyframes payment-step-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>

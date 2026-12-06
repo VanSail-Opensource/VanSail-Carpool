@@ -85,8 +85,8 @@ onScopeDispose(() => {
 .hourly-moment__fall i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 50%; background: color-mix(in srgb, var(--text-faint) 78%, transparent); animation: hourly-moment-fall 1.9s cubic-bezier(.4, .1, .8, .4) both; }
 .hourly-moment--released.hourly-moment--leaving .hourly-moment__panel { animation: hourly-moment-out 260ms ease-in both; }
 
-@keyframes hourly-moment-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes hourly-moment-out { to { opacity: 0; transform: translateY(-5px) scale(0.985); } }
+@keyframes hourly-moment-in { from { opacity: 0; transform: translateY(-10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes hourly-moment-out { to { opacity: 0; transform: translateY(-6px) scale(0.975); } }
 @keyframes hourly-moment-halo { from { opacity: 0; transform: scale(0.85); } 22% { opacity: 1; } to { opacity: 0; transform: scale(1.2); } }
 @keyframes hourly-moment-seal { from { opacity: 0; transform: scale(0.4) rotate(-16deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
 @keyframes hourly-moment-particle { 0% { opacity: 0; transform: rotate(calc(var(--index) * 45deg)) translateY(-0.7rem) scale(0.2); } 22% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--index) * 45deg)) translateY(-2.7rem) scale(1); } }

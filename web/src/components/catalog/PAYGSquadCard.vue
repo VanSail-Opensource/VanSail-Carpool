@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, shallowRef, watch } from 'vue'
+import { onScopeDispose, shallowRef, watch } from 'vue'
 import LivePrice from '@/components/common/LivePrice.vue'
 import type { PAYGSquad } from '@/api/payg'
 import { useI18n } from '@/i18n'
@@ -8,15 +8,10 @@ import { formatMemberMoney } from '@/utils/displayCurrency'
 import SquadPricingCard from './SquadPricingCard.vue'
 import PAYGStatusDot from './PAYGStatusDot.vue'
 
-const props = defineProps<{ item: PAYGSquad; share?: number }>()
+const props = defineProps<{ item: PAYGSquad }>()
 const { t } = useI18n()
 const trafficDelta = shallowRef<string | null>(null)
 let deltaTimer: ReturnType<typeof globalThis.setTimeout> | undefined
-const shareRatio = computed(() => Math.min(1, Math.max(0, props.share ?? 0)))
-const sharePercent = computed(() => Math.round(shareRatio.value * 100))
-const shareLabel = computed(() => sharePercent.value < 1
-  ? t('payg.shareBelowOne')
-  : t('payg.shareOfTraffic', { percent: sharePercent.value }))
 
 // Only a positive increase is worth a change cue; a lower 72-hour window after
 // expiry is not a value moment and would make the card feel noisy.
@@ -55,10 +50,6 @@ onScopeDispose(() => { if (deltaTimer !== undefined) globalThis.clearTimeout(del
           <strong :key="item.spent.minor" class="payg-squad__value">{{ formatMemberMoney(item.spent) }}</strong>
         </span>
       </div>
-      <div v-if="shareRatio > 0" class="payg-squad__share">
-        <span class="payg-squad__share-track" aria-hidden="true"><span :style="{ transform: `scaleX(${shareRatio})` }" /></span>
-        <small>{{ shareLabel }}</small>
-      </div>
     </footer>
   </SquadPricingCard>
 </template>
@@ -78,16 +69,12 @@ onScopeDispose(() => { if (deltaTimer !== undefined) globalThis.clearTimeout(del
 .payg-squad__flow--active { color: var(--accent) !important; animation: payg-flow-pulse 1s ease-out 2; }
 .payg-squad__delta { display: inline-flex; align-items: center; gap: .08rem; padding: .04rem .28rem; border-radius: 999px; color: var(--accent); background: var(--accent-soft); font: 650 .62rem var(--font-mono); white-space: nowrap; }
 .payg-squad__delta :deep(.iconify) { font-size: .68rem; }
-.payg-squad__share { display: grid; gap: .2rem; width: 100%; margin-top: .1rem; }
-.payg-squad__share-track { height: .22rem; overflow: hidden; border-radius: 999px; background: var(--line); }
-.payg-squad__share-track > span { display: block; width: 100%; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--accent) 72%, var(--line)); transform-origin: left; transition: transform .55s var(--ease-out); }
-.payg-squad__share small { color: var(--text-faint); font-size: .62rem; line-height: 1.3; }
 .payg-delta-enter-active, .payg-delta-leave-active { transition: opacity .22s var(--ease-out), transform .22s var(--ease-out); }
 .payg-delta-enter-from, .payg-delta-leave-to { opacity: 0; transform: translateY(2px); }
 @keyframes payg-value-tick { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @keyframes payg-flow-pulse { 0%, 100% { opacity: .6; } 50% { opacity: 1; transform: translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) {
   .payg-squad__value, .payg-squad__flow--active { animation: none; }
-  .payg-squad__share-track > span, .payg-delta-enter-active, .payg-delta-leave-active { transition: none; }
+  .payg-delta-enter-active, .payg-delta-leave-active { transition: none; }
 }
 </style>

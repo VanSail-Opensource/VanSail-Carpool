@@ -9,6 +9,7 @@ func (s *Server) mountMemberOperations(router chi.Router) {
 	router.Get("/api/v1/subscription", s.memberSubscription)
 	router.Get("/api/v1/subscription/connections", s.memberConnections)
 	router.Post("/api/v1/subscription/connections/leases", s.grantMemberConnection)
+	router.Delete("/api/v1/subscription/connections/leases", s.removeMemberConnectionLease)
 	router.Get("/api/v1/me/preferences", s.userPreferences)
 	router.Patch("/api/v1/me/preferences", s.updateUserPreferences)
 	router.Get("/api/v1/me/group-member-tag", s.groupMemberTag)

@@ -51,6 +51,9 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		}
 		principals = nil
 	}
+	if m.automaticLeases != nil {
+		result.ActiveLeases = m.automaticLeases.memberLeaseCount(principals, result.FetchedAt)
+	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for nodeID := range nodes {

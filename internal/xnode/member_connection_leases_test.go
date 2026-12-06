@@ -86,3 +86,53 @@ func TestObservedOwnershipIsBoundedAndDeduplicated(t *testing.T) {
 		t.Fatal("association capacity leaked")
 	}
 }
+
+func TestMemberLeaseCountAndRemoveLeaseIsolation(t *testing.T) {
+	now := time.Date(2026, 11, 5, 0, 0, 0, 0, time.UTC)
+	m := newAutomaticLeaseManager("remove")
+	if _, err := m.manualGrant(10, "8.8.8.8", now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.manualGrant(20, "8.8.8.8", now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.manualGrant(10, "1.1.1.1", now); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.memberLeaseCount([]int64{10, 10}, now); got != 2 {
+		t.Fatalf("expected 2 unique leases for principal 10, got %d", got)
+	}
+	if got := m.memberLeaseCount([]int64{20}, now); got != 1 {
+		t.Fatalf("expected 1 lease for principal 20, got %d", got)
+	}
+	// Shared lease loses owner 10 while owner 20 keeps it intact.
+	removedAll, err := m.removeOwnerLease([]int64{10}, "8.8.8.8", now)
+	if err != nil || removedAll {
+		t.Fatalf("expected shared lease to remain for owner 20, removedAll=%v err=%v", removedAll, err)
+	}
+	if got := m.memberLeaseCount([]int64{10}, now); got != 1 {
+		t.Fatalf("expected 1 lease for principal 10 after removal, got %d", got)
+	}
+	if got := m.memberLeaseCount([]int64{20}, now); got != 1 {
+		t.Fatalf("expected owner 20 lease preserved, got %d", got)
+	}
+	// Sole owner removal drops lease from heap/map cleanly and clears capacity.
+	removedAll, err = m.removeOwnerLease([]int64{10}, "1.1.1.1", now)
+	if err != nil || !removedAll {
+		t.Fatalf("expected sole lease dropped cleanly, removedAll=%v err=%v", removedAll, err)
+	}
+	if got := m.memberLeaseCount([]int64{10}, now); got != 0 {
+		t.Fatalf("expected 0 leases for owner 10, got %d", got)
+	}
+	removedAll, err = m.removeOwnerLease([]int64{20}, "8.8.8.8", now)
+	if err != nil || !removedAll || len(m.leases) != 0 || m.ownerAssociations != 0 {
+		t.Fatalf("expected all leases cleared, removedAll=%v leases=%d assoc=%d err=%v", removedAll, len(m.leases), m.ownerAssociations, err)
+	}
+	// Idempotent remove on absent lease; invalid IP rejected.
+	if _, err := m.removeOwnerLease([]int64{10}, "8.8.8.8", now); err != nil {
+		t.Fatalf("expected absent lease removal to be idempotent, got %v", err)
+	}
+	if _, err := m.removeOwnerLease([]int64{10}, "127.0.0.1", now); err == nil {
+		t.Fatal("expected loopback IP rejection")
+	}
+}

@@ -15,6 +15,8 @@
     "ipPlaceholder": "IPv4 或 IPv6 地址",
     "grantHelp": "添加单个公网 IP，租期使用已配置的时长。重复添加不会延长到期时间。",
     "add": "添加 IP",
+    "removeLease": "移除租约",
+    "removeLeaseNamed": "移除 {ip} 的租约",
     "grantUnavailable": "添加 IP 需要完成引导、账户状态正常、持有生效的固定期限套餐、已预付费的小时权益或按流量计费余额为正，并已启用自动租约。",
     "initial": "初始租约时间",
     "observed": "最后观测时间",
@@ -25,6 +27,7 @@
     "incomplete": "部分观测不可用，或保留的历史记录不完整。",
     "loadFailed": "无法加载连接，请刷新重试。",
     "grantFailed": "无法添加 IP，请检查地址、账户资格及租约容量。",
+    "removeFailed": "无法移除租约，请刷新后重试。",
     "page": "第 {page} / {pages} 页，共 {total} 个地址",
     "status": {
       "available": "可用",
