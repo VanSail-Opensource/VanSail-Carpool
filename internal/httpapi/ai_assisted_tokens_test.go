@@ -77,13 +77,18 @@ func TestAIAssistedDelegationHTTP(t *testing.T) {
 		{"POST", owner + "/otp", "{}", 401},
 		{"DELETE", owner + "/tokens/" + issued.Item.ID, "", 401},
 		{"POST", "/api/v1/admin-access/links", "{}", 401},
-		{"GET", aiAssistedBase + "/subscription", "", 404},
 		{"GET", aiAssistedBase + "/admin/users", "", 404},
 		{"POST", aiAssistedBase + "/hourly/activate", `{}`, 400},
+		{"GET", aiAssistedBase + "/internal-squads", "", 200},
+		{"PUT", aiAssistedBase + "/internal-squads/missing", `{}`, 400},
+		{"GET", aiAssistedBase + "/group-member-tag", "", 502},
 	} {
 		if w := api(tc.method, tc.path, tc.body, issued.Token); w.Code != tc.status {
 			t.Errorf("%s %s: %d want %d", tc.method, tc.path, w.Code, tc.status)
 		}
+	}
+	if w := api("GET", aiAssistedBase+"/docs", "", issued.Token); !strings.Contains(w.Body.String(), `"slug":"hosts-and-subscription"`) || !strings.Contains(w.Body.String(), `"slug":"diy-center"`) || !strings.Contains(w.Body.String(), `"slug":"new-and-returning-members"`) || !strings.Contains(w.Body.String(), `"slug":"settings"`) {
+		t.Fatal("expanded assistant guides are missing from the index", w.Code)
 	}
 	if w := apiKey("POST", aiAssistedBase+"/hourly/enrollments/missing/disable", `{"policyVersion":"`+strings.Repeat("a", 64)+`"}`, issued.Token, "ai-hourly-disable"); w.Code != 404 {
 		t.Fatal("delegated hourly disable escaped owner scope", w.Code, w.Body.String())

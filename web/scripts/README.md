@@ -124,11 +124,12 @@ while asserting that the illustrative clock and interface pose stay fixed.
 
 `browser-knowledgebase.mjs` exercises AI assisted control in English and Chinese
 at desktop and mobile widths. It covers redirection from the old Knowledgebase
-URL, Home access for new members, copying the prompt and code, code replacement
-and expiry, and listing and revoking synthetic assistant tokens. The fixture can
-delay or fail token reads, code generation and revocation for recovery checks.
-The `knowledgebase` scope follows these components, the member API client and its
-locale. Explore and DIY playback stays covered by the demonstrations scope.
+URL, Home access for new members, the capability and step layout, copying the
+prompt and code, code replacement and expiry, and listing and revoking synthetic
+assistant tokens. The fixture can delay or fail token reads, code generation and
+revocation for recovery checks. The `knowledgebase` scope follows these
+components, the member API client and its locale. Explore and DIY playback stays
+covered by the demonstrations scope.
 
 `browser-member-design.mjs` captures every member route and both Explore modes,
 all DIY categories, public subscription and payment results in desktop/mobile

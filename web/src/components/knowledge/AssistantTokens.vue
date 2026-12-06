@@ -10,7 +10,7 @@ const { items, loading, revoking, revokedName, error, load, revoke } = useAssist
 <template>
   <section class="assistant-tokens" aria-labelledby="control-tokens">
     <div class="token-heading">
-      <h2 id="control-tokens">{{ t('knowledge.tokens') }}</h2>
+      <h2 id="control-tokens"><span class="control-step" aria-hidden="true">3</span>{{ t('knowledge.tokens') }}</h2>
       <UButton
         type="button" color="neutral" variant="ghost" icon="i-ph-arrow-clockwise" :label="t('common.refresh')"
         :aria-label="t('knowledge.refreshTokens')" :loading="loading" :disabled="loading || !!revoking" @click="load"
@@ -19,13 +19,19 @@ const { items, loading, revoking, revokedName, error, load, revoke } = useAssist
     <p>{{ t('knowledge.tokensHint') }}</p>
     <p v-if="error" class="control-error" role="alert">{{ error }}</p>
     <p v-if="loading && !items" role="status">{{ t('common.loading') }}</p>
-    <p v-else-if="items && !items.length && !error" class="token-empty">{{ t('knowledge.empty') }}</p>
+    <div v-else-if="items && !items.length && !error" class="token-empty">
+      <span class="empty-icon" aria-hidden="true"><UIcon name="i-ph-robot-bold" /></span>
+      <p>{{ t('knowledge.empty') }}</p>
+    </div>
     <ul v-if="items?.length" class="token-list" :aria-busy="loading">
       <li v-for="token in items" :key="token.id">
         <div class="token-heading">
-          <strong>{{ token.name }}</strong>
+          <div class="token-name">
+            <strong>{{ token.name }}</strong>
+            <UBadge color="success" variant="soft" size="sm" :label="t('knowledge.active')" />
+          </div>
           <UButton
-            type="button" color="error" variant="ghost" :label="t('common.revoke')" :aria-label="t('knowledge.revokeNamed', { name: token.name })"
+            type="button" color="error" variant="ghost" :label="t('knowledge.revoke')" :aria-label="t('knowledge.revokeNamed', { name: token.name })"
             :loading="revoking === token.id" :disabled="!!revoking" @click="revoke(token)"
           />
         </div>
@@ -43,11 +49,15 @@ const { items, loading, revoking, revokedName, error, load, revoke } = useAssist
 
 <style scoped>
 .token-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.token-heading strong { min-width: 0; overflow-wrap: anywhere; }
-.token-list { list-style: none; display: grid; gap: .65rem; padding: 0; margin: 0; }
-.token-list li, .token-empty { padding: .75rem .9rem; border-radius: var(--radius-control); background: var(--surface-raised); }
-.token-meta { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin: .4rem 0; }
+.token-name { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-width: 0; }
+.token-name strong { min-width: 0; overflow-wrap: anywhere; }
+.token-list { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; }
+.token-list li { display: grid; gap: .4rem; padding: .8rem .95rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-raised); }
+.token-empty { display: flex; align-items: center; gap: .7rem; padding: .9rem; border: 1px dashed var(--line-strong); border-radius: var(--radius-control); }
+.token-empty p { font-size: .85rem; }
+.empty-icon { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; color: var(--text-faint); background: var(--canvas-soft); }
+.token-meta { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin: .15rem 0 0; }
 .token-meta > div { min-width: 0; }
-.token-meta dt { color: var(--text-muted); font-size: .75rem; }
+.token-meta dt { color: var(--text-faint); font-size: .75rem; }
 .token-meta dd { margin: .15rem 0 0; color: var(--text); font-size: .85rem; overflow-wrap: anywhere; }
 </style>

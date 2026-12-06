@@ -24,6 +24,13 @@ paths:
   /api/v1/ai-assisted-control/display-currency: { $ref: './paths/ai-assisted-control-member.yaml#/displayCurrency' }
   /api/v1/ai-assisted-control/routing: { $ref: './paths/ai-assisted-control-member.yaml#/routing' }
   /api/v1/ai-assisted-control/routing/preview: { $ref: './paths/ai-assisted-control-member.yaml#/preview' }
+  /api/v1/ai-assisted-control/subscription: { $ref: './paths/ai-assisted-control-account.yaml#/subscription' }
+  /api/v1/ai-assisted-control/subscription/hosts/{id}/name: { $ref: './paths/ai-assisted-control-account.yaml#/subscriptionHostName' }
+  /api/v1/ai-assisted-control/diy: { $ref: './paths/ai-assisted-control-account.yaml#/diy' }
+  /api/v1/ai-assisted-control/diy/preview: { $ref: './paths/ai-assisted-control-account.yaml#/diyPreview' }
+  /api/v1/ai-assisted-control/group-member-tag: { $ref: './paths/ai-assisted-control-account.yaml#/groupMemberTag' }
+  /api/v1/ai-assisted-control/internal-squads: { $ref: './paths/ai-assisted-control-account.yaml#/internalSquads' }
+  /api/v1/ai-assisted-control/internal-squads/{uuid}: { $ref: './paths/ai-assisted-control-account.yaml#/internalSquadSwitch' }
   /api/v1/ai-assisted-control/operations/{id}: { $ref: './paths/ai-assisted-control-member.yaml#/operation' }
   /api/v1/hourly: { $ref: ./paths/api-v1-hourly.yaml }
   /api/v1/hourly/activate: { $ref: ./paths/api-v1-hourly-activate.yaml }

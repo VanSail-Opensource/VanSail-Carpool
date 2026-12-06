@@ -21,7 +21,7 @@ async function copyPrompt() {
 
 <template>
   <section class="knowledge-prompt" aria-labelledby="control-starter">
-    <h2 id="control-starter">{{ t('knowledge.starter') }}</h2>
+    <h2 id="control-starter"><span class="control-step" aria-hidden="true">1</span>{{ t('knowledge.starter') }}</h2>
     <p>{{ t('knowledge.starterHint') }}</p>
     <div class="control-actions">
       <UButton

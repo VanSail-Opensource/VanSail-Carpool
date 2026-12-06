@@ -21,10 +21,19 @@ Resolve every path in the table beneath `/api/v1/ai-assisted-control` on the HTT
 | POST | `/hourly/enrollments/{id}/disable` | Queue an immediate stop with no refund of unused prepaid time |
 | GET | `/payg` | Traffic-priced squads, spending and quantities |
 | GET | `/usage/breakdown` | Recent usage, attributable costs and reporting coverage |
+| GET | `/subscription` | Private subscription link and accessible hosts |
+| PUT | `/subscription/hosts/{id}/name` | Set the display name for an owned host |
+| GET, PUT | `/diy` | Read the DIY center or queue a revision-checked save |
+| POST | `/diy/preview` | Validate a complete DIY draft without saving it |
 | GET, PATCH | `/preferences` | Read or change member preferences, including traffic-priced squad choices |
 | GET, PUT | `/display-currency` | Read rates or change the display currency |
+| GET, PUT | `/group-member-tag` | Read or change the member's Telegram group tag |
+| GET | `/internal-squads` | Owned squads, enabled access and recoverable command state |
+| PUT | `/internal-squads/{uuid}` | Queue an owner-scoped squad switch |
 | GET, PUT | `/routing` | Read the current plan or queue a revision-checked change |
 | POST | `/routing/preview` | Validate choices and optionally trace a destination |
-| GET | `/operations/{id}` | Follow an owned routing or hourly operation using its receipt ID |
+| GET | `/operations/{id}` | Follow an owned routing, DIY or hourly operation using its receipt ID |
 
-The member identity comes from the credential. The signed-in member manages grants inside the Mini App. When a task requires another capability, state which step the member can complete in the app. Refund and early-activation quotes are read-only; the member completes those financial changes in the Mini App. For examples of request bodies, read the `preferences`, `routing` and `hourly` guides.
+The member identity comes from the credential. The signed-in member manages grants inside the Mini App. When a task requires another capability, state which step the member can complete in the app. Refund and early-activation quotes are read-only; the member completes those financial changes in the Mini App. The subscription link and each host link are private credentials: show them only on request and never persist, log or share them. Raw native configuration output, credentials and payment material stay outside the grant.
+
+For examples of request bodies, read the `preferences`, `routing`, `hourly`, `hosts-and-subscription`, `diy-center`, `settings` and `new-and-returning-members` guides.

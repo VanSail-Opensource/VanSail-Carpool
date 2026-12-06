@@ -10,3 +10,5 @@ Use the current inventory, revision and operation receipt to change only the mem
 6. On a revision conflict, fetch the latest plan, reapply the intended change and preview it. A new edit gets a new key. To undo a change, preview and save the former choices against the current revision.
 
 A preview can return 422 when choices cannot be composed. Check the diagnostic code and any implicated rule IDs. If a node disappears, show the member what is currently available before substituting another path.
+
+When the member changes routing together with connection tuning or split profiles, use the `diy-center` guide and its single revision-checked save instead of saving routing separately.

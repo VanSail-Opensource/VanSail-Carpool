@@ -100,6 +100,10 @@ func (s *Store) retryAttempt_BeginSquadSwitch(ctx context.Context, input provide
 	if err := auditComboControlTx(ctx, tx, input.OwnerUserID, "member.squad_switch", purchaseID, map[string]any{"squadUuid": uuid, "enabled": enabled, "operationId": operation.Receipt.ID}, now); err != nil {
 		return providerops.Operation{}, err
 	}
+	// A delegated switch must still hold its exact bearer at commit time.
+	if err := checkAIAssistedWrite(ctx, tx, input.OwnerUserID); err != nil {
+		return providerops.Operation{}, err
+	}
 	return operation, tx.Commit()
 }
 

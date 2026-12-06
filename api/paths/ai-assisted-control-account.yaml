@@ -1,0 +1,150 @@
+subscription:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetSubscription
+    summary: Read the owner’s subscription link and accessible hosts
+    description: Returns the private subscription URL and host links for the owner. Treat the link and each host link as credentials; present them only when the member asks.
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200':
+        description: Owner subscription link, hosts and readiness.
+        headers:
+          Cache-Control: { schema: { type: string, const: no-store } }
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/MemberSubscription' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '502': { $ref: '../openapi.yaml#/components/responses/UpstreamFailure' }
+
+subscriptionHostName:
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedSaveHostName
+    summary: Set the owner’s display name for an accessible host
+    description: Empty input restores the published name. Supports the {price} placeholder. Read the subscription first and use a host ID returned for this owner.
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, maxLength: 256 } }
+    requestBody: { $ref: './api-v1-subscription-hosts-id-name.yaml#/put/requestBody' }
+    responses:
+      '200':
+        description: Saved display preference.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/HostNameCustomization' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+
+diy:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetDIY
+    summary: Read the owner’s DIY center settings, hosts, routing and compatibility
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-xnode-diy.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedSaveDIY
+    summary: Queue a revision-checked DIY save for the owner
+    description: Settings-only saves complete locally; a changed routing draft queues the existing durable deployment. Follow the operation receipt when one is returned.
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 128 }
+    requestBody: { $ref: './api-v1-xnode-diy.yaml#/put/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-xnode-diy.yaml#/put/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+
+diyPreview:
+  post:
+    tags: [AI assisted control]
+    operationId: aiAssistedPreviewDIY
+    summary: Validate the owner’s requested DIY draft without saving it
+    security: [{ aiAssistedToken: [] }]
+    requestBody: { $ref: './api-v1-xnode-diy-preview.yaml#/post/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-xnode-diy-preview.yaml#/post/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+
+groupMemberTag:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedGetGroupMemberTag
+    summary: Read the owner’s live Telegram group tag and edit permissions
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200':
+        description: Live group membership, tag and edit permissions.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/GroupMemberTag' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '502': { $ref: '../openapi.yaml#/components/responses/UpstreamFailure' }
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedUpdateGroupMemberTag
+    summary: Apply a member tag in the configured Telegram group
+    description: Confirm the exact tag with the member first. Empty text clears it; Telegram rejects emoji and tags over 16 characters.
+    security: [{ aiAssistedToken: [] }]
+    requestBody: { $ref: './api-v1-me-group-member-tag.yaml#/put/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-me-group-member-tag.yaml#/put/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+      '502': { $ref: '../openapi.yaml#/components/responses/UpstreamFailure' }
+
+internalSquads:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedListInternalSquads
+    summary: Read owned squads, enabled access and recoverable command state
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-me-internal-squads.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+
+internalSquadSwitch:
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedSwitchInternalSquad
+    summary: Queue an owner-scoped internal squad switch
+    description: Use the current purchase ID and an enabled flag. At least one owned squad must stay enabled. Retry an uncertain request with the same Idempotency-Key.
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - { name: uuid, in: path, required: true, schema: { type: string } }
+      - { $ref: '../openapi.yaml#/components/parameters/IdempotencyKey' }
+    requestBody: { $ref: './api-v1-me-internal-squads-uuid.yaml#/put/requestBody' }
+    responses:
+      '202': { $ref: './api-v1-me-internal-squads-uuid.yaml#/put/responses/202' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }

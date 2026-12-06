@@ -600,8 +600,9 @@ assisted control. `zh` selects Chinese. `mode=home&new-user` starts on the
 newcomer Home. `populated` includes a renewed token, and `short-code` lets the
 OTP expire after two seconds. `hold`, `fail-list` and `fail-code` exercise loading
 and failure. `window.__knowledgebaseAudit` releases the held read, exchanges a
-synthetic code or toggles failures. The fixture rejects unexpected API or external
-requests. It never issues a real credential.
+synthetic code or toggles failures. The capability summary is static copy, so
+the fixture still rejects unexpected API or external requests. It never issues a
+real credential.
 
 Member navigation fixtures bind the preferences store and satisfy it through the
 mocked preferences API, instead of assigning a display-only snapshot.

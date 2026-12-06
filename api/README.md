@@ -1,6 +1,6 @@
 # VanSail Carpool OpenAPI contract
 
-Members authorize AI assisted control with a five-minute code. The dedicated API exchanges it for a renewable 24-hour account grant. Read its [API reference](../docs/ai-assisted-control/api-reference.md) and [credential lifecycle](../docs/ai-assisted-control/authentication.md), or fetch the packaged guides through the authenticated documentation index.
+Members authorize AI assisted control with a five-minute code. The dedicated API exchanges it for a renewable 24-hour account grant. The reviewed grant covers account reads, the owner's private subscription link and hosts, the DIY center, settings and hourly control. Read its [API reference](../docs/ai-assisted-control/api-reference.md) and [credential lifecycle](../docs/ai-assisted-control/authentication.md), or fetch the packaged guides through the authenticated documentation index.
 
 Native configuration deletion exposes 204, missing-document 404 and protected-use
 409 outcomes. Existing administrator authentication/signing remains mandatory;

@@ -20,10 +20,22 @@ func (s *Store) HostNameOverrides(ctx context.Context, user string) (map[string]
 }
 
 func (s *Store) SaveHostNameOverride(ctx context.Context, user, host, name string) error {
-	if name == "" {
-		_, err := s.db.ExecContext(ctx, `DELETE FROM user_host_names WHERE user_id=$1 AND host_id=$2`, user, host)
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO user_host_names(user_id,host_id,name) VALUES($1,$2,$3) ON CONFLICT(user_id,host_id) DO UPDATE SET name=excluded.name`, user, host, name)
-	return err
+	defer func() { _ = tx.Rollback() }()
+	if name == "" {
+		_, err = tx.ExecContext(ctx, `DELETE FROM user_host_names WHERE user_id=$1 AND host_id=$2`, user, host)
+	} else {
+		_, err = tx.ExecContext(ctx, `INSERT INTO user_host_names(user_id,host_id,name) VALUES($1,$2,$3) ON CONFLICT(user_id,host_id) DO UPDATE SET name=excluded.name`, user, host, name)
+	}
+	if err != nil {
+		return err
+	}
+	// A delegated rename must still hold its exact bearer at commit time.
+	if err = checkAIAssistedWrite(ctx, tx, user); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

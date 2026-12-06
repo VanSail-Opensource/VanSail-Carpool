@@ -3,6 +3,8 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -46,7 +48,7 @@ func testBrowserHTTP(t *testing.T) (*Server, http.Handler, model.User) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := &Server{deps: Dependencies{Store: store, PublicURL: public, SecureCookies: true, BrowserAuth: browserauth.New(store, public, []int64{user.TelegramID}), Affiliates: affiliates.NewService(nil, nil)}, requests: verifier, authLimiter: newAuthLimiter(), adminTelegramIDs: map[int64]struct{}{user.TelegramID: {}}}
+	server := &Server{deps: Dependencies{Store: store, PublicURL: public, SecureCookies: true, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), BrowserAuth: browserauth.New(store, public, []int64{user.TelegramID}), Affiliates: affiliates.NewService(nil, nil)}, requests: verifier, authLimiter: newAuthLimiter(), adminTelegramIDs: map[int64]struct{}{user.TelegramID: {}}}
 	router := chi.NewRouter()
 	server.mountBrowserAuth(router)
 	return server, router, user

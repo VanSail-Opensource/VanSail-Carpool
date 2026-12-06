@@ -5,7 +5,7 @@ VanSail Carpool provides a premium-dark Telegram Mini App for member onboarding,
 ## What is included
 
 - Telegram member authentication with five-minute `initData` validation; independent browser admin sessions use short-lived one-use access links. Authenticated requests use replay-protected HMAC signing.
-- AI assisted control lets members authorize an assistant using a one-time code, view and revoke renewable 24-hour grants, and fetch the guides included in each release. [API reference](docs/ai-assisted-control/api-reference.md)
+- AI assisted control lets members authorize an assistant using a one-time code, view and revoke renewable 24-hour grants, and fetch the guides included in each release. The reviewed grant covers account reads, the owner's subscription link and hosts, the DIY center, settings and hourly control. [API reference](docs/ai-assisted-control/api-reference.md)
 - Resumable agreement onboarding, verified Telegram identity, and paid community membership.
 - Server-priced combos, optional X-Node internal squads, renewals, queued plan changes, and a transactional TXB ledger.
 - EZPay, BEPusdt, and Telegram Stars top-ups with signed, idempotent callback processing.

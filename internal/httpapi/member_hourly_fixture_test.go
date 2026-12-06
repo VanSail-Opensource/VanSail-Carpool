@@ -56,7 +56,7 @@ func newMemberHourlyFixture(t *testing.T) memberHourlyFixture {
 	}
 	s.deps.Hourly = hourlybilling.New(s.deps.Store, s.deps.Settings, nil, vault)
 	s.deps.PurchaseOperations = purchaseops.NewService(s.deps.Store, nil)
-	s.deps.Accounts = accounts.NewService(s.deps.Store, nil, nil, nil, nil, nil, []int64{actor.TelegramID}, time.Hour)
+	s.deps.Accounts = accounts.NewService(s.deps.Store, nil, nil, nil, nil, s.deps.Settings, []int64{actor.TelegramID}, time.Hour)
 	if err := s.deps.Store.SaveXNodeGroup(ctx, xnode.Group{ID: "member-hourly", Name: "Hourly hidden legacy", Enabled: true}); err != nil {
 		t.Fatal(err)
 	}

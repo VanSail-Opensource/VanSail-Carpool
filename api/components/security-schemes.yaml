@@ -43,4 +43,4 @@ requestSignature:
 aiAssistedToken:
   type: http
   scheme: bearer
-  description: Temporary member grant issued by OTP exchange. Accepted only by the AI assisted control API, with read/write access limited to the owner's exposed operations. Each secret expires within 24 hours of issuance or rotation.
+  description: Temporary member grant issued by OTP exchange. Accepted only by the AI assisted control API, with read/write access limited to the owner's exposed operations, including the owner's subscription link and hosts, DIY center and account settings. Raw native configuration content and payment material remain outside the grant. Each secret expires within 24 hours of issuance or rotation.

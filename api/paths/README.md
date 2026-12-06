@@ -1,6 +1,6 @@
 # Path item shards
 
-`ai-assisted-control-auth.yaml` describes Mini App grant management and token exchange/renewal. `ai-assisted-control-member.yaml` lists each delegated account operation. `ai-assisted-control-docs.yaml` publishes the guide index and Markdown reads.
+`ai-assisted-control-auth.yaml` describes Mini App grant management and token exchange/renewal. `ai-assisted-control-member.yaml` lists each delegated account operation. `ai-assisted-control-account.yaml` adds delegated subscription-link/host reads, host renames, the DIY center and settings controls. `ai-assisted-control-docs.yaml` publishes the guide index and Markdown reads.
 
 `api-v1-admin-xnode-configurations-id.yaml` retains administrator-only native
 configuration deletion: 204 for removal, 404 for a missing document and 409 while

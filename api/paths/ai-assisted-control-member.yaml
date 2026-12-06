@@ -247,7 +247,7 @@ operation:
   get:
     tags: [AI assisted control]
     operationId: aiAssistedGetOperation
-    summary: Read an owned routing or hourly operation receipt
+    summary: Read an owned routing, DIY or hourly operation receipt
     security: [{ aiAssistedToken: [] }]
     parameters: [{ $ref: '../openapi.yaml#/components/parameters/ResourceID' }]
     responses:

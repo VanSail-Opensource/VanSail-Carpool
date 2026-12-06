@@ -2,10 +2,13 @@
 
 `ai_assisted_routes.go` registers signed member grant controls and the explicit
 bearer allowlist. `ai_assisted_tokens.go` handles OTP exchange, token metadata
-and revocation, secret rotation, balance amounts, owner-scoped routing and
+and revocation, secret rotation, balance amounts, owner-scoped routing, DIY and
 hourly receipts, and read-only fixed-term purchase quotes. The grant can queue
 hourly activation and disable under the same policy, revision and idempotency
-fence as the signed Mini App. `ai_assisted_docs.go` serves the release’s
+fence as the signed Mini App. It can also read the owner's subscription link and
+hosts, rename an owned host, read and save the DIY center, and manage
+preferences, display currency, the Telegram group tag and owned internal squads
+through the existing member handlers. `ai_assisted_docs.go` serves the release’s
 packaged member guides. `ai_assisted_tokens_test.go` exercises a signed grant,
 delegated preference, routing and hourly writes, credential separation, secret
 rotation, receipt ownership and revocation through the HTTP routes.

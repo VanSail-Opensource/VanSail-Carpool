@@ -15,6 +15,7 @@ import (
 // the grant even when the same owner can see them in the Mini App.
 var aiAssistedReceiptKinds = map[string]bool{
 	xnode.RoutingOperationKind:      true,
+	xnode.DIYOperationKind:          true,
 	hourlybilling.ActivateOperation: true,
 	hourlybilling.DisableOperation:  true,
 }

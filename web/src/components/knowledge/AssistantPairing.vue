@@ -90,7 +90,7 @@ onScopeDispose(() => {
 
 <template>
   <section class="assistant-pairing" aria-labelledby="control-authorize">
-    <h2 id="control-authorize">{{ t('knowledge.authorize') }}</h2>
+    <h2 id="control-authorize"><span class="control-step" aria-hidden="true">2</span>{{ t('knowledge.authorize') }}</h2>
     <p>{{ t('knowledge.codeHint') }}</p>
     <form class="pairing-form" @submit.prevent="generate">
       <UFormField :label="t('knowledge.name')" name="assistant">

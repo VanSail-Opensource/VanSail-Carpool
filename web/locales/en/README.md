@@ -1,6 +1,6 @@
 # English messages
 
-- `knowledge.json` owns the AI assisted control starter prompt, authorization code and active-token controls.
+- `knowledge.json` owns the AI assisted control starter prompt, capability summary, authorization code and active-token controls.
 
 - `admin-endpoints.json` owns administrator endpoint field labels, protocol
   context, draft validation, hopping controls and client compatibility.

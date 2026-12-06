@@ -131,6 +131,10 @@ func (s *Store) retryAttempt_SaveXNodeDIY(ctx context.Context, doc xnode.DIYDocu
 			return op.Receipt, err
 		}
 	}
+	// A delegated save must still hold its exact bearer at commit time.
+	if err = checkAIAssistedWrite(ctx, tx, doc.UserID); err != nil {
+		return op.Receipt, err
+	}
 	if plan == nil {
 		if _, err = tx.ExecContext(ctx, `UPDATE provider_operation_items SET status='succeeded',completed_at=$1,updated_at=$2 WHERE operation_id=$3`, stamp(now), stamp(now), op.Receipt.ID); err != nil {
 			return op.Receipt, err
