@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import SquadActivationDialog from '@/components/catalog/SquadActivationDialog.vue'
 import { localizedError, useI18n } from '@/i18n'
+import { formatMemberMoney } from '@/utils/displayCurrency'
 import { txbInputFromMinor } from '@/utils/format'
 import { hourlyActivationQuote, hourlyRequiredHours } from './hourlyHours'
 import HourlyLegacyBlock from './HourlyLegacyBlock.vue'
@@ -29,6 +30,7 @@ const enableDescription = computed(() => activationQuote.value ? t('hourly.enabl
   price: txbInputFromMinor(activationQuote.value.minor), rate: txbInputFromMinor(activationQuote.value.rateMinor),
 }) : '')
 const fundingSuspended = computed(() => data.value?.squads.some(item => item.enrollment?.status === 'funding_suspended') ?? false)
+const activeCount = computed(() => data.value?.squads.filter(item => item.enrollment && ['active', 'preparing'].includes(item.enrollment.status)).length ?? 0)
 function hoursFor(item: HourlySquad): number {
   return hourlyRequiredHours(item.offer, data.value?.policy.policy.activationHours ?? 0)
 }
@@ -106,10 +108,15 @@ async function disable(): Promise<void> {
     <template v-else-if="data">
       <InlineNotice v-if="fundingSuspended" tone="warning" :title="t('hourly.fundingSuspendedTitle')">{{ t('hourly.fundingSuspendedBody') }}</InlineNotice>
       <InlineNotice v-if="!data.policy.policy.salesEnabled">{{ t('hourly.salesPaused') }}</InlineNotice>
+      <div class="hourly-page__summary">
+        <span class="hourly-page__balance"><UIcon name="i-ph-wallet" aria-hidden="true" />{{ t('hourly.balance', { amount: formatMemberMoney(data.balance) }) }}</span>
+        <span v-if="activeCount" class="hourly-page__active"><UIcon name="i-ph-clock-countdown" aria-hidden="true" />{{ t('hourly.activeCount', { count: activeCount }) }}</span>
+      </div>
       <p v-if="!data.squads.length" class="hourly-page__terms hourly-page__empty">{{ t('hourly.empty') }}</p>
       <div v-else class="hourly-page__squads">
         <HourlySquadCard v-for="(item, index) in data.squads" :key="item.offer.groupId" :style="{ '--entry-delay': `${Math.min(index, 5) * 30}ms` }" :item="item" :busy="busy" :sales-enabled="data.policy.policy.salesEnabled" :hours="hoursFor(item)" @activate="activate(item)" @disable="requestDisable(item)" />
       </div>
+      <p v-if="data.squads.length" class="hourly-page__terms">{{ t('hourly.billingNote') }}</p>
     </template>
     <InlineNotice v-if="actionError || consentError" tone="warning">{{ actionError || consentError }}</InlineNotice>
     <OperationStatusNotice :receipt="hourly.operation.receipt.value" :error="hourly.operation.error.value" :checking="hourly.operation.checking.value" :message="operationMessage" @refresh="hourly.operation.refresh" />
@@ -123,6 +130,11 @@ async function disable(): Promise<void> {
 .hourly-page { display: grid; gap: 0.6rem; min-width: 0; }
 .hourly-page__sync { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; margin: 0; color: var(--text-faint); font-size: .7rem; }
 .hourly-page__sync .iconify { animation: hourly-sync 1s linear infinite; }
+.hourly-page__summary { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; color: var(--text-muted); font-size: .78rem; }
+.hourly-page__summary > span { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; }
+.hourly-page__summary .iconify { flex: none; color: var(--text-faint); font-size: .9rem; }
+.hourly-page__balance { font-family: var(--font-mono); color: var(--text); }
+.hourly-page__active { margin-inline-start: auto; }
 .hourly-page__terms { margin: 0.4rem 0 0; color: var(--text-muted); font-size: 0.82rem; line-height: 1.6; }
 .hourly-page__empty { padding-block: 1.5rem; text-align: center; }
 .hourly-page__squads { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: stretch; }

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { HourlySquad } from '@/api/hourly'
 import SquadPricingCard from '@/components/catalog/SquadPricingCard.vue'
+import StatusBadge from '@/components/common/StatusBadge.vue'
 import { useI18n } from '@/i18n'
 import { formatMemberMoney } from '@/utils/displayCurrency'
 import { formatDateTime } from '@/utils/format'
@@ -14,6 +15,15 @@ const canActivate = computed(() => !enrolled.value && props.salesEnabled && prop
 // A preparing enrollment can coexist with a full stock limit: the paid hour
 // continues while only new activations are refused.
 const capacityContinues = computed(() => enrolled.value && props.item.reasonCode === 'capacity')
+const statusTone = computed<'success' | 'warning' | 'danger' | null>(() => {
+  switch (props.item.enrollment?.status) {
+    case 'active': return 'success'
+    case 'preparing': return 'warning'
+    case 'funding_suspended': return 'danger'
+    default: return null
+  }
+})
+const statusLabel = computed(() => statusTone.value ? t(`hourly.status.${props.item.enrollment?.status ?? ''}`) : '')
 const reason = computed(() => {
   const key = `hourly.reasons.${props.item.reasonCode}`
   return props.item.reasonCode && t(key) !== key ? t(key) : t('hourly.notReady')
@@ -22,11 +32,15 @@ const reason = computed(() => {
 
 <template>
   <SquadPricingCard :squad="item.squad" :selected="false" :included="false" informational class="hourly-squad">
+    <template #status>
+      <StatusBadge v-if="statusTone" :tone="statusTone" :label="statusLabel" />
+    </template>
     <template #price>
       <span class="hourly-squad__price"><strong>{{ formatMemberMoney(item.offer.hourlyPrice) }}</strong><small>{{ t('hourly.perHour') }}</small></span>
     </template>
     <div class="hourly-squad__facts">
       <span v-if="enrolled && item.enrollment?.paidThrough"><UIcon name="i-ph-calendar-check" aria-hidden="true" />{{ t('hourly.paidThrough', { at: formatDateTime(item.enrollment.paidThrough) }) }}</span>
+      <span v-if="enrolled"><UIcon name="i-ph-arrows-clockwise" aria-hidden="true" />{{ t('hourly.renewsWhileIdle', { rate: formatMemberMoney(item.offer.hourlyPrice) }) }}</span>
       <span v-if="!enrolled && item.requiredBalance"><UIcon name="i-ph-wallet" aria-hidden="true" />{{ t('hourly.requiredBalance', { price: formatMemberMoney(item.requiredBalance), hours }) }}</span>
       <span v-if="capacityContinues" class="hourly-squad__reason"><UIcon name="i-ph-info" aria-hidden="true" />{{ t('hourly.capacityContinuity') }}</span>
       <span v-else-if="!enrolled && !canActivate" class="hourly-squad__reason"><UIcon name="i-ph-info" aria-hidden="true" />{{ reason }}</span>

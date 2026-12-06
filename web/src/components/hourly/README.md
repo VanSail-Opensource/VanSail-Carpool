@@ -31,9 +31,13 @@ while `legacyBlocked` is set.
 ## Cards, stock, funding and regression coverage
 
 `HourlySquadCard.vue` reuses the catalog `SquadPricingCard` presentation, adding
-paid-through time, upfront minimum enable cost/hours, activation eligibility, and
-capacity continuity. Enable/disable is a compact 44px toggle sitting beside the
-fact line; blocked items explain their reason without emitting mutations.
+a localized enrollment status badge, paid-through time, the hourly renewal rate
+(including idle hours), upfront minimum enable cost/hours, activation
+eligibility, and capacity continuity. `HourlyPage.vue` shows the owner's wallet
+balance and active squad count above the cards, plus one billing note stating
+that paid hours include unmetered traffic and that enabled squads renew even
+when idle. Enable/disable is a compact 44px toggle sitting beside the fact line;
+blocked items explain their reason without emitting mutations.
 
 When `reasonCode === "capacity"` (shared hourly/fixed-term seat stock is full),
 cards show the localized refusal reason, while existing `active` or `preparing`
@@ -49,10 +53,11 @@ unused prepaid time and requires fresh confirmation/prepayment on re-enable. Bot
 use durable operation receipts and stay fenced on live policy/offer/enrollment
 identity.
 
-`HourlyPage.test.ts` covers funding-suspension notices, activation-code and
-voluntary-disable consent invalidation on offer/enrollment replacement, legacy
-blocking, and failed terminal receipts. `useHourly.test.ts` verifies disposal
-prevents late replies from restarting receipt tracking or refreshes. Copy lives in
+`HourlyPage.test.ts` covers the wallet/active summary, status badge and renewal
+copy, funding-suspension notices, activation-code and voluntary-disable consent
+invalidation on offer/enrollment replacement, legacy blocking, and failed
+terminal receipts. `useHourly.test.ts` verifies disposal prevents late replies
+from restarting receipt tracking or refreshes. Copy lives in
 `../../../locales/*/hourly.json`; API types and requests live in `../../api/hourly.ts`.
 The standalone browser-admin editor lives in `../admin/hourly` with no Telegram controls.
 

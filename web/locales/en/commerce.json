@@ -17,7 +17,7 @@
     "nodes": "Nodes",
     "activationRequired": "Activation code required",
     "activationTitle": "Unlock this squad",
-    "activationDescription": "Enter the activation code for this selected squad. It is used only for this purchase.",
+    "activationDescription": "Enter the activation code for this selected squad. It is used only for this activation.",
     "activationCodeLabel": "Activation code",
     "activationCodeHint": "Codes are checked securely by the server and are not saved in the app.",
     "activationContinue": "Continue",
