@@ -44,15 +44,17 @@ A successful activation mounts `HourlyMoment.vue` in its `acquired` tone: one
 short, non-blocking glass receipt with an animated seal, a small accent burst
 and a card sweep/glow. It states the prepaid hours, the exact amount and
 unmetered traffic, then removes itself. The acknowledgement is driven by the
-settled operation receipt, not the queued request; reduced motion keeps a static
-receipt for a shorter beat and disables particles, sweeps and glow.
+settled operation receipt, not the queued request and emits the Telegram success
+haptic; reduced motion keeps a static receipt for a shorter beat and disables
+particles, sweeps and glow.
 
 Opening the disable confirmation dims and desaturates that card with a slow
 falling mote, so the choice reads as a departure before anything is submitted.
 A settled disable mounts the same component in its `released` tone: a slower,
 muted receipt that states the stopped access and that unused prepaid time is not
-refunded, while the card stays desaturated for the moment. Both overlays never
-capture pointer events and do not move keyboard focus.
+refunded, while the card stays desaturated for the moment and a warning haptic
+marks the stop. Both overlays never capture pointer events and do not move
+keyboard focus.
 
 When `reasonCode === "capacity"` (shared hourly/fixed-term seat stock is full),
 cards show the localized refusal reason, while existing `active` or `preparing`

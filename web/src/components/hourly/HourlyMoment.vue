@@ -2,6 +2,7 @@
 import { computed, onMounted, onScopeDispose, shallowRef } from 'vue'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { useI18n } from '@/i18n'
+import { notifyHaptic } from '@/utils/telegram'
 
 const props = defineProps<{ tone: 'acquired' | 'released'; name: string; hours?: number; price?: string }>()
 const emit = defineEmits<{ done: [] }>()
@@ -15,6 +16,7 @@ let exit: number | undefined
 // One short-lived, non-blocking acknowledgement. Reduced motion keeps the
 // settled receipt static for a shorter beat instead of particles or drifts.
 onMounted(() => {
+  notifyHaptic(released.value ? 'warning' : 'success')
   const duration = released.value ? (reducedMotion.value ? 1_800 : 3_000) : (reducedMotion.value ? 1_500 : 2_600)
   life = globalThis.window.setTimeout(() => {
     leaving.value = true
