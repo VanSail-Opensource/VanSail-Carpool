@@ -69,18 +69,6 @@ func (r *compileReads) XNodeGroups(ctx context.Context) ([]Group, error) {
 	return items, err
 }
 
-// XNodeDedicatedSquads forwards the optional local merchandising source so
-// compiled terminals and dedicated-IP nodes can see manual squad marks.
-func (r *compileReads) XNodeDedicatedSquads(ctx context.Context) (map[string]bool, error) {
-	source, ok := r.Repository.(interface {
-		XNodeDedicatedSquads(context.Context) (map[string]bool, error)
-	})
-	if !ok {
-		return nil, nil
-	}
-	return source.XNodeDedicatedSquads(ctx)
-}
-
 func (r *compileReads) XNodeIdentities(ctx context.Context) ([]Identity, error) {
 	if r.identitiesLoaded {
 		return r.identities, nil

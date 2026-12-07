@@ -9234,6 +9234,13 @@
           "notNull": false,
           "default": null,
           "primaryKey": 0
+        },
+        {
+          "name": "dedicated_ipv6",
+          "type": "bigint",
+          "notNull": true,
+          "default": "0",
+          "primaryKey": 0
         }
       ]
     },

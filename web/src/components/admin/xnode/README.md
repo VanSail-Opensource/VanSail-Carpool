@@ -430,11 +430,13 @@ The original read/error/retry and write guards remain authoritative. Pinned-core
 configuration validation uses a compact result placeholder and retains its
 validation/error messages and save guards.
 
-`XNodeReverseProxySettings.vue` is the node editor's mode and entry-profile
-section. A normal node only renders the mode selector. Selecting a reverse-proxy
-terminal shows an entry-node selector and a read-only explanation: the panel
-derives the portal encryption pair, bridge credentials, port and per-member IPv6
-from the entry profile, so no tag, address, key or IPv6 field exists. The
-component validates that a terminal has an entry and that a normal node has none;
-`XNodeNodes.vue` owns the draft guard and save wiring. `XNodeInventory.vue` adds a
-reverse-terminal marker to the node summary.
+`XNodeReverseProxySettings.vue` is the node editor's egress and terminal-mode
+section. Every node can toggle optional `dedicatedIpv6` independently (deriving
+per-member `fd00:e730::/64` egress without touching IPv4 or squad display
+flags). Normal nodes only add the reverse-proxy selector if not locked as an
+active entry profile. Selecting `reverse_proxy` reveals an available
+entry-profile selector (excluding already-claimed entries and warning when no
+entries exist); the panel derives the portal keypair, bridges, address and port
+automatically. `XNodeNodes.vue` owns the draft guard, active-entry lock and save
+wiring. `XNodeInventory.vue` displays terminal/entry relationships and
+`dedicatedIpv6` badges.

@@ -36,6 +36,9 @@ func (s *Service) compileWithFirstSync(ctx context.Context, node string) (wire.C
 func compiledFirstSyncSubjects(config wire.Config, reads *compileReads) (map[int64]FirstSyncSubject, error) {
 	subjects := make(map[int64]FirstSyncSubject)
 	for _, user := range config.Users {
+		if isReverseBridgeUserID(user.ID) {
+			continue
+		}
 		principal, ok := reads.byID[int64(user.ID)]
 		if !ok {
 			return nil, ErrConflict

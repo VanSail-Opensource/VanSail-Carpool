@@ -108,11 +108,19 @@ func TestReversePortalPairDerivesClientEncryption(t *testing.T) {
 }
 
 func TestDedicatedIPv6AddsPerMemberULAOutboundAndRule(t *testing.T) {
-	service := NewService(&egressRepository{}, nil, nil, nil, nil)
+	service := NewService(&egressRepository{
+		identities: map[int64]Identity{7: {ProxyUserID: 7, UserID: "member-7"}},
+		users:      map[string]model.User{"member-7": {ID: "member-7", TelegramID: 1234567890}},
+	}, nil, nil, nil, nil)
 	outs := []any{map[string]any{"tag": "direct", "protocol": "freedom"}}
 	rules := []any{}
-	dedicated := map[int64]int64{7: 1234567890}
-	outs, rules, err := service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal}, []wire.User{{ID: 7}}, dedicated, map[string]any{"inbounds": []any{}}, outs, rules, false)
+	native := map[string]any{"inbounds": []any{}}
+	// Normal nodes without DedicatedIPv6 enabled stay unchanged even for members with Telegram IDs.
+	plainOuts, plainRules, err := service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal, DedicatedIPv6: false}, []wire.User{{ID: 7}}, native, outs, rules, false)
+	if err != nil || len(plainOuts) != 1 || len(plainRules) != 0 {
+		t.Fatalf("disabled egress = %d outbounds %d rules, %v", len(plainOuts), len(plainRules), err)
+	}
+	outs, rules, err = service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal, DedicatedIPv6: true}, []wire.User{{ID: 7}}, native, outs, rules, false)
 	if err != nil || len(outs) != 2 || len(rules) != 1 {
 		t.Fatalf("egress = %d outbounds %d rules, %v", len(outs), len(rules), err)
 	}
@@ -120,8 +128,44 @@ func TestDedicatedIPv6AddsPerMemberULAOutboundAndRule(t *testing.T) {
 	if outbound["sendThrough"] != "fd00:e730::12:3456:7890" {
 		t.Fatalf("sendThrough = %v", outbound["sendThrough"])
 	}
+	if routing, _ := native["routing"].(map[string]any); routing["domainStrategy"] != "IPIfNonMatch" {
+		t.Fatalf("domainStrategy = %v", routing["domainStrategy"])
+	}
 	data, _ := json.Marshal(rules[0])
 	if string(data) != `{"ip":["::/0"],"outboundTag":"xnode-ula-7","type":"field","user":["regexp:^user@7:[0-9a-f]{32}@[0-9a-f]{24}$"]}` {
 		t.Fatalf("rule = %s", data)
+	}
+}
+
+func TestEnsureIPv4DefaultRequiresUseIPv4AndPlacesFirst(t *testing.T) {
+	outs := []any{map[string]any{"tag": "direct", "protocol": "freedom"}}
+	resolved, tag := ensureIPv4Default(outs)
+	if tag != "direct-v4" || len(resolved) != 2 || resolved[0].(map[string]any)["tag"] != "direct-v4" {
+		t.Fatalf("ensureIPv4Default = (%s, %v)", tag, resolved)
+	}
+	outsWithIPv4 := []any{
+		map[string]any{"tag": "warp", "protocol": "socks"},
+		map[string]any{"tag": "direct-v4", "protocol": "freedom", "streamSettings": map[string]any{"sockopt": map[string]any{"domainStrategy": "UseIPv4"}}},
+	}
+	reordered, tag2 := ensureIPv4Default(outsWithIPv4)
+	if tag2 != "direct-v4" || len(reordered) != 2 || reordered[0].(map[string]any)["tag"] != "direct-v4" {
+		t.Fatalf("ensureIPv4Default reorder = (%s, %v)", tag2, reordered)
+	}
+}
+
+func TestUserMetricsOmitsActiveLeasesUnlessEnabled(t *testing.T) {
+	disabledJSON, err := json.Marshal(UserMetrics{ActiveIPs: 2, ActiveLeases: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(disabledJSON), "activeLeases") {
+		t.Fatalf("disabled whitelist leaked activeLeases: %s", disabledJSON)
+	}
+	enabledJSON, err := json.Marshal(UserMetrics{ActiveIPs: 2, ActiveLeases: 1, includeActiveLeases: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(enabledJSON), `"activeLeases":1`) {
+		t.Fatalf("enabled whitelist missing activeLeases: %s", enabledJSON)
 	}
 }

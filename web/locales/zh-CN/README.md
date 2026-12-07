@@ -47,7 +47,8 @@ than in Vue templates, composables, or API clients.
 - `admin-usdt.json` ? Chinese built-in USDT configuration, status and review copy.
 
 `xnode.json` owns node enrollment, shared policy, Xray/snippet editing and live metrics.
-`xnode-reverse-proxy.json` owns the terminal mode, entry-profile selection and automatic dedicated IPv6 copy; it is merged into `xnode` at runtime.
+`xnode-reverse-proxy.json` owns the terminal mode, entry-profile selection and per-node dedicated IPv6 copy; it is merged into `xnode` at runtime.
+`dedicated-ip.json` owns the Simplified Chinese member dedicated IPv6 golden-ticket showcase copy.
 
 - `public-subscription.json` provides public bearer subscription, format and import guidance.
 

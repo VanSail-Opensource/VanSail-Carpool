@@ -50,7 +50,7 @@ func (s *Service) saveNode(ctx context.Context, node Node, settings NodeSettings
 		return node, err
 	}
 	for _, other := range nodes {
-		if other.Mode == NodeModeReverseProxy && other.EntryNodeID == node.ID && other.ID != node.ID {
+		if other.Mode == NodeModeReverseProxy && other.EntryNodeID == node.ID && other.ID != node.ID && other.RetiredAt == nil && other.RemovingAt == nil {
 			if node.Mode != NodeModeNormal || !node.Enabled {
 				return node, ErrConflict
 			}
@@ -111,5 +111,12 @@ func (s *Service) saveNode(ctx context.Context, node Node, settings NodeSettings
 	if err != nil {
 		return node, err
 	}
-	return s.persistNodeDDNS(ctx, node, settings.DDNSBindings, actor)
+	saved, err := s.persistNodeDDNS(ctx, node, settings.DDNSBindings, actor)
+	if err != nil {
+		return saved, err
+	}
+	if s.master != nil {
+		s.master.wakeState()
+	}
+	return saved, nil
 }

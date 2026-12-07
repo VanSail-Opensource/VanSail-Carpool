@@ -38,7 +38,7 @@ const reason = computed(() => {
     <template #price>
       <span class="hourly-squad__price"><strong>{{ formatMemberMoney(item.offer.hourlyPrice) }}</strong><small>{{ t('hourly.perHour') }}</small></span>
     </template>
-    <span v-if="leaving" class="hourly-squad__veil" aria-hidden="true"><i /><i /><i /></span>
+    <span v-if="leaving" class="hourly-squad__veil" aria-hidden="true" />
     <div class="hourly-squad__facts">
       <span v-if="enrolled && item.enrollment?.paidThrough"><UIcon name="i-ph-calendar-check" aria-hidden="true" />{{ t('hourly.paidThrough', { at: formatDateTime(item.enrollment.paidThrough) }) }}</span>
       <span v-if="enrolled"><UIcon name="i-ph-arrows-clockwise" aria-hidden="true" />{{ t('hourly.renewsWhileIdle', { rate: formatMemberMoney(item.offer.hourlyPrice) }) }}</span>
@@ -69,8 +69,7 @@ const reason = computed(() => {
 .hourly-squad--acquired::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 28%, color-mix(in srgb, var(--accent) 24%, transparent) 48%, transparent 68%); transform: translateX(-130%); animation: hourly-acquired-sweep 880ms 100ms cubic-bezier(.22, 1, .36, 1) both; }
 .hourly-squad--leaving { filter: saturate(.18) brightness(.72); opacity: .44; border-style: dashed; border-color: color-mix(in srgb, #7492b8 42%, var(--line)); transform: scale(.985); }
 .hourly-squad--released { filter: saturate(.15); opacity: .58; transition-duration: 720ms; }
-.hourly-squad__veil { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, #1c2838 28%, transparent), transparent 68%); animation: hourly-leave-veil 480ms ease-out both; }
-.hourly-squad__veil i { display: none; }
+.hourly-squad__veil { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, #1c2838 28%, transparent), transparent 68%); }
 .hourly-squad__price { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.2rem; }
 .hourly-squad__price strong { font: 600 1.05rem var(--font-mono); overflow-wrap: anywhere; }
 .hourly-squad__price small { color: var(--text-muted); font-size: 0.65rem; white-space: nowrap; }
@@ -84,16 +83,16 @@ const reason = computed(() => {
 .hourly-squad__action:active { transform: scale(0.97); }
 @media (hover: hover) { .hourly-squad:not(.hourly-squad--leaving):not(.hourly-squad--released):hover { transform: translateY(-1px); } }
 @media (max-width: 430px) { .hourly-squad__action { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hourly-squad__veil { animation: hourly-leave-veil 480ms ease-out both; }
+}
 @media (prefers-reduced-motion: reduce) {
   .hourly-squad { transition: none; }
   .hourly-squad--acquired, .hourly-squad--acquired::after { animation: none; }
-  .hourly-squad__veil, .hourly-squad__veil i { animation: none; }
-  .hourly-squad__veil i { display: none; }
   .hourly-squad__action { transition: none; }
   .hourly-squad__action:active, .hourly-squad:hover { transform: none; }
 }
 @keyframes hourly-acquired-glow { 0% { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 30%, transparent); } 35% { box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--accent) 12%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @keyframes hourly-acquired-sweep { to { transform: translateX(130%); } }
 @keyframes hourly-leave-veil { from { opacity: 0; } to { opacity: 1; } }
-@keyframes hourly-leave-fall { 0% { opacity: 0; transform: translateY(-0.2rem) scale(0.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(2.4rem) scale(0.85); } }
 </style>

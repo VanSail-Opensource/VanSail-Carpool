@@ -1,0 +1,25 @@
+{
+  "dedicatedIp": {
+    "badge": "独立 IP",
+    "inspectLabel": "查看独立 IPv6 详情",
+    "ticket": {
+      "eyebrow": "专属出口凭证",
+      "title": "独立 IPv6 专线架构",
+      "subtitle": "贴近真实家庭宽带的独立 IPv6 出口身份，并保留高可用共享 IPv4 双栈回退。",
+      "prefixLabel": "SLAAC ULA 模型",
+      "slaac": {
+        "title": "真实宽带级 SLAAC 模拟",
+        "body": "还原家用光纤宽带的 IPv6 SLAAC 无状态地址分配与随机接口标识特征，网络指纹最接近真实家庭宽带环境。"
+      },
+      "rotation": {
+        "title": "每日自动轮换",
+        "body": "专属 IPv6 出口地址按天周期自动轮换，持续保持干净信誉与高通过率，无需手动更换配置。"
+      },
+      "scope": {
+        "title": "仅限 IPv6 独立 · IPv4 保持共享",
+        "body": "独立地址仅分配给已启用节点上的 IPv6 出口流量；IPv4 目标流量将继续使用节点共享出口，保持稳定双栈兼容。"
+      },
+      "footnote": "车队徽标仅用于展示区分；实际网络按单个节点的独立开关生效。"
+    }
+  }
+}

@@ -41,12 +41,13 @@ type LimitCountdown struct {
 }
 
 type UserMetrics struct {
-	ActivityStatus    string     `json:"activityStatus"`
-	ActivityExpiresAt *time.Time `json:"activityExpiresAt"`
-	Connections       int64      `json:"connections"`
-	TotalConnections  *string    `json:"totalConnections"`
-	ActiveIPs         int        `json:"activeIps"`
-	ActiveLeases      int        `json:"activeLeases"`
+	ActivityStatus      string     `json:"activityStatus"`
+	ActivityExpiresAt   *time.Time `json:"activityExpiresAt"`
+	Connections         int64      `json:"connections"`
+	TotalConnections    *string    `json:"totalConnections"`
+	ActiveIPs           int        `json:"activeIps"`
+	ActiveLeases        int        `json:"activeLeases"`
+	includeActiveLeases bool
 	// Admission limits mirror the committed global policy. Zero means the
 	// metric is unlimited, so members can render usage without inventing caps.
 	ConnectionLimit            int             `json:"connectionLimit"`
@@ -62,6 +63,20 @@ type UserMetrics struct {
 	LimitCountdown             *LimitCountdown `json:"limitCountdown,omitempty"`
 	FetchedAt                  time.Time       `json:"fetchedAt"`
 }
+
+func (m UserMetrics) MarshalJSON() ([]byte, error) {
+	type alias UserMetrics
+	var activeLeases *int
+	if m.includeActiveLeases {
+		value := m.ActiveLeases
+		activeLeases = &value
+	}
+	return json.Marshal(struct {
+		alias
+		ActiveLeases *int `json:"activeLeases,omitempty"`
+	}{alias: alias(m), ActiveLeases: activeLeases})
+}
+
 type UserLimit struct {
 	NodeID string `json:"nodeId"`
 	Reason string `json:"reason"`

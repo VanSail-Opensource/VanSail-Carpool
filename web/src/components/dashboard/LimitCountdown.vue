@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
 import type { XNodeUserMetrics } from '@/api/xnodeMember'
+import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { useI18n } from '@/i18n'
 
 const props = defineProps<{ countdown: NonNullable<XNodeUserMetrics['limitCountdown']> }>()
 const { t } = useI18n()
+const { reducedMotion } = useMotionPreferences()
 const kind = computed(() => props.countdown.kind)
 const total = computed(() => Math.max(1, props.countdown.totalSeconds))
 const seconds = shallowRef(props.countdown.remainingSeconds)
 const meter = useTemplateRef<globalThis.HTMLElement>('meter')
 let deadline = 0
 let frame = 0
+let timer: ReturnType<typeof globalThis.setInterval> | undefined
 let activeKind = ''
 let activeTotal = 0
 
@@ -27,10 +30,23 @@ function paint(): void {
   meter.value.style.transform = `scaleX(${progress})`
 }
 
+function schedule(): void {
+  stop()
+  if (globalThis.document.hidden || left() <= 0) return
+  if (reducedMotion.value) {
+    timer = globalThis.setInterval(() => {
+      paint()
+      if (left() <= 0) stop()
+    }, 1000)
+    return
+  }
+  frame = globalThis.requestAnimationFrame(tick)
+}
+
 function tick(): void {
   frame = 0
   paint()
-  if (left() > 0) frame = globalThis.requestAnimationFrame(tick)
+  if (!reducedMotion.value && left() > 0) frame = globalThis.requestAnimationFrame(tick)
 }
 
 function start(): void {
@@ -40,7 +56,7 @@ function start(): void {
   deadline = globalThis.performance.now() + props.countdown.remainingSeconds * 1000
   seconds.value = props.countdown.remainingSeconds
   paint()
-  if (props.countdown.remainingSeconds > 0) frame = globalThis.requestAnimationFrame(tick)
+  schedule()
 }
 
 function rebase(next: NonNullable<XNodeUserMetrics['limitCountdown']>): void {
@@ -55,6 +71,8 @@ function rebase(next: NonNullable<XNodeUserMetrics['limitCountdown']>): void {
 function stop(): void {
   if (frame) globalThis.cancelAnimationFrame(frame)
   frame = 0
+  if (timer) globalThis.clearInterval(timer)
+  timer = undefined
 }
 
 function visibility(): void {
@@ -63,9 +81,13 @@ function visibility(): void {
     return
   }
   paint()
-  if (left() > 0) frame = globalThis.requestAnimationFrame(tick)
+  schedule()
 }
 
+watch(reducedMotion, () => {
+  paint()
+  schedule()
+})
 watch(() => props.countdown, rebase, { immediate: true })
 onMounted(paint)
 globalThis.document.addEventListener('visibilitychange', visibility)

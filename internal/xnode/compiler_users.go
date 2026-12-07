@@ -63,55 +63,27 @@ func (s *Service) accessibleNodeIDs(ctx context.Context, userID string) (map[str
 	return out, nil
 }
 
-func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]any, global GlobalConfig) ([]wire.User, map[int64]int64, error) {
+func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]any, global GlobalConfig) ([]wire.User, error) {
 	users := []wire.User{}
-	dedicated := map[int64]int64{}
 	if !node.Enabled {
-		return users, dedicated, nil
+		return users, nil
 	}
 	identities, err := s.repo.XNodeIdentities(ctx)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	inbounds, ok := native["inbounds"].([]any)
 	if !ok {
-		return nil, nil, ErrInvalid
+		return nil, ErrInvalid
 	}
 	byTag := map[string]map[string]any{}
 	for _, item := range inbounds {
 		inbound, ok := item.(map[string]any)
 		if !ok {
-			return nil, nil, ErrInvalid
+			return nil, ErrInvalid
 		}
 		tag, _ := inbound["tag"].(string)
 		byTag[tag] = inbound
-	}
-	groups, err := s.repo.XNodeGroups(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	dedicatedGroup := map[string]bool{}
-	if source, ok := s.repo.(interface {
-		XNodeDedicatedSquads(context.Context) (map[string]bool, error)
-	}); ok {
-		flags, err := source.XNodeDedicatedSquads(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		dedicatedGroup = flags
-	}
-	dedicatedTags := map[string]bool{}
-	if len(dedicatedGroup) > 0 {
-		for _, group := range groups {
-			if !dedicatedGroup[group.ID] {
-				continue
-			}
-			for _, binding := range group.Bindings {
-				if binding.NodeID == node.ID {
-					dedicatedTags[binding.InboundTag] = true
-				}
-			}
-		}
 	}
 	for _, identity := range identities {
 		if isPAYGIdentity(identity) || isHourlyIdentity(identity) {
@@ -121,7 +93,7 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 			user, err := s.serviceUser(ctx, identity, node, byTag)
 			user.ReplacesID = int(identity.ReplacesID)
 			if err != nil {
-				return nil, nil, err
+				return nil, err
 			}
 			if len(user.InboundTags) > 0 {
 				users = append(users, user)
@@ -130,22 +102,22 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 		}
 		tags, period, err := s.eligibleTags(ctx, identity.UserID, node.ID)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		if len(tags) == 0 {
 			continue
 		}
 		purchase, err := s.EffectivePurchase(ctx, identity.UserID)
 		if err != nil || purchase == nil {
-			return nil, nil, err
+			return nil, err
 		}
 		credentials, err := loadCredentials(s.vault, identity)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		until, err := s.continuityUntil(ctx, *purchase)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		user := wire.User{ID: int(identity.ProxyUserID), UUID: credentials.UUID, InboundTags: tags, AccountingPeriod: period.ID, ValidUntil: &until, Credentials: map[string]json.RawMessage{}}
 		user.ReplacesID = int(identity.ReplacesID)
@@ -155,35 +127,20 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 		for _, tag := range tags {
 			inbound := byTag[tag]
 			if inbound == nil {
-				return nil, nil, ErrInvalid
+				return nil, ErrInvalid
 			}
 			credential, err := inboundCredential(inbound, credentials)
 			if err != nil {
-				return nil, nil, err
+				return nil, err
 			}
 			user.Credentials[tag] = credential
-		}
-		if len(dedicatedTags) > 0 {
-			for _, tag := range tags {
-				if !dedicatedTags[tag] {
-					continue
-				}
-				member, err := s.repo.UserByID(ctx, identity.UserID)
-				if err != nil {
-					return nil, nil, err
-				}
-				if member.TelegramID > 0 {
-					dedicated[identity.ProxyUserID] = member.TelegramID
-				}
-				break
-			}
 		}
 		users = append(users, user)
 	}
 	payg, err := s.paygUsers(ctx, node, byTag)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	hourly, err := s.hourlyUsers(ctx, node, byTag)
-	return append(append(users, payg...), hourly...), dedicated, err
+	return append(append(users, payg...), hourly...), err
 }

@@ -17,7 +17,7 @@ export function hourlyFixture(params: URLSearchParams): { view: HourlyAccountVie
     id: `squad-${index}`, groupId: `group-${index}`, name, description: '', features: [], billingMode: 'combo',
     profile: { type: 'international_network', portMbps: 1000, countryCode: ['JP', 'SG', 'DE'][index], upstreamCarriers: [] },
     paygPrice: hourlyMoney('100'), price: hourlyMoney('0'), visible: true, upstreamPresent: true,
-    stockHeldByCurrentUser: false, stockLimit: 100, stockRemaining: capacity ? 0 : 80, activationRequired: params.has('activation') && index === 0, dedicatedIp: false,
+    stockHeldByCurrentUser: false, stockLimit: 100, stockRemaining: capacity ? 0 : 80, activationRequired: params.has('activation') && index === 0, dedicatedIp: params.has('dedicated') && index === 0,
     accessibleNodes: [], createdAt: now, updatedAt: now,
   }))
   // The admin catalog lists Charge by traffic squads too; the hourly offer

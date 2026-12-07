@@ -68,7 +68,7 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err != nil {
 		return wire.Config{}, err
 	}
-	users, dedicated, err := s.nodeUsers(ctx, node, native, global)
+	users, err := s.nodeUsers(ctx, node, native, global)
 	if err != nil {
 		return wire.Config{}, err
 	}
@@ -178,7 +178,7 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err != nil {
 		return wire.Config{}, err
 	}
-	outs, rules, err = s.applyDedicatedEgress(ctx, node, users, dedicated, native, outs, rules, portalInjected)
+	outs, rules, err = s.applyDedicatedEgress(ctx, node, users, native, outs, rules, portalInjected)
 	if err != nil {
 		return wire.Config{}, err
 	}

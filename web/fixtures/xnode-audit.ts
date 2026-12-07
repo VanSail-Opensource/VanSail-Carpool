@@ -32,8 +32,8 @@ const trace = { calls: [] as string[], copies: [] as string[], writes: [] as unk
 globalThis.addEventListener('catalog-quota-save', event => trace.writes.push((event as CustomEvent).detail))
 const stamp = '2026-10-15T00:00:00Z'
 const nodes: XNode[] = params.has('empty') ? [] : [
-  { removingAt: params.has('removing') ? new Date().toISOString() : undefined, mode: params.has('reverse-proxy') ? 'reverse_proxy' : 'normal', entryNodeId: params.has('reverse-proxy') ? '22222222-2222-4222-8222-222222222222' : '', id: '11111111-1111-4111-8111-111111111111', name: 'Amsterdam', countryCode: 'NL', providerName: 'Fixture', enabled: true, configId: 'shared', agentId: 'fixture-agent-one', desiredRevision: 3, acceptedRevision: 3, appliedRevision: 3 },
-  { mode: 'normal', id: '22222222-2222-4222-8222-222222222222', name: 'Singapore', countryCode: 'SG', providerName: 'Fixture', enabled: true, configId: 'shared', desiredRevision: 0, acceptedRevision: 0, appliedRevision: 0 },
+  { removingAt: params.has('removing') ? new Date().toISOString() : undefined, mode: params.has('reverse-proxy') ? 'reverse_proxy' : 'normal', entryNodeId: params.has('reverse-proxy') ? '22222222-2222-4222-8222-222222222222' : '', dedicatedIpv6: params.has('reverse-proxy'), id: '11111111-1111-4111-8111-111111111111', name: 'Amsterdam', countryCode: 'NL', providerName: 'Fixture', enabled: true, configId: 'shared', agentId: 'fixture-agent-one', desiredRevision: 3, acceptedRevision: 3, appliedRevision: 3 },
+  { mode: 'normal', dedicatedIpv6: false, id: '22222222-2222-4222-8222-222222222222', name: 'Singapore', countryCode: 'SG', providerName: 'Fixture', enabled: true, configId: 'shared', desiredRevision: 0, acceptedRevision: 0, appliedRevision: 0 },
 ]
 pricingAnalysisApi.data = async (_dataset, query, signal) => {
   trace.calls.push('node-cost:' + String(query?.node))

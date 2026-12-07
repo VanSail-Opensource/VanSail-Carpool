@@ -66,6 +66,7 @@ import enAdminWorkflows from '../../locales/en/admin-workflows.json'
 import enActivity from '../../locales/en/activity.json'
 import enAffiliates from '../../locales/en/affiliates.json'
 import enCommerce from '../../locales/en/commerce.json'
+import enDedicatedIp from '../../locales/en/dedicated-ip.json'
 import enCommunity from '../../locales/en/community.json'
 import enConnections from '../../locales/en/connections.json'
 import enSubscription from '../../locales/en/subscription.json'
@@ -89,6 +90,7 @@ import zhAdminWorkflows from '../../locales/zh-CN/admin-workflows.json'
 import zhActivity from '../../locales/zh-CN/activity.json'
 import zhAffiliates from '../../locales/zh-CN/affiliates.json'
 import zhCommerce from '../../locales/zh-CN/commerce.json'
+import zhDedicatedIp from '../../locales/zh-CN/dedicated-ip.json'
 import zhCommunity from '../../locales/zh-CN/community.json'
 import zhConnections from '../../locales/zh-CN/connections.json'
 import zhSubscription from '../../locales/zh-CN/subscription.json'
@@ -117,7 +119,7 @@ const en = {
  ...enIPLookupLive,
   ...enSubscription,
   ...enSettings,
-  ...enCore, ...enRecovery, ...enAffiliates, ...enActivity, ...enCommerce, ...enPaymentCrypto, ...enCommunity, ...enMember, ...enConnections, ...enHome, ...enAdminCore, ...enAdminOnboarding, ...enAdminData,
+  ...enCore, ...enRecovery, ...enAffiliates, ...enActivity, ...enCommerce, ...enDedicatedIp, ...enPaymentCrypto, ...enCommunity, ...enMember, ...enConnections, ...enHome, ...enAdminCore, ...enAdminOnboarding, ...enAdminData,
   ...enAdminActivity, ...enAdminDraw, ...enAdminCommunity, ...enAdminCatalog, ...enAdminOperations, ...enAdminWorkflows, ...enSquadProfile, ...enStatistics,
 }
 const zhCN: typeof en = {
@@ -136,7 +138,7 @@ const zhCN: typeof en = {
  ...zhIPLookupLive,
   ...zhSubscription,
   ...zhSettings,
-  ...zhCore, ...zhRecovery, ...zhAffiliates, ...zhActivity, ...zhCommerce, ...zhPaymentCrypto, ...zhCommunity, ...zhMember, ...zhConnections, ...zhHome, ...zhAdminCore, ...zhAdminOnboarding, ...zhAdminData,
+  ...zhCore, ...zhRecovery, ...zhAffiliates, ...zhActivity, ...zhCommerce, ...zhDedicatedIp, ...zhPaymentCrypto, ...zhCommunity, ...zhMember, ...zhConnections, ...zhHome, ...zhAdminCore, ...zhAdminOnboarding, ...zhAdminData,
   ...zhAdminActivity, ...zhAdminDraw, ...zhAdminCommunity, ...zhAdminCatalog, ...zhAdminOperations, ...zhAdminWorkflows, ...zhSquadProfile, ...zhStatistics,
 }
 

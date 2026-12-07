@@ -81,6 +81,15 @@ func (s *Service) removeNode(ctx context.Context, id, actor, operation string) (
 		return true, nil
 	}
 	s.mu.Lock()
+	nodes, err := s.repo.XNodeNodes(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, other := range nodes {
+		if other.ID != id && other.Mode == NodeModeReverseProxy && other.EntryNodeID == id && other.RetiredAt == nil {
+			return false, ErrConflict
+		}
+	}
 	version, err := s.removalVersion(ctx, id)
 	var changes []RoutingPlan
 	if err == nil {

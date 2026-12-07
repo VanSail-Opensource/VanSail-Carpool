@@ -1,14 +1,22 @@
 {
   "xnode": {
     "reverseProxy": {
-      "title": "反向代理终端",
+      "title": "反向代理与 IPv6 出口",
       "mode": "节点模式",
-      "modeHint": "反向代理终端会根据所选入口配置自动派生门户凭据、反向出口与成员 IPv6，无需手动填写密钥或标签。",
+      "modeHint": "反向代理终端会根据所选入口节点自动派生门户凭据与反向隧道，无需手动填写密钥或标签。",
       "normal": "普通入口节点",
       "terminal": "反向代理终端",
       "entryProfile": "入口节点配置",
       "entryProfileHint": "选择作为成员入口的普通节点。面板会自动在入口节点上开通对应门户。",
-      "autoHint": "面板会自动派生门户加密密钥对、每位成员一个桥接身份，并按 Telegram ID 生成独立 IPv6 地址。启用此模式会改变入口配置的编译结果。",
+      "emptyEntries": "当前没有可用作入口节点的已启用普通节点。",
+      "entryTaken": "{name}（已绑定终端）",
+      "activeEntryLocked": "该普通节点正作为反向代理终端的入口节点。请先停用、迁移或下线对应终端后再禁用或切换模式。",
+      "autoHint": "面板会自动为每位活跃入口成员派生门户加密密钥对与桥接身份。启用该模式会更新入口节点的编译配置。",
+      "dedicatedIpv6": "独立 IPv6 ULA 出口",
+      "dedicatedIpv6Hint": "节点级可选开关：为本节点编译每用户 fd00:e730::/64 专属 IPv6 出口规则以配合本地 SLAAC 守护进程（IPv4 保持共享）。车队徽标仅作展示。",
+      "dedicatedIpv6Badge": "独立 IPv6",
+      "linkedEntry": "入口：{name}",
+      "linkedTerminal": "出口：{name}",
       "badge": "反向代理终端"
     }
   }

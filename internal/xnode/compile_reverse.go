@@ -49,7 +49,7 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 	}
 	for _, user := range users {
 		proxyID := int64(user.ID)
-		if proxyID <= 0 || seen[proxyID] || user.ID >= int(1<<52) {
+		if proxyID <= 0 || seen[proxyID] || isReverseBridgeUserID(user.ID) {
 			continue
 		}
 		identity, err := s.repo.XNodeIdentity(ctx, proxyID)
@@ -79,7 +79,7 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 		users = append(users, wire.User{
 			ID: bridgeID, UUID: uuid, InboundTags: []string{AutoReversePortalTag},
 			Credentials:     map[string]json.RawMessage{AutoReversePortalTag: account},
-			ConnectionLimit: 1, SpeedLimitMbps: 0,
+			ConnectionLimit: 0, SpeedLimitMbps: 0,
 		})
 		rules = append(rules, map[string]any{
 			"type": "field", "user": []string{userMatcher(proxyID)}, "outboundTag": tag,
@@ -123,16 +123,10 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 	outs, directTag := ensureIPv4Default(outs)
 	used := outboundTags(outs)
 	seen := map[int64]bool{}
+	ulaInjected := false
 	for _, user := range entryConfig.Users {
 		proxyID := int64(user.ID)
-		if proxyID <= 0 || seen[proxyID] || user.ID >= int(1<<52) {
-			continue
-		}
-		telegramID, ok, err := s.memberTelegramID(ctx, proxyID)
-		if err != nil {
-			return nil, nil, err
-		}
-		if !ok {
+		if proxyID <= 0 || seen[proxyID] || isReverseBridgeUserID(user.ID) {
 			continue
 		}
 		identity, err := s.repo.XNodeIdentity(ctx, proxyID)
@@ -147,33 +141,43 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 		if err != nil {
 			return nil, nil, err
 		}
-		ula, err := privateULA(telegramID)
-		if err != nil {
-			continue
-		}
 		clientTag := nodeReverseClientPrefix + strconv.FormatInt(proxyID, 10)
-		ulaTag := nodeIPv6OutboundPrefix + strconv.FormatInt(proxyID, 10)
-		if used[clientTag] || used[ulaTag] {
+		if used[clientTag] {
 			return nil, nil, ErrInvalid
 		}
-		used[clientTag], used[ulaTag] = true, true
-		outs = append(outs,
-			map[string]any{"tag": clientTag, "protocol": "vless", "settings": map[string]any{
-				"address": address, "port": AutoReversePortalPort, "encryption": clientEncryption, "id": uuid,
-				"reverse": map[string]any{"tag": tag, "sniffing": map[string]any{
-					"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "metadataOnly": false, "routeOnly": false,
-				}},
+		used[clientTag] = true
+		outs = append(outs, map[string]any{"tag": clientTag, "protocol": "vless", "settings": map[string]any{
+			"address": address, "port": AutoReversePortalPort, "encryption": clientEncryption, "id": uuid,
+			"reverse": map[string]any{"tag": tag, "sniffing": map[string]any{
+				"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "metadataOnly": false, "routeOnly": false,
 			}},
-			map[string]any{
-				"tag": ulaTag, "protocol": "freedom", "sendThrough": ula.String(),
-				"settings":       map[string]any{"finalRules": []any{map[string]any{"action": "allow", "network": "tcp,udp"}}},
-				"streamSettings": map[string]any{"sockopt": map[string]any{"domainStrategy": "UseIPv6"}},
-			},
-		)
-		rules = append(rules,
-			map[string]any{"type": "field", "inboundTag": []string{tag}, "ip": []string{"::/0"}, "outboundTag": ulaTag},
-			map[string]any{"type": "field", "inboundTag": []string{tag}, "outboundTag": directTag},
-		)
+		}})
+		if node.DedicatedIPv6 {
+			telegramID, ok, err := s.memberTelegramID(ctx, proxyID)
+			if err != nil {
+				return nil, nil, err
+			}
+			if ok {
+				if ula, err := privateULA(telegramID); err == nil {
+					ulaTag := nodeIPv6OutboundPrefix + strconv.FormatInt(proxyID, 10)
+					if used[ulaTag] {
+						return nil, nil, ErrInvalid
+					}
+					used[ulaTag] = true
+					ulaInjected = true
+					outs = append(outs, map[string]any{
+						"tag": ulaTag, "protocol": "freedom", "sendThrough": ula.String(),
+						"settings":       map[string]any{"finalRules": []any{map[string]any{"action": "allow", "network": "tcp,udp"}}},
+						"streamSettings": map[string]any{"sockopt": map[string]any{"domainStrategy": "UseIPv6"}},
+					})
+					rules = append(rules, map[string]any{"type": "field", "inboundTag": []string{tag}, "ip": []string{"::/0"}, "outboundTag": ulaTag})
+				}
+			}
+		}
+		rules = append(rules, map[string]any{"type": "field", "inboundTag": []string{tag}, "outboundTag": directTag})
+	}
+	if ulaInjected {
+		ensureRoutingDomainStrategy(native, "IPIfNonMatch")
 	}
 	return outs, rules, nil
 }

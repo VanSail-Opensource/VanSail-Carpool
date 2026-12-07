@@ -231,3 +231,11 @@ normal node must have none). The link is a plain node reference, not duplicated
 portal/credential/IPv6 state: those are derived at compile time from the entry
 profile, bridge identities and Telegram ID. Existing rows become `normal` with
 no link, and no user, purchase, accounting or service binding is converted.
+
+[`00057_xnode_dedicated_ipv6_and_revisions.sql`](00057_xnode_dedicated_ipv6_and_revisions.sql)
+adds the optional zero-default `xnode_nodes.dedicated_ipv6` toggle (`0`/`1` CHECK)
+so dedicated IPv6 ULA egress is controlled independently per node rather than by
+squad display metadata, and expands `compile_xnode_nodes_update` to invalidate
+`xnode_compile_revision` when `mode`, `entry_node_id`, `dedicated_ipv6` or
+`retired_at` changes alongside `config_id`, `settings_cipher`, `enabled` and
+`removing_at`.

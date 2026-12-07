@@ -3,10 +3,10 @@
 ## Ownership
 
 This module owns the administrator-facing terminal node mode that auto-configures
-a member entry profile as a reverse-proxy pair, plus the automatic per-member
-private IPv6 egress that follows a manually marked dedicated-IP squad. X-Node
-remains authoritative for node processes, users, native validation and
-accounting. The panel never asks an administrator for portal tags, bridge
+a member entry profile as a reverse-proxy pair, plus the optional per-node
+private IPv6 egress enabled via `dedicatedIpv6` (squad `dedicatedIp` flags are
+display-only). X-Node remains authoritative for node processes, users, native
+validation and accounting. The panel never asks an administrator for portal tags, bridge
 credentials, encryption keys or IPv6 prefixes.
 
 ## Contracts
@@ -47,30 +47,35 @@ generated routes, so a whitelisted direct inbound can still opt out explicitly.
 A terminal compile derives the same bridge identities and the client encryption,
 collects the entry node's public address from its enabled endpoints (IPv4
 preferred), and renders one VLESS reverse outbound and one freedom outbound per
-entry member. IPv6 destinations use the member's `/128`; IPv4 falls back to the
-terminal's first direct freedom outbound. No member data is persisted for this
-transformation.
+entry member. When the terminal's optional `dedicatedIpv6` toggle is enabled,
+IPv6 destinations use the member's `/128` ULA `sendThrough` and `::/0` routes
+(with `routing.domainStrategy` defaulting to `IPIfNonMatch` if unset/`AsIs`);
+IPv4 falls back to the terminal's first `UseIPv4` freedom outbound (`direct-v4`).
+No member data is persisted for this transformation.
 
-## Automatic dedicated IPv6 in normal mode
+## Optional dedicated IPv6 in normal mode
 
-Squad products carry the manually marked `dedicatedIp` merchandising flag. For a
-normal node that binds a dedicated-IP squad, compilation derives each eligible
-member's `/128` and appends a freedom outbound with `sendThrough` plus a
-`user`/`::/0` rule. The rule is appended after explicit routing, so custom routes
-keep precedence; IPv4 falls through to the node's normal default. Nodes without a
-dedicated-IP squad are unchanged, and PAYG/hourly principals keep their existing
-behavior.
+Each node owns an independent optional `dedicatedIpv6` switch. Squad products
+carry a manually marked `dedicatedIp` merchandising flag strictly for display in
+member catalogs and controls; it never changes network compilation. For a
+normal node with `dedicatedIpv6` enabled (and no active reverse portal),
+compilation derives each active member's `/128` ULA and appends a freedom
+outbound with `sendThrough` plus a `user`/`::/0` rule (defaulting
+`routing.domainStrategy` to `IPIfNonMatch` if unset/`AsIs`). Rules are appended
+after explicit routing, so custom routes keep precedence; IPv4 falls through to
+the node's normal default. Nodes with `dedicatedIpv6` disabled remain unchanged.
 
 ## Failure behavior
 
-An invalid mode/link, a missing or disabled entry profile, a second terminal for
-the same entry, or a terminal referencing a terminal fails the save (or compile)
-before publication. A terminal with no active members produces no reverse
-outbounds rather than opening a portal without routes. A missing entry address
-fails compilation instead of falling back to a direct local exit. The generated
-portal and terminal documents are validated by the pinned Xray binary on hosts;
-hosted CI owns regression coverage because local automated suites are
-intentionally not run.
+An invalid mode/link, a missing or disabled entry profile, a second active
+terminal for the same entry, or a terminal referencing a terminal fails the save
+(or compile) before publication. Disabling, removing, or retiring an entry
+node with an active non-retired terminal is rejected. A disabled terminal or one
+with no active members produces no reverse outbounds rather than opening a
+portal without routes. A missing entry address fails compilation instead of
+falling back to a direct local exit. The generated portal and terminal
+documents are validated by the pinned Xray binary on hosts; hosted CI owns
+regression coverage because local automated suites are intentionally not run.
 
 ## Extension points
 
@@ -82,7 +87,9 @@ the rule that the entry profile and Telegram ID are already authoritative.
 ## Verification
 
 `egress_test.go` covers BCD derivation, deterministic bridge and portal pairs,
-and the normal-mode ULA outbound/rule. `api/openapi.yaml` describes the terminal
-mode and entry link. Frontend changes require a browser check of the admin node
-editor in English and Simplified Chinese at desktop and mobile widths; no
-administrator credential or IPv6 input may appear.
+per-node `dedicatedIpv6` gating, and `UseIPv4` fallback placement.
+`subscription_proof_test.go` covers skipping synthetic bridge users in first-sync
+proofs. `api/openapi.yaml` describes node mode, optional `dedicatedIpv6`, and the
+entry link. Frontend changes require a browser check of the admin node editor and
+member dedicated-IP tag hero reveal in English and Simplified Chinese at desktop
+and mobile widths; no administrator credential or raw IPv6 prefix input exists.

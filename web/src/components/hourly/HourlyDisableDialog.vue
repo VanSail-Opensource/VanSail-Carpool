@@ -49,7 +49,7 @@ const flowInitial = computed(() => {
     :description="description"
     :dismissible="!busy"
     :close="false"
-    :transition="Boolean(reducedMotion)"
+    :transition="!reducedMotion"
     :ui="{
       overlay: 'hourly-disable-overlay',
       content: reducedMotion

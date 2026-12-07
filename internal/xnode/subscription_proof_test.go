@@ -84,3 +84,17 @@ func TestFirstSyncCannotInventMissingCompilationProvenance(t *testing.T) {
 		})
 	}
 }
+
+func TestFirstSyncSkipsSyntheticReverseBridgeUsers(t *testing.T) {
+	config, reads := firstSyncReadFixture()
+	bridge := config.Users[0]
+	bridge.ID = int(1<<52) | 7
+	config.Users = append(config.Users, bridge)
+	subjects, err := compiledFirstSyncSubjects(config, reads)
+	if err != nil {
+		t.Fatalf("compiledFirstSyncSubjects failed with bridge user: %v", err)
+	}
+	if len(subjects) == 0 {
+		t.Fatal("expected member subject to remain captured")
+	}
+}

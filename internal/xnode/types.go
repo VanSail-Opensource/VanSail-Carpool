@@ -30,6 +30,7 @@ type Node struct {
 	RetiredAt        *time.Time `json:"retiredAt,omitempty"`
 	Mode             string     `json:"mode"`
 	EntryNodeID      string     `json:"entryNodeId,omitempty"`
+	DedicatedIPv6    bool       `json:"dedicatedIpv6"`
 	ID               string     `json:"id"`
 	Name             string     `json:"name"`
 	CountryCode      string     `json:"countryCode"`

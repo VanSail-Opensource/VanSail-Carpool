@@ -54,6 +54,7 @@
     "usage-breakdown",
     "user-prices",
     "xnode",
-    "xnode-reverse-proxy"
+    "xnode-reverse-proxy",
+    "dedicated-ip"
   ]
 }

@@ -1787,34 +1787,40 @@ cross-node IP deduplication, offline-node tolerance, and unprovisioned reads.
 
 ## Reverse-proxy terminals and automatic dedicated IPv6
 
-`node_policy.go` owns the node mode and the terminal's entry-profile link.
-Normal nodes serve local member inbounds. A `reverse_proxy` node is a terminal:
-the administrator only selects an entry node profile, and the panel derives the
-portal pair, bridge identities, address, port and per-member IPv6. Save rejects a
-missing/disabled/terminal entry, a self-reference and a second terminal for the
-same entry; compilation repeats those checks.
+`node_policy.go` owns the node mode, optional per-node `dedicatedIpv6` toggle, and
+the terminal's entry-profile link. Normal nodes serve local member inbounds. A
+`reverse_proxy` node is a terminal: the administrator selects an entry node
+profile, and the panel derives the portal pair, bridge identities, address and
+port automatically. Save rejects a missing/disabled/terminal entry, a
+self-reference and a second active terminal for the same entry; node save wakes
+the fleet reconciler and deletion/removal reject retiring an entry referenced by
+any non-retired terminal. Compilation repeats those checks.
 
 `reverse_auto.go` derives the ML-KEM-768 server/client pair from the process vault
 and the entry node ID, plus a stable bridge UUID/tag per terminal member. Nothing
 is stored as manual settings. `compile_hooks.go` owns the shared inbound/outbound
-helpers and the normal-mode ULA rule injection. `compile_reverse.go` injects the
-portal inbound and allowlisted port into the entry compile, adds a reserved
-synthetic bridge user per member (with no accounting period) plus routes, then
-renders one reverse plus one ULA outbound per entry member on the terminal. The
-entry address comes from the entry node's enabled endpoints (IPv4 first).
-Generated rules are appended after explicit rules, so an administrator can keep
-a whitelist inbound direct. A terminal with no active entry members does not open
-a portal.
+helpers, strict `UseIPv4` fallback placement, and normal-mode ULA rule injection.
+`compile_reverse.go` injects the portal inbound and allowlisted port into the
+entry compile, adds a reserved synthetic bridge user per member (skipped during
+first-sync provenance proof and unmetered on bridge connections) plus routes,
+then renders one reverse outbound (and per-member ULA outbound only when
+`dedicatedIpv6` is enabled on the node) per active entry member on the terminal.
+The entry address comes from the entry node's enabled endpoints (public IPv4
+first). Generated rules are appended after explicit rules, so an administrator
+can keep a whitelist inbound direct. A disabled terminal or one with no active
+entry members emits no tunnels or portal.
 
-Normal-mode dedicated IPv6 is automatic when a bound squad is manually marked
-`dedicatedIp`: `nodeUsers` records the eligible member's Telegram ID, and
-`applyDedicatedIPv6` appends a `sendThrough` freedom outbound plus a `user`/`::/0`
-rule after explicit routing. The fixed `fd00:e730::/64` prefix and BCD Telegram
-ID mapping match `ipv6-local-slaac`; no prefix, key, tag or address is an
-administrator input. Nodes without a dedicated-IP squad remain unchanged.
+Dedicated IPv6 ULA egress (`fd00:e730::/64` BCD Telegram ID mapping matching
+`ipv6-local-slaac`) is controlled strictly by each node's optional
+`dedicatedIpv6` switch (IPv4 remains shared); squad `dedicatedIp` flags are
+merchandising display markers only and never gate network rules. Nodes with
+`dedicatedIpv6` enabled also set `routing.domainStrategy` to `IPIfNonMatch` if
+unset or `AsIs` so domain requests match `::/0` ULA routes. `UserMetrics`
+serializes `activeLeases` only while global `automaticWhitelist.enabled` is true.
 
 `egress_test.go` covers BCD derivation, deterministic and domain-separated bridge
-and portal pairs, and the normal ULA outbound/rule. Hosted CI owns compile and
-migration acceptance because local automated suites are intentionally not run.
-The generated portal/terminal documents are validated with the pinned Xray
-binary on the host before a rollout.
+and portal pairs, optional per-node ULA gating, and `UseIPv4` fallback ordering.
+`subscription_proof_test.go` covers synthetic reverse bridge skipping in first-sync
+proofs. Hosted CI owns compile and migration acceptance because local automated
+suites are intentionally not run. The generated portal/terminal documents are
+validated with the pinned Xray binary on the host before a rollout.

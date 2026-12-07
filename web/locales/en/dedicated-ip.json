@@ -1,0 +1,25 @@
+{
+  "dedicatedIp": {
+    "badge": "Dedicated IP",
+    "inspectLabel": "Inspect dedicated IPv6 details",
+    "ticket": {
+      "eyebrow": "EXCLUSIVE EGRESS PASS",
+      "title": "Dedicated IPv6 Architecture",
+      "subtitle": "Broadband-authentic dedicated IPv6 identity paired with shared IPv4 resilience.",
+      "prefixLabel": "SLAAC ULA Profile",
+      "slaac": {
+        "title": "SLAAC Simulation (Home Broadband Fidelity)",
+        "body": "Emulates residential IPv6 SLAAC prefix delegation and randomized host addressing—closest to real household broadband environments rather than static datacenter pools."
+      },
+      "rotation": {
+        "title": "Daily Automatic Rotation",
+        "body": "Each member's dedicated outbound IPv6 identity rotates automatically every day, keeping endpoint reputation clean with seamless session continuity."
+      },
+      "scope": {
+        "title": "IPv6-Only Dedication · Shared IPv4",
+        "body": "Dedicated addressing applies exclusively to IPv6 egress per enabled node. IPv4 destinations continue over shared exit addresses on dual-stack connections."
+      },
+      "footnote": "Squad badge indicates availability only; nodes enable dedicated IPv6 individually."
+    }
+  }
+}

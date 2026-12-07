@@ -23,6 +23,12 @@
 series with localized captions. Callers can supply a forecast label appropriate
 to their metric; the default remains the usage forecast label.
 
+- `DedicatedIpTag.vue` and `DedicatedIpTicketDialog.vue`: Clickable champagne-gold
+  dedicated-IP marker pill and centered FLIP-animated golden ticket dialog
+  presenting broadband SLAAC simulation, daily rotation, and IPv6-only
+  dedication (shared IPv4) architecture details with golden-light sweep and
+  reduced-motion focus restoration.
+
 - `LivePrice.vue`: Compact localized indicator beside an applicable dynamic amount.
 
 - `PricingQuoteNotice.vue`: Localized calculating, delayed, stale and unavailable quote states, manual retry and precise validity.

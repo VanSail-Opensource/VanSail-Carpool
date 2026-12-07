@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DedicatedIpTag from '@/components/common/DedicatedIpTag.vue'
 import { computed } from 'vue'
 
 import type { SquadProduct } from '@/api/types'
@@ -79,7 +80,7 @@ function toggle(): void {
         <template #namePrefix><UIcon class="squad-card__type-icon" :name="squad.profile ? profileTypeMeta(squad.profile.type).icon : 'i-ph-stack'" aria-hidden="true" /></template>
         <template v-if="!informational || $slots.status || squad.dedicatedIp" #nameTags>
           <slot name="status" />
-          <UBadge v-if="squad.dedicatedIp" size="sm" class="shrink-0 rounded-full px-1.5 py-0.5 font-bold" color="info" variant="solid" icon="i-ph-fingerprint" :aria-label="$t('catalog.dedicatedIp')" />
+          <DedicatedIpTag v-if="squad.dedicatedIp" compact />
           <UIcon v-if="!informational && !squad.visible" name="i-ph-lock-key" :aria-label="$t('catalog.hidden')" />
           <UBadge v-if="!informational && squad.activationRequired" size="sm" class="shrink-0 rounded-full px-1.5 py-0.5 font-bold" color="warning" variant="solid" icon="i-ph-lock-key" :aria-label="$t('catalog.activationRequired')" />
           <UBadge v-if="!informational && isFull" size="sm" class="shrink-0 rounded-full px-1.5 py-0.5 font-bold" color="error" variant="solid" icon="i-ph-user-minus" :aria-label="$t('catalog.full')" />

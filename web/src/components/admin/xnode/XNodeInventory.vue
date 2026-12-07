@@ -28,6 +28,10 @@ const visible = computed(() => {
     && (!needle || [node.name, node.countryCode, node.providerName, configuration].some(value => value?.toLowerCase().includes(needle))),
   )
 })
+const byId = computed(() => new Map(props.nodes.map(node => [node.id, node])))
+const terminalByEntry = computed(() => new Map(props.nodes
+  .filter(node => node.mode === 'reverse_proxy' && node.entryNodeId && !node.retiredAt && !node.removingAt)
+  .map(node => [node.entryNodeId as string, node])))
 function clearFilters() { query.value = ''; selectedStatus.value = 'all' }
 </script>
 
@@ -57,7 +61,16 @@ function clearFilters() { query.value = ''; selectedStatus.value = 'all' }
         <li v-for="{ node, status, configuration } in visible" :key="node.id" class="xnode-row">
           <div class="xnode-identity">
             <strong>{{ node.name }}</strong>
-            <small>{{ [node.countryCode, node.providerName, configuration, node.mode === 'reverse_proxy' && t('xnode.reverseProxy.badge'), !node.enabled && t('common.disabled')].filter(Boolean).join(' · ') }}</small>
+            <small>{{ [
+              node.countryCode,
+              node.providerName,
+              configuration,
+              node.mode === 'reverse_proxy' && t('xnode.reverseProxy.badge'),
+              node.mode === 'reverse_proxy' && node.entryNodeId && byId.get(node.entryNodeId) && t('xnode.reverseProxy.linkedEntry', { name: byId.get(node.entryNodeId)!.name }),
+              node.mode !== 'reverse_proxy' && terminalByEntry.get(node.id) && t('xnode.reverseProxy.linkedTerminal', { name: terminalByEntry.get(node.id)!.name }),
+              node.dedicatedIpv6 && t('xnode.reverseProxy.dedicatedIpv6Badge'),
+              !node.enabled && t('common.disabled'),
+            ].filter(Boolean).join(' · ') }}</small>
           </div>
           <UBadge class="xnode-status" :color="status.color" variant="subtle">{{ t(status.label) }}</UBadge>
           <div class="xnode-actions" role="group" :aria-label="node.name">

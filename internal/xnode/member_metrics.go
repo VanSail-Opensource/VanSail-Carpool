@@ -51,7 +51,8 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		}
 		principals = nil
 	}
-	if m.automaticLeases != nil {
+	if m.automaticLeases != nil && global.AutomaticWhitelist != nil && global.AutomaticWhitelist.Enabled {
+		result.includeActiveLeases = true
 		result.ActiveLeases = m.automaticLeases.memberLeaseCount(principals, result.FetchedAt)
 	}
 	m.mu.RLock()

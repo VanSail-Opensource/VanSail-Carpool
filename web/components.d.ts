@@ -123,6 +123,8 @@ declare module 'vue' {
     DatabaseRecordEditor: typeof import('./src/components/admin/database/DatabaseRecordEditor.vue')['default']
     DatabaseRecordFields: typeof import('./src/components/admin/database/DatabaseRecordFields.vue')['default']
     DatabaseTablePicker: typeof import('./src/components/admin/database/DatabaseTablePicker.vue')['default']
+    DedicatedIpTag: typeof import('./src/components/common/DedicatedIpTag.vue')['default']
+    DedicatedIpTicketDialog: typeof import('./src/components/common/DedicatedIpTicketDialog.vue')['default']
     DemoFlow: typeof import('./src/components/common/DemoFlow.vue')['default']
     DemoPlayer: typeof import('./src/components/common/DemoPlayer.vue')['default']
     DemoPointer: typeof import('./src/components/common/DemoPointer.vue')['default']

@@ -58,6 +58,13 @@ func deleteXNodeNodeTx(ctx context.Context, tx *sql.Tx, id string) (bool, error)
 	if endpoints {
 		return false, xnode.ErrConflict
 	}
+	var entryDependents bool
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM xnode_nodes WHERE entry_node_id=$1 AND retired_at IS NULL)`, id).Scan(&entryDependents); err != nil {
+		return false, err
+	}
+	if entryDependents {
+		return false, xnode.ErrConflict
+	}
 	if _, err = tx.ExecContext(ctx, `DELETE FROM xnode_nodes WHERE id=$1`, id); err != nil {
 		return false, err
 	}

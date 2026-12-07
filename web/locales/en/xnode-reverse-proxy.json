@@ -1,14 +1,22 @@
 {
   "xnode": {
     "reverseProxy": {
-      "title": "Reverse proxy terminal",
+      "title": "Reverse proxy & IPv6 egress",
       "mode": "Node mode",
-      "modeHint": "A reverse-proxy terminal derives its portal credentials, reverse outbounds and per-member IPv6 from the selected entry profile. No manual keys or tags are needed.",
+      "modeHint": "A reverse-proxy terminal derives its portal credentials and reverse tunnels from the selected entry profile. No manual keys or tags are needed.",
       "normal": "Normal entry node",
       "terminal": "Reverse proxy terminal",
       "entryProfile": "Entry node profile",
       "entryProfileHint": "Choose the normal node whose profile serves as the member entry. The panel opens the matching portal automatically.",
-      "autoHint": "The panel derives the portal encryption pair, one bridge per member, and a dedicated IPv6 address from each member's Telegram ID. Enabling this mode changes the entry profile's compiled configuration.",
+      "emptyEntries": "No enabled normal nodes are available to act as an entry profile.",
+      "entryTaken": "{name} (in use)",
+      "activeEntryLocked": "This normal node currently serves as the entry profile for an active reverse-proxy terminal. Retire or reassign that terminal before disabling or switching mode.",
+      "autoHint": "The panel derives the portal encryption pair and one bridge per active entry member automatically. Enabling this mode updates the entry node's compiled portal.",
+      "dedicatedIpv6": "Dedicated IPv6 ULA egress",
+      "dedicatedIpv6Hint": "Optional per-node switch: compile per-member fd00:e730::/64 egress routes for this node's SLAAC daemon (IPv4 remains shared). Squad markers stay display-only.",
+      "dedicatedIpv6Badge": "Dedicated IPv6",
+      "linkedEntry": "Entry: {name}",
+      "linkedTerminal": "Exit: {name}",
       "badge": "Reverse proxy terminal"
     }
   }

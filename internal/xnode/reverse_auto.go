@@ -16,6 +16,10 @@ import (
 // Telegram-ID range for bridge accounts. The panel never creates a member or
 // service identity for these accounts and their empty accounting period keeps
 // tunnel traffic out of member settlement.
+func isReverseBridgeUserID(id int) bool {
+	return id >= int(1<<52)
+}
+
 func (s *Service) reverseBridgeUserID(terminalNodeID string, memberProxyID int64) (int, error) {
 	raw, err := s.vault.Derive(fmt.Sprintf("xnode.reverse.bridge-user.%s.%d", terminalNodeID, memberProxyID), 8)
 	if err != nil {
@@ -66,7 +70,7 @@ func (s *Service) reverseTerminals(ctx context.Context, entryNodeID string) ([]N
 	}
 	terminals := []Node{}
 	for _, node := range nodes {
-		if node.Mode == NodeModeReverseProxy && node.EntryNodeID == entryNodeID && node.RetiredAt == nil && node.RemovingAt == nil {
+		if node.Mode == NodeModeReverseProxy && node.EntryNodeID == entryNodeID && node.Enabled && node.RetiredAt == nil && node.RemovingAt == nil {
 			terminals = append(terminals, node)
 		}
 	}
@@ -104,7 +108,7 @@ func (s *Service) entryAddress(ctx context.Context, entryNodeID string) (string,
 		if host == "" {
 			continue
 		}
-		if ip, parseErr := netip.ParseAddr(host); parseErr == nil && ip.Is4() && ip.IsGlobalUnicast() {
+		if ip, parseErr := netip.ParseAddr(host); parseErr == nil && ip.Is4() && ip.IsGlobalUnicast() && !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() && !ip.IsUnspecified() && !ip.IsMulticast() {
 			return host, nil
 		}
 		if candidate == "" {

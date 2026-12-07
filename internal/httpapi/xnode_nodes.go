@@ -26,20 +26,21 @@ func (s *Server) xnodeNode(w http.ResponseWriter, r *http.Request) {
 // nodeWrite contains only administrator-editable fields. Agent identity,
 // revisions and timestamps are server-owned observations, never write inputs.
 type nodeWrite struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	CountryCode  string `json:"countryCode"`
-	ProviderName string `json:"providerName"`
-	Enabled      bool   `json:"enabled"`
-	ConfigID     string `json:"configId"`
-	Mode         string `json:"mode"`
-	EntryNodeID  string `json:"entryNodeId"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	CountryCode   string `json:"countryCode"`
+	ProviderName  string `json:"providerName"`
+	Enabled       bool   `json:"enabled"`
+	ConfigID      string `json:"configId"`
+	Mode          string `json:"mode"`
+	EntryNodeID   string `json:"entryNodeId"`
+	DedicatedIPv6 bool   `json:"dedicatedIpv6"`
 }
 
 func (input nodeWrite) node() xnode.Node {
 	return xnode.Node{ID: input.ID, Name: input.Name, CountryCode: input.CountryCode,
 		ProviderName: input.ProviderName, Enabled: input.Enabled, ConfigID: input.ConfigID,
-		Mode: input.Mode, EntryNodeID: input.EntryNodeID}
+		Mode: input.Mode, EntryNodeID: input.EntryNodeID, DedicatedIPv6: input.DedicatedIPv6}
 }
 
 func (s *Server) xnodeSaveNode(w http.ResponseWriter, r *http.Request) {

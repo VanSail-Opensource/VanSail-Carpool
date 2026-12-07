@@ -47,6 +47,11 @@ const entryNodeId = computed({
   get: () => draft.entryNodeId ?? '',
   set: (value: string) => { draft.entryNodeId = value },
 })
+const dedicatedIpv6 = computed({
+  get: () => draft.dedicatedIpv6 ?? false,
+  set: (value: boolean) => { draft.dedicatedIpv6 = value },
+})
+const hasActiveTerminal = computed(() => Boolean(draft.id) && props.nodes.some(node => node.id !== draft.id && node.mode === 'reverse_proxy' && node.entryNodeId === draft.id && !node.retiredAt && !node.removingAt))
 const certificatesSaved = computed(() => certificateBaseline.value === JSON.stringify([settings.value.certificates ?? {}, settings.value.inboundCertificates ?? {}]) && draft.configId === loadedConfiguration.value)
 const configurations = computed(() => props.configurations.map(value => ({ label: value.name, value: value.id })))
 const ddnsHosts = computed(() => props.endpoints.filter(host => host.nodeId === draft.id))
@@ -69,7 +74,7 @@ async function edit(node?: XNode): Promise<void> {
   loading.value = false; loaded.value = !node
   for (const key of Object.keys(draft)) delete draft[key as keyof XNodeWrite]
   settingsValid.value = true
-  Object.assign(draft, { id: node?.id ?? '', name: node?.name ?? '', enabled: node?.enabled ?? true, mode: node?.mode ?? 'normal', entryNodeId: node?.entryNodeId ?? '', countryCode: node?.countryCode ?? '', providerName: node?.providerName ?? '', configId: node?.configId ?? props.configurations[0]?.id ?? '' })
+  Object.assign(draft, { id: node?.id ?? '', name: node?.name ?? '', enabled: node?.enabled ?? true, mode: node?.mode ?? 'normal', entryNodeId: node?.entryNodeId ?? '', dedicatedIpv6: node?.dedicatedIpv6 ?? false, countryCode: node?.countryCode ?? '', providerName: node?.providerName ?? '', configId: node?.configId ?? props.configurations[0]?.id ?? '' })
   settings.value = { ddns: [], certificates: {}, inboundCertificates: {}, dns: {}, firewall: { enabled: false, protect: false } }
   certificateBaseline.value = ''; loadedConfiguration.value = ''; nodeRevision.value = 0; savedCertificateIds.value = []
   enrollment.value = null; error.value = null; editing.value = true
@@ -127,9 +132,9 @@ async function enroll(node: XNode): Promise<void> {
                 <UFormField :label="t('xnode.configuration')"><USelect v-model="draft.configId" :items="configurations" class="w-full" /></UFormField>
                 <UFormField :label="t('xnode.country')"><UInput v-model="draft.countryCode" maxlength="2" class="w-full" /></UFormField>
                 <UFormField :label="t('xnode.provider')"><UInput v-model="draft.providerName" class="w-full" /></UFormField>
-                <UFormField><USwitch v-model="draft.enabled" :label="t('common.enabled')" /></UFormField>
+                <UFormField><USwitch v-model="draft.enabled" :disabled="hasActiveTerminal" :label="t('common.enabled')" /></UFormField>
               </div>
-              <XNodeReverseProxySettings v-model:mode="mode" v-model:entry-node-id="entryNodeId" :nodes="nodes" :node-id="draft.id" :disabled="blocked" @valid="reverseProxyValid = $event" />
+              <XNodeReverseProxySettings v-model:mode="mode" v-model:entry-node-id="entryNodeId" v-model:dedicated-ipv6="dedicatedIpv6" :nodes="nodes" :node-id="draft.id" :disabled="blocked" @valid="reverseProxyValid = $event" />
               <XNodeOperationalSettings v-model="settings" :inbounds="inbounds" :hosts="ddnsHosts" :node-id="draft.id" :revision="nodeRevision" :metric="draft.id ? status(draft.id) : undefined" :certificates-saved="certificatesSaved" :saved-certificate-ids="savedCertificateIds" @valid="settingsValid = $event" />
               <div class="flex justify-end"><UButton type="submit" :loading="blocked" :disabled="!loaded || loading || !settingsValid || !reverseProxyValid || blocked" :label="t('common.save')" /></div>
             </fieldset>
