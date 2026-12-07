@@ -5,14 +5,12 @@ OnboardingDraftWrite:
   properties:
     draftRevision: { type: integer, minimum: 1 }
     content: { $ref: '../../openapi.yaml#/components/schemas/LocalizedOnboardingContent' }
-
 OnboardingPublishRequest:
   type: object
   additionalProperties: false
   required: [draftRevision]
   properties:
     draftRevision: { type: integer, minimum: 1 }
-
 Money:
   type: object
   additionalProperties: false
@@ -27,11 +25,9 @@ Money:
     display:
       type: string
       description: Server-formatted display value; never parse this for calculations.
-
 ResetStrategy:
   type: string
   enum: [DAY, WEEK, MONTH_ROLLING]
-
 BroadbandSquadProfile:
   type: object
   additionalProperties: false
@@ -42,7 +38,6 @@ BroadbandSquadProfile:
     portMbps: { type: integer, minimum: 1 }
     dynamic: { type: boolean }
     location: { type: string, minLength: 1 }
-
 ChinaOptimizedSquadProfile:
   type: object
   additionalProperties: false
@@ -54,7 +49,6 @@ ChinaOptimizedSquadProfile:
     cm: { type: string, minLength: 1 }
     portMbps: { type: [integer, 'null'], minimum: 1 }
     countryCode: { type: string, pattern: '^[A-Z]{2}$' }
-
 InternationalNetworkSquadProfile:
   type: object
   additionalProperties: false
@@ -68,7 +62,6 @@ InternationalNetworkSquadProfile:
       minItems: 1
       uniqueItems: true
       items: { type: string, minLength: 1 }
-
 SquadProfile:
   oneOf:
     - $ref: '../../openapi.yaml#/components/schemas/BroadbandSquadProfile'
@@ -106,6 +99,7 @@ SquadProduct:
     - upstreamPresent
     - stockHeldByCurrentUser
     - activationRequired
+    - dedicatedIp
     - accessibleNodes
     - createdAt
     - updatedAt
@@ -142,6 +136,9 @@ SquadProduct:
       type: boolean
     activationRequired:
       type: boolean
+    dedicatedIp:
+      type: boolean
+      description: Manually marked administrator merchandising flag; it is not upstream X-Node state.
     accessibleNodes:
       type: array
       items:
@@ -306,7 +303,7 @@ ComboWrite:
 SquadProductWrite:
   type: object
   additionalProperties: false
-  required: [groupId, name, description, profile, priceTxbMinor, visible, activationRequired]
+  required: [groupId, name, description, profile, priceTxbMinor, visible, activationRequired, dedicatedIp]
   properties:
     paygState:
       type: string
@@ -340,6 +337,9 @@ SquadProductWrite:
       type: boolean
     activationRequired:
       type: boolean
+    dedicatedIp:
+      type: boolean
+      description: Manually marked administrator merchandising flag; it is not upstream X-Node state.
     activationCode:
       type: string
       minLength: 1

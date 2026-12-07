@@ -1784,3 +1784,37 @@ member `UserMetrics` also tolerates unprovisioned accounts without an
 identity record and returns `activeIps`, `exceededReasons`, and `blockPendingSeconds`.
 `connection_limits_test.go` verifies delay timers, reset behavior,
 cross-node IP deduplication, offline-node tolerance, and unprovisioned reads.
+
+## Reverse-proxy terminals and automatic dedicated IPv6
+
+`node_policy.go` owns the node mode and the terminal's entry-profile link.
+Normal nodes serve local member inbounds. A `reverse_proxy` node is a terminal:
+the administrator only selects an entry node profile, and the panel derives the
+portal pair, bridge identities, address, port and per-member IPv6. Save rejects a
+missing/disabled/terminal entry, a self-reference and a second terminal for the
+same entry; compilation repeats those checks.
+
+`reverse_auto.go` derives the ML-KEM-768 server/client pair from the process vault
+and the entry node ID, plus a stable bridge UUID/tag per terminal member. Nothing
+is stored as manual settings. `compile_hooks.go` owns the shared inbound/outbound
+helpers and the normal-mode ULA rule injection. `compile_reverse.go` injects the
+portal inbound and allowlisted port into the entry compile, adds a reserved
+synthetic bridge user per member (with no accounting period) plus routes, then
+renders one reverse plus one ULA outbound per entry member on the terminal. The
+entry address comes from the entry node's enabled endpoints (IPv4 first).
+Generated rules are appended after explicit rules, so an administrator can keep
+a whitelist inbound direct. A terminal with no active entry members does not open
+a portal.
+
+Normal-mode dedicated IPv6 is automatic when a bound squad is manually marked
+`dedicatedIp`: `nodeUsers` records the eligible member's Telegram ID, and
+`applyDedicatedIPv6` appends a `sendThrough` freedom outbound plus a `user`/`::/0`
+rule after explicit routing. The fixed `fd00:e730::/64` prefix and BCD Telegram
+ID mapping match `ipv6-local-slaac`; no prefix, key, tag or address is an
+administrator input. Nodes without a dedicated-IP squad remain unchanged.
+
+`egress_test.go` covers BCD derivation, deterministic and domain-separated bridge
+and portal pairs, and the normal ULA outbound/rule. Hosted CI owns compile and
+migration acceptance because local automated suites are intentionally not run.
+The generated portal/terminal documents are validated with the pinned Xray
+binary on the host before a rollout.

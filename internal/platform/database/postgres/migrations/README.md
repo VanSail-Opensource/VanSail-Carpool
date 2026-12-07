@@ -215,3 +215,19 @@ nodes drop live hourly quota state, and drops `hourly_extra_purchases`,
 and `hourly_credit_agent_sequences` along with the three credit-specific trigger
 functions while preserving `hourly_financial_immutable_fn()` for `hourly_settlements`,
 ledger entries, and time-billing tables.
+
+[`00055_squad_dedicated_ip.sql`](00055_squad_dedicated_ip.sql) adds a
+nonnegative, zero-default `squad_product_overrides.dedicated_ip` flag with a
+`0/1` CHECK. It is administrator-authored merchandising metadata (a manually
+marked dedicated-IP squad); X-Node remains authoritative for squad identity and
+access. Existing squad overrides keep "not dedicated", and the column is not
+included in native compilation, so no purchase, wallet, accounting or upstream
+state is converted.
+
+[`00056_xnode_node_mode.sql`](00056_xnode_node_mode.sql) adds the zero-default
+`xnode_nodes.mode` column with a `normal`/`reverse_proxy` CHECK and the nullable
+`xnode_nodes.entry_node_id` link with a paired CHECK (a terminal must have one; a
+normal node must have none). The link is a plain node reference, not duplicated
+portal/credential/IPv6 state: those are derived at compile time from the entry
+profile, bridge identities and Telegram ID. Existing rows become `normal` with
+no link, and no user, purchase, accounting or service binding is converted.

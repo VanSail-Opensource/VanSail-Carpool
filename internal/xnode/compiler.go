@@ -3,6 +3,7 @@ package xnode
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/validation"
 	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
@@ -67,7 +68,7 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err != nil {
 		return wire.Config{}, err
 	}
-	users, err := s.nodeUsers(ctx, node, native, global)
+	users, dedicated, err := s.nodeUsers(ctx, node, native, global)
 	if err != nil {
 		return wire.Config{}, err
 	}
@@ -155,7 +156,6 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err != nil {
 		return wire.Config{}, err
 	}
-	native["outbounds"] = outs
 	routing, _ := native["routing"].(map[string]any)
 	if routing == nil {
 		routing = map[string]any{}
@@ -174,6 +174,15 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if len(memberOutbounds) > 0 && (!hasOuts || !hasRules) {
 		return wire.Config{}, ErrInvalid
 	}
+	users, rules, portalInjected, err := s.applyReverseEntryPortal(ctx, node, users, native, rules)
+	if err != nil {
+		return wire.Config{}, err
+	}
+	outs, rules, err = s.applyDedicatedEgress(ctx, node, users, dedicated, native, outs, rules, portalInjected)
+	if err != nil {
+		return wire.Config{}, err
+	}
+	native["outbounds"] = outs
 	routing["rules"] = rules
 	native["routing"] = routing
 	nativeJSON, err := json.Marshal(native)
@@ -182,6 +191,9 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	}
 	config := wire.Config{Xray: nativeJSON, Users: users, Providers: global.Providers, Certificates: settings.Certificates, InboundCertificates: settings.InboundCertificates, DDNS: settings.DDNS, DNS: settings.DNS, Firewall: settings.Firewall, BlockedPorts: ports, AssetHashes: hashes, Updates: global.Updates, Telemetry: global.Telemetry, Torrent: global.Torrent, MemberOutbounds: memberTags}
 	config.BlockedDomains = global.BlockedDomains
+	if portalInjected && !slices.Contains(config.Firewall.TCPPorts, AutoReversePortalPort) {
+		config.Firewall.TCPPorts = append(config.Firewall.TCPPorts, AutoReversePortalPort)
+	}
 	config.DDNS, s.repo.(*compileReads).ddnsDiagnostic = compiledDDNSJobs(nodeID, settings, global.Providers)
 	if node.RemovingAt != nil {
 		config.DDNS = nil

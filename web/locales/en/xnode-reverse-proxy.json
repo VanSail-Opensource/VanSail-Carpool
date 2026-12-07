@@ -1,0 +1,15 @@
+{
+  "xnode": {
+    "reverseProxy": {
+      "title": "Reverse proxy terminal",
+      "mode": "Node mode",
+      "modeHint": "A reverse-proxy terminal derives its portal credentials, reverse outbounds and per-member IPv6 from the selected entry profile. No manual keys or tags are needed.",
+      "normal": "Normal entry node",
+      "terminal": "Reverse proxy terminal",
+      "entryProfile": "Entry node profile",
+      "entryProfileHint": "Choose the normal node whose profile serves as the member entry. The panel opens the matching portal automatically.",
+      "autoHint": "The panel derives the portal encryption pair, one bridge per member, and a dedicated IPv6 address from each member's Telegram ID. Enabling this mode changes the entry profile's compiled configuration.",
+      "badge": "Reverse proxy terminal"
+    }
+  }
+}

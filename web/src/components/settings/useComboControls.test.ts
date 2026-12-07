@@ -17,7 +17,7 @@ function purchase(owner: string, status: 'active' | 'queued'): Purchase {
     trafficLimitBytes: '1000', resetStrategy: 'MONTH_ROLLING', autoRenewEnabled: false, squadUuids: ['squad'], createdAt: at, updatedAt: at }
 }
 const controls = (owner: string): ComboControls => ({ activePurchase: purchase(owner, 'active'), queuedPurchase: purchase(owner, 'queued'),
-  squads: [{ uuid: 'squad', name: 'Squad', enabled: true, canDisable: false }], mutable: true, operation: null })
+  squads: [{ uuid: 'squad', name: 'Squad', enabled: true, canDisable: false, dedicatedIp: false }], mutable: true, operation: null })
 const quote = (owner: string): EarlyActivationQuote => ({ currentPurchaseId: `${owner}-active`, queuedPurchaseId: `${owner}-queued`,
   eligible: true, currentValidUntil: '2026-12-13T00:00:00Z', newValidFrom: at, newValidUntil: '2026-12-14T00:00:00Z' })
 let state: ReturnType<typeof useComboControls>

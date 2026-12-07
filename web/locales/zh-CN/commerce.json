@@ -9,6 +9,7 @@
     "planDetails": "套餐详情",
     "squadDetails": "节点组详情",
     "squadTypeCaption": "{type}节点组对比",
+    "dedicatedIp": "独立 IP",
     "remaining": "剩余比例",
     "unlimitedStock": "无限库存",
     "description": "描述",

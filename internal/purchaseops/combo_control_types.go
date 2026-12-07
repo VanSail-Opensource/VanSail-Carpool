@@ -24,10 +24,11 @@ var (
 
 // SquadControl is one owned internal squad's current access preference.
 type SquadControl struct {
-	UUID       string `json:"uuid"`
-	Name       string `json:"name"`
-	Enabled    bool   `json:"enabled"`
-	CanDisable bool   `json:"canDisable"`
+	UUID        string `json:"uuid"`
+	Name        string `json:"name"`
+	Enabled     bool   `json:"enabled"`
+	CanDisable  bool   `json:"canDisable"`
+	DedicatedIP bool   `json:"dedicatedIp"`
 }
 
 // ComboControls returns local term ownership and live squad names.
@@ -60,6 +61,12 @@ type comboControlRepository interface {
 
 type squadNameSource interface {
 	MemberSquadNames(context.Context) (map[string]string, error)
+}
+
+// squadDedicatedIPSource is optional local merchandising metadata. A repository
+// without it reports every owned squad as not dedicated.
+type squadDedicatedIPSource interface {
+	SquadDedicatedIPs(context.Context, []string) (map[string]bool, error)
 }
 
 func (s *Service) controlsRepository() (comboControlRepository, error) {

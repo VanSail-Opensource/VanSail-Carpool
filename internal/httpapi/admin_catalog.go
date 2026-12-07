@@ -113,6 +113,7 @@ type squadProductRequest struct {
 	Visible            bool                  `json:"visible"`
 	StockLimit         *int                  `json:"stockLimit"`
 	ActivationRequired bool                  `json:"activationRequired"`
+	DedicatedIP        bool                  `json:"dedicatedIp"`
 	ActivationCode     string                `json:"activationCode"`
 }
 
@@ -150,7 +151,7 @@ func (s *Server) adminSaveSquadProduct(w http.ResponseWriter, r *http.Request, i
 		BillingMode: request.BillingMode, PAYGPriceTXBMinor: paygPrice, PAYGState: request.PAYGState,
 		GroupID: request.GroupID, Name: request.Name, Description: request.Description, PriceTXBMinor: price,
 		Profile: request.Profile, Features: request.Features, Visible: request.Visible, UpstreamPresent: true, StockLimit: request.StockLimit,
-		ActivationRequired: request.ActivationRequired, ActivationCode: request.ActivationCode})
+		ActivationRequired: request.ActivationRequired, ActivationCode: request.ActivationCode, DedicatedIP: request.DedicatedIP})
 	if err != nil {
 		s.adminFailure(w, r, err)
 		return

@@ -57,7 +57,7 @@ function clearFilters() { query.value = ''; selectedStatus.value = 'all' }
         <li v-for="{ node, status, configuration } in visible" :key="node.id" class="xnode-row">
           <div class="xnode-identity">
             <strong>{{ node.name }}</strong>
-            <small>{{ [node.countryCode, node.providerName, configuration, !node.enabled && t('common.disabled')].filter(Boolean).join(' · ') }}</small>
+            <small>{{ [node.countryCode, node.providerName, configuration, node.mode === 'reverse_proxy' && t('xnode.reverseProxy.badge'), !node.enabled && t('common.disabled')].filter(Boolean).join(' · ') }}</small>
           </div>
           <UBadge class="xnode-status" :color="status.color" variant="subtle">{{ t(status.label) }}</UBadge>
           <div class="xnode-actions" role="group" :aria-label="node.name">

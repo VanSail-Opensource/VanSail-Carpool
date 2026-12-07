@@ -32,11 +32,14 @@ type nodeWrite struct {
 	ProviderName string `json:"providerName"`
 	Enabled      bool   `json:"enabled"`
 	ConfigID     string `json:"configId"`
+	Mode         string `json:"mode"`
+	EntryNodeID  string `json:"entryNodeId"`
 }
 
 func (input nodeWrite) node() xnode.Node {
 	return xnode.Node{ID: input.ID, Name: input.Name, CountryCode: input.CountryCode,
-		ProviderName: input.ProviderName, Enabled: input.Enabled, ConfigID: input.ConfigID}
+		ProviderName: input.ProviderName, Enabled: input.Enabled, ConfigID: input.ConfigID,
+		Mode: input.Mode, EntryNodeID: input.EntryNodeID}
 }
 
 func (s *Server) xnodeSaveNode(w http.ResponseWriter, r *http.Request) {

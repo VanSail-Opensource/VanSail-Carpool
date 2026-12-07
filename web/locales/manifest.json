@@ -53,6 +53,7 @@
     "public-subscription",
     "usage-breakdown",
     "user-prices",
-    "xnode"
+    "xnode",
+    "xnode-reverse-proxy"
   ]
 }

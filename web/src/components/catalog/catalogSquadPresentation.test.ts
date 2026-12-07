@@ -15,6 +15,7 @@ function squad(id: string, groupId: string, stockRemaining: number | null = null
     upstreamPresent: true,
     stockHeldByCurrentUser: false,
     activationRequired: false,
+    dedicatedIp: false,
     accessibleNodes: [],
     stockRemaining,
     createdAt: '2026-08-21T00:00:00Z',

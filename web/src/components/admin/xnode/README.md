@@ -429,3 +429,12 @@ variant while refreshing; initial or replacement content uses form/list layouts.
 The original read/error/retry and write guards remain authoritative. Pinned-core
 configuration validation uses a compact result placeholder and retains its
 validation/error messages and save guards.
+
+`XNodeReverseProxySettings.vue` is the node editor's mode and entry-profile
+section. A normal node only renders the mode selector. Selecting a reverse-proxy
+terminal shows an entry-node selector and a read-only explanation: the panel
+derives the portal encryption pair, bridge credentials, port and per-member IPv6
+from the entry profile, so no tag, address, key or IPv6 field exists. The
+component validates that a terminal has an entry and that a normal node has none;
+`XNodeNodes.vue` owns the draft guard and save wiring. `XNodeInventory.vue` adds a
+reverse-terminal marker to the node summary.

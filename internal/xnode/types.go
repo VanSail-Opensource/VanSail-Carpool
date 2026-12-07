@@ -12,6 +12,14 @@ import (
 const MultiplierScale int64 = 1_000_000
 const GlobalSettingKey = "xnode.global"
 
+// Node modes. Reverse-proxy nodes are terminal/exit nodes whose egress is
+// generated from a selected entry node profile; they never serve member entry
+// inbounds of their own.
+const (
+	NodeModeNormal       = "normal"
+	NodeModeReverseProxy = "reverse_proxy"
+)
+
 var ErrNotFound = errors.New("X-Node resource not found")
 var ErrConflict = errors.New("X-Node revision conflict")
 var ErrUnavailable = errors.New("X-Node agent unavailable")
@@ -20,6 +28,8 @@ var ErrInvalid = errors.New("invalid X-Node input")
 type Node struct {
 	RemovingAt       *time.Time `json:"removingAt,omitempty"`
 	RetiredAt        *time.Time `json:"retiredAt,omitempty"`
+	Mode             string     `json:"mode"`
+	EntryNodeID      string     `json:"entryNodeId,omitempty"`
 	ID               string     `json:"id"`
 	Name             string     `json:"name"`
 	CountryCode      string     `json:"countryCode"`

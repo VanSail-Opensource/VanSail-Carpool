@@ -11,6 +11,7 @@ These documents describe the implemented module boundaries. They are maintenance
 | Active-term squad additions | [squad-additions.md](squad-additions.md) |
 | Member connections, first-term refunds, and historical paid-reset settlement | [member-operations.md](member-operations.md) |
 | Typed internal squad profiles | [squad-profiles.md](squad-profiles.md) |
+| X-Node reverse-proxy terminal and automatic dedicated IPv6 | [xnode-reverse-proxy.md](xnode-reverse-proxy.md) |
 | TXB ledger, top-ups, and refunds | [billing-payments.md](billing-payments.md) |
 | Games, daily check-ins, group-message rewards, and lucky draws | [activity.md](activity.md) |
 | Coupon definitions, wallet grants, and purchase discounts | [coupons.md](coupons.md) |

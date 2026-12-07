@@ -10,12 +10,20 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
-const xnodeNodeSelect = `SELECT id,name,country_code,provider_name,multiplier_fp,enabled,config_id,settings_cipher,token_hash,COALESCE(agent_id,''),desired_revision,accepted_revision,applied_revision,created_at,updated_at,retired_at,removing_at FROM xnode_nodes`
+const xnodeNodeSelect = `SELECT id,name,country_code,provider_name,multiplier_fp,enabled,config_id,settings_cipher,token_hash,COALESCE(agent_id,''),desired_revision,accepted_revision,applied_revision,created_at,updated_at,retired_at,removing_at,COALESCE(mode,'normal'),COALESCE(entry_node_id,'') FROM xnode_nodes`
 
-const saveXNodeNodeSQL = `INSERT INTO xnode_nodes(id,name,country_code,provider_name,multiplier_fp,enabled,config_id,settings_cipher,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(id) DO UPDATE SET name=excluded.name,country_code=excluded.country_code,provider_name=excluded.provider_name,multiplier_fp=excluded.multiplier_fp,enabled=excluded.enabled,config_id=excluded.config_id,settings_cipher=excluded.settings_cipher,updated_at=excluded.updated_at WHERE xnode_nodes.retired_at IS NULL AND xnode_nodes.removing_at IS NULL`
+const saveXNodeNodeSQL = `INSERT INTO xnode_nodes(id,name,country_code,provider_name,multiplier_fp,enabled,config_id,settings_cipher,created_at,updated_at,mode,entry_node_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(id) DO UPDATE SET name=excluded.name,country_code=excluded.country_code,provider_name=excluded.provider_name,multiplier_fp=excluded.multiplier_fp,enabled=excluded.enabled,config_id=excluded.config_id,settings_cipher=excluded.settings_cipher,updated_at=excluded.updated_at,mode=excluded.mode,entry_node_id=excluded.entry_node_id WHERE xnode_nodes.retired_at IS NULL AND xnode_nodes.removing_at IS NULL`
 
 func xnodeNodeArgs(node xnode.Node) []any {
-	return []any{node.ID, node.Name, node.CountryCode, node.ProviderName, xnode.MultiplierScale, boolInt(node.Enabled), node.ConfigID, node.SettingsCipher, stamp(time.Now().UTC()), stamp(time.Now().UTC())}
+	mode := node.Mode
+	if mode == "" {
+		mode = xnode.NodeModeNormal
+	}
+	entry := node.EntryNodeID
+	if entry == "" {
+		return []any{node.ID, node.Name, node.CountryCode, node.ProviderName, xnode.MultiplierScale, boolInt(node.Enabled), node.ConfigID, node.SettingsCipher, stamp(time.Now().UTC()), stamp(time.Now().UTC()), mode, nil}
+	}
+	return []any{node.ID, node.Name, node.CountryCode, node.ProviderName, xnode.MultiplierScale, boolInt(node.Enabled), node.ConfigID, node.SettingsCipher, stamp(time.Now().UTC()), stamp(time.Now().UTC()), mode, entry}
 }
 
 func scanXNodeNode(row rowScanner) (xnode.Node, error) {
@@ -23,7 +31,7 @@ func scanXNodeNode(row rowScanner) (xnode.Node, error) {
 	var enabled int
 	var created, updated string
 	var retired, removing sql.NullString
-	err := row.Scan(&node.ID, &node.Name, &node.CountryCode, &node.ProviderName, &node.MultiplierFP, &enabled, &node.ConfigID, &node.SettingsCipher, &node.TokenHash, &node.AgentID, &node.DesiredRevision, &node.AcceptedRevision, &node.AppliedRevision, &created, &updated, &retired, &removing)
+	err := row.Scan(&node.ID, &node.Name, &node.CountryCode, &node.ProviderName, &node.MultiplierFP, &enabled, &node.ConfigID, &node.SettingsCipher, &node.TokenHash, &node.AgentID, &node.DesiredRevision, &node.AcceptedRevision, &node.AppliedRevision, &created, &updated, &retired, &removing, &node.Mode, &node.EntryNodeID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return node, xnode.ErrNotFound
 	}

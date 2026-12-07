@@ -458,7 +458,9 @@ without applying Mini App replacement rules. `browser_sessions_test.go` and
 atomic replay rejection, and expiry in hosted CI.
 
 `member_squad_preferences.go` stores disabled references and validates the last
-enabled squad atomically. `member_combo_control_helpers.go` checks ownership,
+enabled squad atomically. `member_squad_dedicated.go` projects only the local
+`dedicated_ip` marks for owned squads so member combo controls can surface them.
+`member_combo_control_helpers.go` checks ownership,
 queued order, pending mutations and bans. `member_early_activation.go` forfeits
 and rebases terms without financial credits. `member_squad_controls_test.go`
 and `member_early_activation_test.go` cover races, carried preferences, ownership,
@@ -557,7 +559,7 @@ competing partial writers, stale work, revision advancement and identity changes
 - `catalog.go` — combo inputs and transactional combo writes. Combo updates bind
   each field once, including the active flag, on PostgreSQL.
 - `catalog_queries.go` — combo reads, scans, and normalized squad UUID lists.
-- `catalog_squads.go` — sparse local merchandising and normalized profile overrides for upstream squads.
+- `catalog_squads.go` — sparse local merchandising and normalized profile overrides for upstream squads, including the manually marked `dedicated_ip` flag added by forward migration 00055.
 - `catalog_admin.go` authorizes the current administrator and pairs combo saves/hides and squad override writes/removals with their audit in one transaction. Shared catalog helpers return the exact written row before commit and retain omitted activation/feature data. `catalog_admin_test.go` covers audit rollback (including dependent outbox jobs), actor authorization, exact returned snapshots, and sparse non-default availability retention. Raw catalog methods remain available to internal setup and historical fixtures.
 - `admin_actor_eligibility_test.go` verifies that catalog and pricing mutations recheck current role, active lifecycle, and unblocked status inside the transaction, leaving no mutation or success audit for demoted, purging, or blocked actors.
 - `billing.go` — purchase normalization, quotes, creation, pricing, and debit helpers.

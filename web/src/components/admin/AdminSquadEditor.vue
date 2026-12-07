@@ -35,6 +35,7 @@ const draft = reactive({
   stockLimit: '',
   activationRequired: false,
   activationCode: '',
+  dedicatedIp: false,
   profile: null as SquadProfileWrite | null,
   features: [] as SquadFeature[],
 })
@@ -53,6 +54,7 @@ watch(() => props.squad, (squad) => {
     stockLimit: squad.stockLimit === null ? '' : String(squad.stockLimit ?? ''),
     activationRequired: squad.activationRequired,
     activationCode: '',
+    dedicatedIp: squad.dedicatedIp ?? false,
     profile: editableProfile(squad.profile),
     features: squad.features?.map((feature) => ({ ...feature })) ?? [],
   })
@@ -82,6 +84,7 @@ function submit(): void {
     visible: draft.visible,
     stockLimit,
     activationRequired: draft.activationRequired,
+    dedicatedIp: draft.dedicatedIp,
     ...(draft.activationCode.trim() ? { activationCode: draft.activationCode.trim() } : {}),
     profile: draft.profile,
     ...squadFeaturesPatch(draft.features, featuresTouched.value),
@@ -112,6 +115,7 @@ function submit(): void {
             <UFormField v-if="draft.billingMode === 'combo'" name="squad-stock-limit" :label="t('adminSquad.stockLimit')" :hint="t('adminSquad.stockLimitHint')"><UInput v-model="draft.stockLimit" type="number" min="0" step="1" inputmode="numeric" :placeholder="t('adminSquad.stockUnlimited')" /></UFormField>
             <SwitchField v-if="draft.billingMode === 'combo'" id="squad-visible" v-model="draft.visible" :label="t('adminSquad.visible')" :help="t('adminSquad.visibleHint')" />
             <SwitchField v-if="draft.billingMode === 'combo'" id="squad-activation-required" v-model="draft.activationRequired" :label="t('adminSquad.activationRequired')" :help="t('adminSquad.activationRequiredHint')" />
+            <SwitchField id="squad-dedicated-ip" v-model="draft.dedicatedIp" :label="t('adminSquad.dedicatedIp')" :help="t('adminSquad.dedicatedIpHint')" />
             <motion.div v-if="draft.billingMode === 'combo' && draft.activationRequired" layout :initial="reducedMotion ? { opacity: 0 } : { opacity: 0, y: 4 }" :animate="{ opacity: 1, y: 0 }" :transition="{ duration: reducedMotion ? 0.08 : 0.18, ease: 'easeOut' }"><UFormField name="squad-activation-code" :label="t('adminSquad.activationCode')" :hint="t('adminSquad.activationCodeHint')" required><UInput v-model="draft.activationCode" type="password" autocomplete="new-password" inputmode="text" /></UFormField></motion.div>
           </div>
           <UButton class="catalog-editor__wide" type="submit" icon="i-ph-floppy-disk" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : t('adminSquad.saveSquad')" />

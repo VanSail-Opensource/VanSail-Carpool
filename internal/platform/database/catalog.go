@@ -44,6 +44,7 @@ type SquadProductInput struct {
 	PriceTXBMinor      int64
 	Visible            bool
 	UpstreamPresent    bool
+	DedicatedIP        bool
 	StockLimit         *int
 	ActivationRequired bool
 	ActivationCode     string

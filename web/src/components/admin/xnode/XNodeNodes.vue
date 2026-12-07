@@ -7,6 +7,7 @@ import XNodeOperationalSettings from './XNodeOperationalSettings.vue'
 import XNodePricingCostSettings from './XNodePricingCostSettings.vue'
 import XNodeRemovalDialog from './XNodeRemovalDialog.vue'
 import XNodeCommands from './XNodeCommands.vue'
+import XNodeReverseProxySettings from './XNodeReverseProxySettings.vue'
 import { createLatestRequest } from '@/utils/latestRequest'
 import { cloneForEditing, createUuid } from '@/utils/browserCompatibility'
 import XNodeInventory from './XNodeInventory.vue'
@@ -29,6 +30,7 @@ let controller: InstanceType<typeof globalThis.AbortController> | undefined
 watch(editing, open => { if (!open) { controller?.abort(); latest.invalidate() } })
 onScopeDispose(() => { active = false; controller?.abort(); latest.dispose(); enrollmentLatest.dispose(); enrollment.value = null })
 const settingsValid = shallowRef(true)
+const reverseProxyValid = shallowRef(true)
 const error = shallowRef<string | null>(null)
 const enrollment = shallowRef<XNodeEnrollment | null>(null)
 const commanding = shallowRef<XNode | null>(null)
@@ -37,6 +39,14 @@ let creationId = ''
 const settings = ref<XNodeSettings>({ ddns: [], certificates: {}, inboundCertificates: {}, dns: {}, firewall: { enabled: false, protect: false } })
 const certificateBaseline = shallowRef(''), loadedConfiguration = shallowRef(''), nodeRevision = shallowRef(0)
 const savedCertificateIds = shallowRef<string[]>([])
+const mode = computed<'normal' | 'reverse_proxy'>({
+  get: () => (draft.mode ?? 'normal') as 'normal' | 'reverse_proxy',
+  set: value => { draft.mode = value },
+})
+const entryNodeId = computed({
+  get: () => draft.entryNodeId ?? '',
+  set: (value: string) => { draft.entryNodeId = value },
+})
 const certificatesSaved = computed(() => certificateBaseline.value === JSON.stringify([settings.value.certificates ?? {}, settings.value.inboundCertificates ?? {}]) && draft.configId === loadedConfiguration.value)
 const configurations = computed(() => props.configurations.map(value => ({ label: value.name, value: value.id })))
 const ddnsHosts = computed(() => props.endpoints.filter(host => host.nodeId === draft.id))
@@ -59,7 +69,7 @@ async function edit(node?: XNode): Promise<void> {
   loading.value = false; loaded.value = !node
   for (const key of Object.keys(draft)) delete draft[key as keyof XNodeWrite]
   settingsValid.value = true
-  Object.assign(draft, { id: node?.id ?? '', name: node?.name ?? '', enabled: node?.enabled ?? true, countryCode: node?.countryCode ?? '', providerName: node?.providerName ?? '', configId: node?.configId ?? props.configurations[0]?.id ?? '' })
+  Object.assign(draft, { id: node?.id ?? '', name: node?.name ?? '', enabled: node?.enabled ?? true, mode: node?.mode ?? 'normal', entryNodeId: node?.entryNodeId ?? '', countryCode: node?.countryCode ?? '', providerName: node?.providerName ?? '', configId: node?.configId ?? props.configurations[0]?.id ?? '' })
   settings.value = { ddns: [], certificates: {}, inboundCertificates: {}, dns: {}, firewall: { enabled: false, protect: false } }
   certificateBaseline.value = ''; loadedConfiguration.value = ''; nodeRevision.value = 0; savedCertificateIds.value = []
   enrollment.value = null; error.value = null; editing.value = true
@@ -70,7 +80,7 @@ async function edit(node?: XNode): Promise<void> {
   finally { if (latest.isCurrent(ticket)) loading.value = false }
 }
 async function save(): Promise<void> {
-  if (!active || loading.value || !loaded.value || blocked.value || !settingsValid.value) return
+  if (!active || loading.value || !loaded.value || blocked.value || !settingsValid.value || !reverseProxyValid.value) return
   const node = cloneForEditing(toRaw(draft))
   // A lost creation response must retry the same upsert. Keep draft.id empty
   // until editing a saved node so creation never enables existing-node actions.
@@ -119,8 +129,9 @@ async function enroll(node: XNode): Promise<void> {
                 <UFormField :label="t('xnode.provider')"><UInput v-model="draft.providerName" class="w-full" /></UFormField>
                 <UFormField><USwitch v-model="draft.enabled" :label="t('common.enabled')" /></UFormField>
               </div>
+              <XNodeReverseProxySettings v-model:mode="mode" v-model:entry-node-id="entryNodeId" :nodes="nodes" :node-id="draft.id" :disabled="blocked" @valid="reverseProxyValid = $event" />
               <XNodeOperationalSettings v-model="settings" :inbounds="inbounds" :hosts="ddnsHosts" :node-id="draft.id" :revision="nodeRevision" :metric="draft.id ? status(draft.id) : undefined" :certificates-saved="certificatesSaved" :saved-certificate-ids="savedCertificateIds" @valid="settingsValid = $event" />
-              <div class="flex justify-end"><UButton type="submit" :loading="blocked" :disabled="!loaded || loading || !settingsValid || blocked" :label="t('common.save')" /></div>
+              <div class="flex justify-end"><UButton type="submit" :loading="blocked" :disabled="!loaded || loading || !settingsValid || !reverseProxyValid || blocked" :label="t('common.save')" /></div>
             </fieldset>
           </form>
           <XNodePricingCostSettings v-if="draft.id" :key="draft.id" :node-id="draft.id" />

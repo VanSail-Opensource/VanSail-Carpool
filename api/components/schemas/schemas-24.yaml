@@ -1,12 +1,15 @@
 SquadControl:
   type: object
   additionalProperties: false
-  required: [uuid, name, enabled, canDisable]
+  required: [uuid, name, enabled, canDisable, dedicatedIp]
   properties:
     uuid: { type: string }
     name: { type: string }
     enabled: { type: boolean }
     canDisable: { type: boolean }
+    dedicatedIp:
+      type: boolean
+      description: Local administrator merchandising flag; it does not assert upstream X-Node state.
 
 ComboControls:
   type: object

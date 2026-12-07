@@ -9,7 +9,7 @@ import AdminSquadEditor from './AdminSquadEditor.vue'
 const squad: SquadProduct = {
   id: 'squad', groupId: 'group', name: 'Pacific', description: '  **Existing legacy text**  ',
   price: { currency: 'TXB', minor: '100', display: '1.00 TXB' }, visible: true,
-  upstreamPresent: true, stockHeldByCurrentUser: false, activationRequired: false,
+  upstreamPresent: true, stockHeldByCurrentUser: false, activationRequired: false, dedicatedIp: false,
   accessibleNodes: [], createdAt: '2026-11-02T00:00:00Z', updatedAt: '2026-11-02T00:00:00Z',
   profile: { type: 'international_network', portMbps: null, countryCode: 'JP', upstreamCarriers: ['Carrier'] },
   features: [{ icon: 'route', title: 'Existing feature' }],

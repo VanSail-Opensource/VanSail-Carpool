@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"strings"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/ids"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
@@ -118,14 +119,34 @@ func inboundAccount(inbound map[string]any, credentials Credentials) (map[string
 
 // applyReverseTag authorizes a VLESS reverse portal bridge account. The tag is
 // administrator-authored on the inbound and is consumed as the runtime outbound
-// handler name the bridge registers.
+// handler name the bridge registers. A reverseTagPrefix derives a distinct tag
+// from the bridge UUID so one portal can carry per-member dedicated egress
+// tunnels without sharing an identity.
 func applyReverseTag(inbound map[string]any, account map[string]any) error {
 	raw, exists := inbound["reverseTag"]
+	if exists {
+		tag, ok := raw.(string)
+		if !ok || !wire.ValidName(tag) || inbound["protocol"] != "vless" {
+			return ErrInvalid
+		}
+		account["reverse"] = map[string]any{"tag": tag}
+		return nil
+	}
+	raw, exists = inbound["reverseTagPrefix"]
 	if !exists {
 		return nil
 	}
-	tag, ok := raw.(string)
-	if !ok || !wire.ValidName(tag) || inbound["protocol"] != "vless" {
+	prefix, ok := raw.(string)
+	if !ok || !wire.ValidName(prefix) || len(prefix) > 48 || inbound["protocol"] != "vless" {
+		return ErrInvalid
+	}
+	uuid, _ := account["id"].(string)
+	hex := strings.ReplaceAll(strings.ToLower(uuid), "-", "")
+	if len(hex) != 32 || strings.Trim(hex, "0123456789abcdef") != "" {
+		return ErrInvalid
+	}
+	tag := prefix + hex
+	if !wire.ValidName(tag) {
 		return ErrInvalid
 	}
 	account["reverse"] = map[string]any{"tag": tag}

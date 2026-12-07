@@ -30,6 +30,7 @@ type SquadProduct struct {
 	Price                  Money                 `json:"price"`
 	Visible                bool                  `json:"visible"`
 	UpstreamPresent        bool                  `json:"upstreamPresent"`
+	DedicatedIP            bool                  `json:"dedicatedIp"`
 	StockLimit             *int                  `json:"stockLimit"`
 	StockRemaining         *int                  `json:"stockRemaining"`
 	StockHeldByCurrentUser bool                  `json:"stockHeldByCurrentUser"`

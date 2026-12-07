@@ -6,7 +6,7 @@ Audited administrative operations for catalog data, settings, balances, refunds,
 ## Files
 
 - `service.go` defines admin-facing dependency contracts, service construction, backup deletion, and settings forwarding.
-- `catalog.go` manages combos, typed squad profiles, and upstream squad imports; X-Node remains authoritative for node accessibility, while administrator projections initialize required node arrays without storing assignments.
+- `catalog.go` manages combos, typed squad profiles, and upstream squad imports; X-Node remains authoritative for node accessibility, while administrator projections initialize required node arrays without storing assignments. Squad product writes carry the manually marked `dedicatedIp` merchandising flag (forward migration 00055); it is local display metadata and never alters upstream squad state.
 - Catalog saves and hides use required `SaveAdminCombo`, `DeleteAdminCombo`, and `SaveAdminSquadProduct` repository transactions. They authorize the current administrator and commit the mutation, dependent jobs, and immutable audit together; the service does not append a second audit after committing.
   The compatibility import endpoint reads and audits the live list; the retired
   identity-mirroring refresh/mark-missing repository contracts are removed.

@@ -17,6 +17,7 @@ function squad(id: string, profile: SquadProduct['profile']): SquadProduct {
     upstreamPresent: true,
     stockHeldByCurrentUser: false,
     activationRequired: false,
+    dedicatedIp: false,
     accessibleNodes: [],
     createdAt: '2026-08-21T00:00:00Z',
     updatedAt: '2026-08-21T00:00:00Z',

@@ -9,6 +9,10 @@ and early activation retains its durable operation and progress feedback.
 
 `SettingsComboControls.vue` composes owned-squad switches, recoverable operation
 feedback and the eligible early-start action. `useComboControls.ts` owns loading,
+`SettingsSwitchRow` renders a manually marked dedicated-IP squad with its
+`dedicatedIp` badge. Enabling any squad now runs a one-shot 800 ms row highlight
+and switch pulse; `prefers-reduced-motion` disables both, and the animation never
+delays the durable switch request or changes its receipt handling.
 receipt resumption and cache invalidation; `EarlyActivationDialog.vue` owns typed
 confirmation and date preview. Ownership remains separate from enabled access.
 Add squads uses a full-width action row and the existing squad addition dialog.

@@ -7,6 +7,9 @@ between terms. `combo_control_worker.go` bridges receipts to the existing
 entitlement identity/reset executor, then invalidates cached dashboard usage.
 Early activation forfeits remaining access without creating financial credits,
 preserves the successor duration and shifts later terms and continuity jobs.
+`SquadControl.dedicatedIp` reports the administrator's manually marked local
+merchandising flag through an optional `SquadDedicatedIPs` repository source;
+repositories without it, including test fixtures, report every squad as false.
 
 - `types.go` owns refund contracts and historical reset identifiers and stable reason codes.
 - `eligibility.go` applies refund eligibility rules.

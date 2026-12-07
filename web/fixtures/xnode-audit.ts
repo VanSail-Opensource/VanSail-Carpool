@@ -32,8 +32,8 @@ const trace = { calls: [] as string[], copies: [] as string[], writes: [] as unk
 globalThis.addEventListener('catalog-quota-save', event => trace.writes.push((event as CustomEvent).detail))
 const stamp = '2026-10-15T00:00:00Z'
 const nodes: XNode[] = params.has('empty') ? [] : [
-  { removingAt: params.has('removing') ? new Date().toISOString() : undefined, id: '11111111-1111-4111-8111-111111111111', name: 'Amsterdam', countryCode: 'NL', providerName: 'Fixture', enabled: true, configId: 'shared', agentId: 'fixture-agent-one', desiredRevision: 3, acceptedRevision: 3, appliedRevision: 3 },
-  { id: '22222222-2222-4222-8222-222222222222', name: 'Singapore', countryCode: 'SG', providerName: 'Fixture', enabled: true, configId: 'shared', desiredRevision: 0, acceptedRevision: 0, appliedRevision: 0 },
+  { removingAt: params.has('removing') ? new Date().toISOString() : undefined, mode: params.has('reverse-proxy') ? 'reverse_proxy' : 'normal', entryNodeId: params.has('reverse-proxy') ? '22222222-2222-4222-8222-222222222222' : '', id: '11111111-1111-4111-8111-111111111111', name: 'Amsterdam', countryCode: 'NL', providerName: 'Fixture', enabled: true, configId: 'shared', agentId: 'fixture-agent-one', desiredRevision: 3, acceptedRevision: 3, appliedRevision: 3 },
+  { mode: 'normal', id: '22222222-2222-4222-8222-222222222222', name: 'Singapore', countryCode: 'SG', providerName: 'Fixture', enabled: true, configId: 'shared', desiredRevision: 0, acceptedRevision: 0, appliedRevision: 0 },
 ]
 pricingAnalysisApi.data = async (_dataset, query, signal) => {
   trace.calls.push('node-cost:' + String(query?.node))
@@ -74,7 +74,7 @@ xnodeApi.saveNode = async (node, settings) => {
   if (params.has('node-save-error')) throw new ApiError(422, { code: 'XNODE_INPUT_INVALID', message: '' })
   trace.writes.push(JSON.parse(JSON.stringify({ node, settings })))
   const index = nodes.findIndex(value => value.id === node.id)
-  const saved: XNode = { ...nodes[index], id: node.id || 'fixture-created-node', name: node.name ?? '', enabled: node.enabled ?? true, configId: node.configId ?? '', countryCode: node.countryCode, providerName: node.providerName }
+  const saved: XNode = { ...nodes[index], id: node.id || 'fixture-created-node', mode: node.mode ?? 'normal', entryNodeId: node.entryNodeId ?? '', name: node.name ?? '', enabled: node.enabled ?? true, configId: node.configId ?? '', countryCode: node.countryCode, providerName: node.providerName }
   if (index < 0) nodes.push(saved); else nodes[index] = saved
   return structuredClone(saved)
 }

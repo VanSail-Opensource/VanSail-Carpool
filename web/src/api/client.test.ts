@@ -23,6 +23,7 @@ const squad: SquadProduct = {
   upstreamPresent: true,
   stockHeldByCurrentUser: false,
   activationRequired: false,
+  dedicatedIp: false,
   accessibleNodes: [],
   createdAt: '2026-08-07T00:00:00Z',
   updatedAt: '2026-08-07T00:00:00Z',
@@ -53,6 +54,7 @@ describe('admin API mutations', () => {
       priceTxbMinor: squad.price.minor,
       visible: squad.visible,
       activationRequired: false,
+      dedicatedIp: false,
     }
 
     await api.updateAdminSquadProduct('squad/1', payload)

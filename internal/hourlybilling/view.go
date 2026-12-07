@@ -111,7 +111,7 @@ func (s *Service) View(ctx context.Context, user model.User) (model.HourlyAccoun
 func hourlySquadMetadata(offer model.HourlyOffer, stored model.SquadProduct, group xnode.Group, nodes []xnode.TopologyNode) model.SquadProduct {
 	p := model.SquadProduct{ID: offer.GroupID, GroupID: offer.GroupID, Name: group.Name, Description: stored.Description,
 		Features: stored.Features, Profile: stored.Profile, Price: offer.HourlyPrice, Visible: offer.Enabled,
-		StockLimit: stored.StockLimit, StockRemaining: stored.StockRemaining, ActivationRequired: stored.ActivationRequired,
+		StockLimit: stored.StockLimit, StockRemaining: stored.StockRemaining, ActivationRequired: stored.ActivationRequired, DedicatedIP: stored.DedicatedIP,
 		UpstreamPresent: group.ID != "" && group.Enabled, AccessibleNodes: []model.CatalogNode{}, CreatedAt: offer.CreatedAt, UpdatedAt: offer.UpdatedAt}
 	if p.Name == "" {
 		p.Name = offer.GroupID

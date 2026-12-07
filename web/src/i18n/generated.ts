@@ -43,6 +43,8 @@ import enPublicSubscription from '../../locales/en/public-subscription.json'
 import zhPublicSubscription from '../../locales/zh-CN/public-subscription.json'
 import enXNode from '../../locales/en/xnode.json'
 import zhXNode from '../../locales/zh-CN/xnode.json'
+import enXNodeReverseProxy from '../../locales/en/xnode-reverse-proxy.json'
+import zhXNodeReverseProxy from '../../locales/zh-CN/xnode-reverse-proxy.json'
 import enBrowser from '../../locales/en/browser.json'
 import zhBrowser from '../../locales/zh-CN/browser.json'
 import enAdminUsdt from '../../locales/en/admin-usdt.json'
@@ -109,6 +111,7 @@ const en = {
  ...enAPITokens,
  ...enPublicSubscription,
  ...enXNode,
+ xnode: { ...enXNode.xnode, ...enXNodeReverseProxy.xnode },
  ...enAdminUsdt,
  ipLookup: { ...enIPLookup.ipLookup, ...enIPLookupChecks.ipLookup, refusals: { ...enIPLookup.ipLookup.refusals, ...enIPLookupChecks.ipLookup.refusals } },
  ...enIPLookupLive,
@@ -127,6 +130,7 @@ const zhCN: typeof en = {
  ...zhAPITokens,
  ...zhPublicSubscription,
  ...zhXNode,
+ xnode: { ...zhXNode.xnode, ...zhXNodeReverseProxy.xnode },
  ...zhAdminUsdt,
  ipLookup: { ...zhIPLookup.ipLookup, ...zhIPLookupChecks.ipLookup, refusals: { ...zhIPLookup.ipLookup.refusals, ...zhIPLookupChecks.ipLookup.refusals } },
  ...zhIPLookupLive,

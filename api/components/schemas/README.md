@@ -31,6 +31,8 @@ and `blockNewAfterSeconds`.
 on Catalog. Its deadline is a UI projection; checkout revalidates the term.
 Squad read/write models also carry optional `paygState`, defaulting new overrides
 to normal; omitted values on older-client writes preserve administrator intent.
+`SquadProduct` and `SquadProductWrite` require `dedicatedIp`, the manually marked
+local merchandising flag (default false) that never mirrors X-Node state.
 
 `xnode-providers.yaml` defines the supported flag and public zone ID/name pairs
 for request-local administrator discovery. DDNS saves names, not Cloudflare IDs.
@@ -44,7 +46,8 @@ one-use handoff inputs/results, and the discriminated browser
 administrator/member/anonymous session state.
 
 `schemas-24.yaml` defines owned squad controls, recoverable combo state and the
-full-duration early-activation quote.
+full-duration early-activation quote. Each `SquadControl` carries the required
+`dedicatedIp` local merchandising flag alongside its access preference.
 
 Schema definitions are grouped into bounded sequential shards. The root component registry references each definition by JSON Pointer.
 

@@ -59,6 +59,8 @@
   "adminSquad": {
     "activationRequired": "需要激活码",
     "activationRequiredHint": "保持此区域可见，但新购买前需要输入激活码。",
+    "dedicatedIp": "独立 IP 车队",
+    "dedicatedIpHint": "手动标记该车队提供独立出口 IP。该标记仅用于展示，不会创建网络配置。",
     "activationCode": "激活码",
     "activationCodeHint": "编辑时留空可保留现有激活码。",
     "edit": "编辑 {name}",

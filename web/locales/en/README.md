@@ -47,6 +47,7 @@ in parity with the matching `zh-CN` file and preserve `{placeholder}` names.
 - `admin-usdt.json` ? English built-in USDT configuration, status and review copy.
 
 `xnode.json` owns node enrollment, shared policy, Xray/snippet editing and live metrics.
+`xnode-reverse-proxy.json` owns the terminal mode, entry-profile selection and automatic dedicated IPv6 copy; it is merged into `xnode` at runtime.
 
 - `public-subscription.json` provides public bearer subscription, format and import guidance.
 

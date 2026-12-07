@@ -37,6 +37,13 @@ func (s *Service) ComboControls(ctx context.Context, userID string) (ComboContro
 			return result, err
 		}
 	}
+	dedicated := map[string]bool{}
+	if source, ok := s.repository.(squadDedicatedIPSource); ok {
+		dedicated, err = source.SquadDedicatedIPs(ctx, active.SquadUUIDs)
+		if err != nil {
+			return result, err
+		}
+	}
 	enabled := EnabledSquads(active.SquadUUIDs, disabled)
 	enabledSet := make(map[string]bool, len(enabled))
 	for _, uuid := range enabled {
@@ -47,7 +54,8 @@ func (s *Service) ComboControls(ctx context.Context, userID string) (ComboContro
 		if name == "" {
 			name = uuid
 		}
-		result.Squads = append(result.Squads, SquadControl{UUID: uuid, Name: name, Enabled: enabledSet[uuid], CanDisable: result.Mutable && enabledSet[uuid] && len(enabled) > 1})
+		result.Squads = append(result.Squads, SquadControl{UUID: uuid, Name: name, Enabled: enabledSet[uuid], CanDisable: result.Mutable && enabledSet[uuid] && len(enabled) > 1,
+			DedicatedIP: dedicated[uuid]})
 	}
 	return result, nil
 }

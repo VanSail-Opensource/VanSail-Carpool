@@ -30,7 +30,7 @@ if (params.has('reduced')) {
 const now = Date.now()
 const at = (offset: number) => new Date(now + offset).toISOString()
 const day = 86400000
-const squads = [{ uuid: 'squad-a', name: 'Tokyo', enabled: true, canDisable: true }, { uuid: 'squad-b', name: 'Amsterdam', enabled: true, canDisable: true }]
+const squads = [{ uuid: 'squad-a', name: 'Tokyo', enabled: true, canDisable: true, dedicatedIp: true }, { uuid: 'squad-b', name: 'Amsterdam', enabled: true, canDisable: true, dedicatedIp: false }]
 if (params.has('single')) { squads.splice(1); squads[0]!.canDisable = false }
 function purchase(id: string, from: string, until: string): Purchase {
   const money = { currency: 'TXB' as const, minor: '1000', display: '10.00 TXB' }

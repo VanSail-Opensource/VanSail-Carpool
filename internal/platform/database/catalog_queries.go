@@ -108,15 +108,15 @@ func intPointer(value sql.NullInt64) *int {
 	return &result
 }
 
-const squadSelect = `SELECT group_id,description,profile_json,price_txb_minor,visible,stock_limit,activation_required,created_at,updated_at,billing_mode,payg_price_minor,payg_state,features_json FROM squad_product_overrides`
+const squadSelect = `SELECT group_id,description,profile_json,price_txb_minor,visible,stock_limit,activation_required,created_at,updated_at,billing_mode,payg_price_minor,payg_state,features_json,dedicated_ip FROM squad_product_overrides`
 
 func scanSquad(row rowScanner) (model.SquadProduct, error) {
 	var product model.SquadProduct
-	var visible, activationRequired int
+	var visible, activationRequired, dedicatedIP int
 	var created, updated string
 	var stockLimit sql.NullInt64
 	var profileJSON, featuresJSON sql.NullString
-	if err := row.Scan(&product.GroupID, &product.Description, &profileJSON, &product.PriceTXBMinor, &visible, &stockLimit, &activationRequired, &created, &updated, &product.BillingMode, &product.PAYGPriceTXBMinor, &product.PAYGState, &featuresJSON); err != nil {
+	if err := row.Scan(&product.GroupID, &product.Description, &profileJSON, &product.PriceTXBMinor, &visible, &stockLimit, &activationRequired, &created, &updated, &product.BillingMode, &product.PAYGPriceTXBMinor, &product.PAYGState, &featuresJSON, &dedicatedIP); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return model.SquadProduct{}, ErrNotFound
 		}
@@ -125,6 +125,7 @@ func scanSquad(row rowScanner) (model.SquadProduct, error) {
 	product.ID = product.GroupID
 	product.Visible = visible == 1
 	product.ActivationRequired = activationRequired == 1
+	product.DedicatedIP = dedicatedIP == 1
 	product.UpstreamPresent = true
 	product.StockLimit = intPointer(stockLimit)
 	product.Price = model.TXBMoney(product.PriceTXBMinor)

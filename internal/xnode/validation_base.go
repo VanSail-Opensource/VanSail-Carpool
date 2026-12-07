@@ -21,6 +21,7 @@ func validateConfigurationDocument(raw json.RawMessage, validator *xrayconfig.Va
 	// bridge accounts register. Only one portal per document may own a tag, and
 	// the name must not shadow a static outbound the runtime would resolve first.
 	reverseTags := map[string]bool{}
+	reversePrefixes := map[string]bool{}
 	if inbounds, ok := native["inbounds"].([]any); ok {
 		for _, raw := range inbounds {
 			inbound, _ := raw.(map[string]any)
@@ -37,6 +38,13 @@ func validateConfigurationDocument(raw json.RawMessage, validator *xrayconfig.Va
 					return invalid
 				}
 				reverseTags[tag] = true
+			}
+			if value, exists := inbound["reverseTagPrefix"]; exists {
+				prefix, ok := value.(string)
+				if !ok || !wire.ValidName(prefix) || len(prefix) > 48 || inbound["protocol"] != "vless" || reversePrefixes[prefix] || inbound["reverseTag"] != nil {
+					return invalid
+				}
+				reversePrefixes[prefix] = true
 			}
 		}
 	}

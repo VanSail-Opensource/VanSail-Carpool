@@ -385,6 +385,7 @@ declare module 'vue' {
     XNodeOperationalSettings: typeof import('./src/components/admin/xnode/XNodeOperationalSettings.vue')['default']
     XNodePricingCostSettings: typeof import('./src/components/admin/xnode/XNodePricingCostSettings.vue')['default']
     XNodeRemovalDialog: typeof import('./src/components/admin/xnode/XNodeRemovalDialog.vue')['default']
+    XNodeReverseProxySettings: typeof import('./src/components/admin/xnode/XNodeReverseProxySettings.vue')['default']
     XNodeRoutingTemplates: typeof import('./src/components/admin/xnode/XNodeRoutingTemplates.vue')['default']
     XNodeServiceEditor: typeof import('./src/components/admin/xnode/XNodeServiceEditor.vue')['default']
     XNodeServiceRouting: typeof import('./src/components/admin/xnode/XNodeServiceRouting.vue')['default']
