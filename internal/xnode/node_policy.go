@@ -20,6 +20,11 @@ const AutoReversePortalPort = 20443
 // handlers. It is not an administrator-editable field.
 const AutoReversePortalTag = "xnode-rp-portal"
 
+// AutoReverseTargetTag names the reserved template outboundTag administrators can
+// place in entry routing rules to bind matching traffic to the active reverse
+// bridge at that exact rule precedence.
+const AutoReverseTargetTag = "xnode-rp"
+
 func normalizedNodeMode(mode string) (string, bool) {
 	switch strings.TrimSpace(mode) {
 	case "", NodeModeNormal:

@@ -58,11 +58,11 @@ func validateConfigurationDocument(raw json.RawMessage, validator *xrayconfig.Va
 	}
 	for _, raw := range outs {
 		out, _ := raw.(map[string]any)
-		if tag, _ := out["tag"].(string); reverseTags[tag] {
+		tag, _ := out["tag"].(string)
+		if reverseTags[tag] || tag == AutoReversePortalTag || tag == AutoReverseTargetTag {
 			return invalid
 		}
 	}
-	native["outbounds"] = outs
 	routing, _ := native["routing"].(map[string]any)
 	if routing == nil {
 		routing = map[string]any{}
@@ -75,6 +75,12 @@ func validateConfigurationDocument(raw json.RawMessage, validator *xrayconfig.Va
 	if err != nil || hasRules != hasOuts {
 		return invalid
 	}
+	if validTarget, needsDummyTarget := validateReverseTargetRules(rules); !validTarget {
+		return invalid
+	} else if needsDummyTarget {
+		outs = append(outs, map[string]any{"tag": AutoReverseTargetTag, "protocol": "blackhole"})
+	}
+	native["outbounds"] = outs
 	routing["rules"] = rules
 	native["routing"] = routing
 	data, err := json.Marshal(native)

@@ -42,7 +42,13 @@ adds a bridge managed user on the portal inbound, and appends a `user`-matched
 route to that member's reverse handler. Bridge users carry no accounting period
 and are not member or service identities, so their tunnel traffic stays outside
 member settlement. Existing administrator/member rules stay ahead of these
-generated routes, so a whitelisted direct inbound can still opt out explicitly.
+generated routes when appending at the bottom, so a whitelisted direct inbound
+can still opt out explicitly. Alternatively, an entry rule whose
+`outboundTag` is the reserved `"xnode-rp"` target expands in place at that exact
+precedence (filtered by any declared `inboundTag`), keeping earlier media opt-outs
+and later inbound fallbacks or snippets (`direct`, `WARP`) intact; if no active
+terminal is attached, `"xnode-rp"` template rules are omitted cleanly during
+compilation.
 
 A terminal compile derives the same bridge identities and the client encryption,
 collects the entry node's public address from its enabled endpoints (IPv4

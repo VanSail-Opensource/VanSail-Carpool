@@ -14,15 +14,16 @@ import (
 // synthetic managed users so the agent's native-account guard stays satisfied;
 // they carry no accounting period and remain outside member principals.
 func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users []wire.User, native map[string]any, rules []any) ([]wire.User, []any, bool, error) {
+	usesTargeted := rulesUseOutboundTag(rules, AutoReverseTargetTag)
 	if !node.Enabled || len(users) == 0 || (node.Mode != "" && node.Mode != NodeModeNormal) {
-		return users, rules, false, nil
+		return users, stripRulesByOutboundTag(rules, AutoReverseTargetTag), false, nil
 	}
 	terminals, err := s.reverseTerminals(ctx, node.ID)
 	if err != nil {
 		return nil, nil, false, err
 	}
 	if len(terminals) == 0 {
-		return users, rules, false, nil
+		return users, stripRulesByOutboundTag(rules, AutoReverseTargetTag), false, nil
 	}
 	if len(terminals) > 1 {
 		return nil, nil, false, ErrInvalid
@@ -41,7 +42,8 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 			return nil, nil, false, ErrInvalid
 		}
 	}
-	connected := false
+	inboundsByProxy := reverseInboundTagsByProxy(users)
+	var bridges []reverseBridgeRule
 	seen := map[int64]bool{}
 	existing := map[int]bool{}
 	for _, user := range users {
@@ -70,7 +72,6 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 		if err != nil {
 			return nil, nil, false, err
 		}
-		connected = true
 		seen[proxyID] = true
 		account, _ := json.Marshal(map[string]any{
 			"id": uuid, "email": "xnode-rp-" + terminal.ID + "-" + strconv.FormatInt(proxyID, 10),
@@ -81,12 +82,23 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 			Credentials:     map[string]json.RawMessage{AutoReversePortalTag: account},
 			ConnectionLimit: 0, SpeedLimitMbps: 0,
 		})
-		rules = append(rules, map[string]any{
-			"type": "field", "user": []string{userMatcher(proxyID)}, "outboundTag": tag,
-		})
+		bridges = append(bridges, reverseBridgeRule{proxyID: proxyID, tag: tag, inbounds: inboundsByProxy[proxyID]})
 	}
-	if !connected {
-		return users, rules, false, nil
+	if len(bridges) == 0 {
+		return users, stripRulesByOutboundTag(rules, AutoReverseTargetTag), false, nil
+	}
+	if usesTargeted {
+		var err error
+		rules, err = expandReverseTargetRules(rules, bridges)
+		if err != nil {
+			return nil, nil, false, err
+		}
+	} else {
+		for _, bridge := range bridges {
+			rules = append(rules, map[string]any{
+				"type": "field", "user": []string{userMatcher(bridge.proxyID)}, "outboundTag": bridge.tag,
+			})
+		}
 	}
 	inbounds = append(inbounds, map[string]any{
 		"tag": AutoReversePortalTag, "listen": "0.0.0.0", "port": AutoReversePortalPort, "protocol": "vless",

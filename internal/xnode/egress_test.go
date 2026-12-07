@@ -177,3 +177,50 @@ func TestUserMetricsOmitsActiveLeasesUnlessEnabled(t *testing.T) {
 		t.Fatalf("enabled whitelist missing activeLeases: %s", enabledJSON)
 	}
 }
+
+func TestValidateConfigurationDocumentAllowsAndGuardsAutoReverseTarget(t *testing.T) {
+	valid := json.RawMessage(`{"inbounds":[{"tag":"nb-in","port":1145,"protocol":"shadowsocks","settings":{"method":"chacha20-ietf-poly1305"}},{"tag":"nb-wl","port":1146,"protocol":"shadowsocks","settings":{"method":"chacha20-ietf-poly1305"}}],"outbounds":[{"tag":"direct","protocol":"freedom"}],"routing":{"rules":[{"inboundTag":["nb-in"],"outboundTag":"xnode-rp"},{"inboundTag":["nb-wl"],"domain":["domain:openai.com"],"outboundTag":"xnode-rp"},{"inboundTag":["nb-wl"],"outboundTag":"direct"}]}}`)
+	if result := ValidateConfigurationDocument(valid); !result.Valid {
+		t.Fatalf("valid xnode-rp target document rejected: %+v", result)
+	}
+	for _, invalid := range []json.RawMessage{
+		json.RawMessage(`{"inbounds":[],"outbounds":[{"tag":"xnode-rp","protocol":"freedom"}],"routing":{"rules":[]}}`),
+		json.RawMessage(`{"inbounds":[{"tag":"nb-in","port":1145,"protocol":"shadowsocks","settings":{"method":"chacha20-ietf-poly1305"}}],"outbounds":[{"tag":"direct","protocol":"freedom"}],"routing":{"rules":[{"inboundTag":["nb-in"],"user":["user@1"],"outboundTag":"xnode-rp"}]}}`),
+	} {
+		if result := ValidateConfigurationDocument(invalid); result.Valid {
+			t.Fatalf("invalid xnode-rp document accepted: %s", invalid)
+		}
+	}
+}
+
+func TestExpandReverseTargetRulesPreservesPrecedenceAndStripsWithoutTerminal(t *testing.T) {
+	rules := []any{
+		map[string]any{"domain": []string{"domain:media.example"}, "outboundTag": "direct"},
+		map[string]any{"inboundTag": []string{"NB-JP-IN"}, "outboundTag": AutoReverseTargetTag},
+		map[string]any{"inboundTag": []string{"NB-JP-WL-IN"}, "domain": []string{"domain:openai.com"}, "outboundTag": AutoReverseTargetTag},
+		map[string]any{"inboundTag": []string{"NB-JP-WL-IN"}, "outboundTag": "direct"},
+		map[string]any{"ip": []string{"0.0.0.0/0"}, "outboundTag": "WARP"},
+	}
+	bridges := []reverseBridgeRule{
+		{proxyID: 101, tag: "rp-main", inbounds: map[string]bool{"NB-JP-IN": true}},
+		{proxyID: 202, tag: "rp-wl", inbounds: map[string]bool{"NB-JP-WL-IN": true}},
+	}
+	expanded, err := expandReverseTargetRules(rules, bridges)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(expanded) != 5 {
+		t.Fatalf("expanded length = %d, want 5", len(expanded))
+	}
+	r0 := expanded[0].(map[string]any)
+	r1 := expanded[1].(map[string]any)
+	r2 := expanded[2].(map[string]any)
+	r3 := expanded[3].(map[string]any)
+	r4 := expanded[4].(map[string]any)
+	if r0["outboundTag"] != "direct" || r1["outboundTag"] != "rp-main" || r2["outboundTag"] != "rp-wl" || r3["outboundTag"] != "direct" || r4["outboundTag"] != "WARP" {
+		t.Fatalf("unexpected rule precedence order: %v", expanded)
+	}
+	if stripped := stripRulesByOutboundTag(rules, AutoReverseTargetTag); len(stripped) != 3 {
+		t.Fatalf("stripped length = %d, want 3", len(stripped))
+	}
+}

@@ -48,7 +48,10 @@ func (s *Service) checkTagOwnership(ctx context.Context, nodeID string, config *
 			return err
 		}
 	}
-	reserved := map[string]bool{}
+	reserved := map[string]bool{
+		AutoReversePortalTag: true,
+		AutoReverseTargetTag: true,
+	}
 	objects, _ := native["outbounds"].([]any)
 	hasMarker := false
 	for _, raw := range objects {
