@@ -48,6 +48,12 @@ func (a *queuedTelegram) EditMarkdownV2Message(ctx context.Context, chatID, mess
 		return a.client.EditMarkdownV2Message(callCtx, chatID, messageID, body)
 	})
 }
+func (a *queuedTelegram) SendMessageDraft(ctx context.Context, chatID, messageThreadID, draftID int64, body string) error {
+	ctx = upstreamqueue.WithKey(ctx, "chat:"+fmt.Sprint(chatID))
+	return upstreamqueue.Execute(ctx, a.queue, func(callCtx context.Context) error {
+		return a.client.SendMessageDraft(callCtx, chatID, messageThreadID, draftID, body)
+	})
+}
 func (a *queuedTelegram) DeleteMessage(ctx context.Context, chatID, messageID int64) error {
 	ctx = upstreamqueue.WithKey(ctx, "chat:"+fmt.Sprint(chatID))
 	return upstreamqueue.Execute(ctx, a.queue, func(callCtx context.Context) error { return a.client.DeleteMessage(callCtx, chatID, messageID) })

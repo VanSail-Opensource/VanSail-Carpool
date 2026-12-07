@@ -41,6 +41,19 @@ func FormatCheckInWithMoney(copy Copy, result activity.DailyCheckIn, averageMino
 	return Limit(strings.Join(lines, "\n"))
 }
 
+// FormatCheckInAnimationFrames returns progressive MarkdownV2 text frames for a
+// freshly claimed check-in, or nil when the check-in was already claimed today.
+func FormatCheckInAnimationFrames(copy Copy, result activity.DailyCheckIn, reward model.Money) []string {
+	if result.AlreadyClaimed {
+		return nil
+	}
+	return []string{
+		Limit(escapeMarkdownV2(copy.SignInRolling)),
+		Limit(escapeMarkdownV2(copy.SignInTallying) + "\n" + "🎁 *" + escapeMarkdownV2(copy.SignInReward) + ":* " + escapeMarkdownV2("•••")),
+		Limit(escapeMarkdownV2(copy.SignInRevealing) + "\n" + "🎁 *" + escapeMarkdownV2(copy.SignInReward) + ":* " + escapeMarkdownV2("+"+reward.Display)),
+	}
+}
+
 // FormatStart renders the bot entry-point sentence without a title.
 func FormatStart(copy Copy) string {
 	return Limit(escapeMarkdownV2(copy.Start))

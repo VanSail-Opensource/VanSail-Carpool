@@ -119,6 +119,8 @@ onboarding, signed requests and the existing idempotent operation protections.
 
 ## Community features
 
+- `telegram_signin_animation.go` streams progressive MarkdownV2 check-in frames for fresh `/signin` replies using Bot API `sendMessageDraft` with reply-and-edit fallback (`telegram_signin_animation_test.go`).
+
 - `community_membership.go` maps canonical Telegram membership checks and strict one-space invite eligibility to stable Community transport errors.
 - `community_shared.go` defines the shared activity timezone default and nullable JSON request fields.
 - `community_helpers.go` contains required idempotency, decimal, collection, and error helpers.
@@ -259,7 +261,9 @@ headers. It excludes probe identities and does not create or rotate credentials.
 
 
 `xnode_routing_plans.go` exposes owner-scoped typed plans/previews and browser admin
-matcher templates. Unsafe cycles and uncertain contexts return bounded diagnostic
+matcher templates. `xnode_routing_templates_member.go` exposes member-owned
+routing template CRUD on both `/api/v1/xnode/routing/templates` and
+`/api/v1/ai-assisted-control/routing/templates`. Unsafe cycles and uncertain contexts return bounded diagnostic
 codes. Raw member routing/outbound HTTP writes have been retired; service identity
 administrator customization remains separate.
 

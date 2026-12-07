@@ -164,7 +164,14 @@ func (s *Server) processTelegramCommand(ctx context.Context, message *telegram.M
 			result, checkInErr := s.deps.Activity.CheckIn(ctx, user.ID, config)
 			if checkInErr == nil {
 				formatMoney := s.telegramDisplayFormatter(ctx, user)
-				reply = botcommands.FormatCheckInWithMoney(copy, result, s.telegramCheckInAverage(ctx), formatMoney(model.TXBMoney(result.RewardMinor)), formatMoney(model.TXBMoney(result.BalanceAfterMinor)))
+				rewardMoney := formatMoney(model.TXBMoney(result.RewardMinor))
+				balanceMoney := formatMoney(model.TXBMoney(result.BalanceAfterMinor))
+				reply = botcommands.FormatCheckInWithMoney(copy, result, s.telegramCheckInAverage(ctx), rewardMoney, balanceMoney)
+				if !result.AlreadyClaimed {
+					frames := botcommands.FormatCheckInAnimationFrames(copy, result, rewardMoney)
+					s.sendAnimatedSignInReply(ctx, message, frames, reply)
+					return
+				}
 			} else if errors.Is(checkInErr, activity.ErrGroupBoostRequired) {
 				reply = botcommands.FormatGroupBoostRequired(copy)
 			} else if errors.Is(checkInErr, activity.ErrGroupBoostUnavailable) {

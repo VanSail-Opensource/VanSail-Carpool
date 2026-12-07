@@ -48,6 +48,9 @@ type Copy struct {
 	SignInEqual           string
 	SignInNeutral         string
 	SignInAlready         string
+	SignInRolling         string
+	SignInTallying        string
+	SignInRevealing       string
 	GroupBoostRequired    string
 	GroupBoostUnavailable string
 	DeductUsage           string
@@ -88,6 +91,9 @@ func englishCopy() Copy {
 		SignInReward: "Check-in reward", SignInAbove: "🎉 Congratulations! Your reward is above the average check-in reward.",
 		SignInBelow: "🌱 Your reward is below the average check-in reward. Better luck tomorrow!", SignInEqual: "✨ Your reward matches the average check-in reward.",
 		SignInNeutral: "✨ Check-in successful!", SignInAlready: "✅ You have already checked in today.",
+		SignInRolling:         "🎲 Rolling today's check-in dice...",
+		SignInTallying:        "🎲 Tallying today's check-in reward...",
+		SignInRevealing:       "✨ Revealing today's reward...",
 		GroupBoostRequired:    "Check-in refused: you have not boosted the group yet. Add at least one active boost to receive activity rewards.",
 		GroupBoostUnavailable: "Group boost verification is temporarily unavailable. Please try again.",
 		DeductUsage:           "Reply to a member with /deduct <amount>.", DeductRejected: "The deduction could not be completed.", DeductSucceeded: "The balance was deducted.",
@@ -106,6 +112,9 @@ func chineseCopy() Copy {
 		ResetDaily: "每天", ResetWeekly: "每周", ResetMonthly: "每月",
 		SignInReward: "签到奖励", SignInAbove: "🎉 恭喜！本次奖励高于平均签到奖励。", SignInBelow: "🌱 本次奖励低于平均签到奖励，明天继续加油。",
 		SignInEqual: "✨ 本次奖励正好达到平均签到奖励。", SignInNeutral: "✨ 签到成功！", SignInAlready: "✅ 今日已签到。",
+		SignInRolling:         "🎲 正在掷出今日签到骰子…",
+		SignInTallying:        "🎲 正在结算今日签到奖励…",
+		SignInRevealing:       "✨ 即将揭晓今日奖励…",
 		GroupBoostRequired:    "签到被拒绝：你尚未为群组助力。至少保持一次有效助力后才能获得活动奖励。",
 		GroupBoostUnavailable: "暂时无法验证群组助力，请稍后再试。",
 		DeductUsage:           "请回复一位成员的消息后使用 /deduct <金额>。", DeductRejected: "扣减未能完成。", DeductSucceeded: "余额已扣减。",
