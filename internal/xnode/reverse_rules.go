@@ -3,6 +3,7 @@ package xnode
 import (
 	"maps"
 	"slices"
+	"strconv"
 
 	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
@@ -135,4 +136,36 @@ func expandReverseTargetRules(rules []any, bridges []reverseBridgeRule) ([]any, 
 		}
 	}
 	return expanded, nil
+}
+
+func dedicatedULAOutbound(tag, address string) map[string]any {
+	return map[string]any{
+		"tag": tag, "protocol": "freedom", "sendThrough": address,
+		"settings":       map[string]any{"finalRules": []any{map[string]any{"action": "allow", "network": "tcp,udp"}}},
+		"streamSettings": map[string]any{"sockopt": map[string]any{"domainStrategy": "UseIPv6"}},
+	}
+}
+
+func appendReverseMemberEgress(outs, rules []any, used map[string]bool, bridgeTag, directTag string, proxyID, telegramID int64, includeULA bool) ([]any, []any, bool, error) {
+	injected := false
+	if includeULA {
+		if ula, err := privateULA(telegramID); err == nil {
+			ulaTag := nodeIPv6OutboundPrefix + strconv.FormatInt(proxyID, 10)
+			if used[ulaTag] {
+				return nil, nil, false, ErrInvalid
+			}
+			used[ulaTag] = true
+			injected = true
+			outs = append(outs, dedicatedULAOutbound(ulaTag, ula.String()))
+			rules = append(rules, map[string]any{"type": "field", "inboundTag": []string{bridgeTag}, "ip": []string{"::/0"}, "outboundTag": ulaTag})
+		}
+	}
+	fallback := map[string]any{"type": "field", "inboundTag": []string{bridgeTag}, "outboundTag": directTag}
+	if injected {
+		// Xray evaluates rules without ip conditions before IPIfNonMatch DNS
+		// resolution; constrain the fallback to 0.0.0.0/0 so domains resolve first.
+		fallback["ip"] = []string{"0.0.0.0/0"}
+	}
+	rules = append(rules, fallback)
+	return outs, rules, injected, nil
 }

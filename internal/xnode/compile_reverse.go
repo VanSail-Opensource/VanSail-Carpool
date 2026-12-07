@@ -164,29 +164,21 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 				"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "metadataOnly": false, "routeOnly": false,
 			}},
 		}})
+		var telegramID int64
+		var includeULA bool
 		if node.DedicatedIPv6 {
-			telegramID, ok, err := s.memberTelegramID(ctx, proxyID)
+			var err error
+			telegramID, includeULA, err = s.memberTelegramID(ctx, proxyID)
 			if err != nil {
 				return nil, nil, err
 			}
-			if ok {
-				if ula, err := privateULA(telegramID); err == nil {
-					ulaTag := nodeIPv6OutboundPrefix + strconv.FormatInt(proxyID, 10)
-					if used[ulaTag] {
-						return nil, nil, ErrInvalid
-					}
-					used[ulaTag] = true
-					ulaInjected = true
-					outs = append(outs, map[string]any{
-						"tag": ulaTag, "protocol": "freedom", "sendThrough": ula.String(),
-						"settings":       map[string]any{"finalRules": []any{map[string]any{"action": "allow", "network": "tcp,udp"}}},
-						"streamSettings": map[string]any{"sockopt": map[string]any{"domainStrategy": "UseIPv6"}},
-					})
-					rules = append(rules, map[string]any{"type": "field", "inboundTag": []string{tag}, "ip": []string{"::/0"}, "outboundTag": ulaTag})
-				}
-			}
 		}
-		rules = append(rules, map[string]any{"type": "field", "inboundTag": []string{tag}, "outboundTag": directTag})
+		var memberULA bool
+		outs, rules, memberULA, err = appendReverseMemberEgress(outs, rules, used, tag, directTag, proxyID, telegramID, includeULA)
+		if err != nil {
+			return nil, nil, err
+		}
+		ulaInjected = ulaInjected || memberULA
 	}
 	if ulaInjected {
 		ensureRoutingDomainStrategy(native, "IPIfNonMatch")

@@ -62,11 +62,7 @@ func (s *Service) applyDedicatedIPv6(ctx context.Context, node Node, users []wir
 		}
 		used[tag] = true
 		injected = true
-		outs = append(outs, map[string]any{
-			"tag": tag, "protocol": "freedom", "sendThrough": address.String(),
-			"settings":       map[string]any{"finalRules": []any{map[string]any{"action": "allow", "network": "tcp,udp"}}},
-			"streamSettings": map[string]any{"sockopt": map[string]any{"domainStrategy": "UseIPv6"}},
-		})
+		outs = append(outs, dedicatedULAOutbound(tag, address.String()))
 		rules = append(rules, map[string]any{
 			"type": "field", "user": []string{userMatcher(proxyID)}, "ip": []string{"::/0"}, "outboundTag": tag,
 		})

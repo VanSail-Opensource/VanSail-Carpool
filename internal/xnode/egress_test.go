@@ -224,3 +224,31 @@ func TestExpandReverseTargetRulesPreservesPrecedenceAndStripsWithoutTerminal(t *
 		t.Fatalf("stripped length = %d, want 3", len(stripped))
 	}
 }
+
+func TestReverseTerminalIPv4FallbackScopesToIPv4WhenULAInjected(t *testing.T) {
+	used := map[string]bool{"direct-v4": true}
+	outs, rules, injected, err := appendReverseMemberEgress(
+		[]any{map[string]any{"tag": "direct-v4", "protocol": "freedom"}},
+		nil, used, "rp-bridge-101", "direct-v4", 101, 1234567890, true,
+	)
+	if err != nil || !injected || len(outs) != 2 || len(rules) != 2 {
+		t.Fatalf("with ULA = (outs=%d rules=%d injected=%v err=%v)", len(outs), len(rules), injected, err)
+	}
+	v6Rule, v4Rule := rules[0].(map[string]any), rules[1].(map[string]any)
+	if v6Rule["inboundTag"].([]string)[0] != "rp-bridge-101" || v6Rule["ip"].([]string)[0] != "::/0" {
+		t.Fatalf("unexpected v6 rule: %v", v6Rule)
+	}
+	if ips, ok := v4Rule["ip"].([]string); !ok || len(ips) != 1 || ips[0] != "0.0.0.0/0" {
+		t.Fatalf("fallback rule must constrain ip to 0.0.0.0/0 for IPIfNonMatch: %v", v4Rule)
+	}
+	plainOuts, plainRules, plainInjected, err := appendReverseMemberEgress(
+		[]any{map[string]any{"tag": "direct-v4", "protocol": "freedom"}},
+		nil, map[string]bool{"direct-v4": true}, "rp-bridge-202", "direct-v4", 202, 1234567890, false,
+	)
+	if err != nil || plainInjected || len(plainOuts) != 1 || len(plainRules) != 1 {
+		t.Fatalf("without ULA = (outs=%d rules=%d injected=%v err=%v)", len(plainOuts), len(plainRules), plainInjected, err)
+	}
+	if _, exists := plainRules[0].(map[string]any)["ip"]; exists {
+		t.Fatalf("non-ULA fallback unexpectedly constrained ip: %v", plainRules[0])
+	}
+}

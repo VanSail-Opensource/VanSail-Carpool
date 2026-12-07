@@ -56,8 +56,10 @@ preferred), and renders one VLESS reverse outbound and one freedom outbound per
 entry member. When the terminal's optional `dedicatedIpv6` toggle is enabled,
 IPv6 destinations use the member's `/128` ULA `sendThrough` and `::/0` routes
 (with `routing.domainStrategy` defaulting to `IPIfNonMatch` if unset/`AsIs`);
-IPv4 falls back to the terminal's first `UseIPv4` freedom outbound (`direct-v4`).
-No member data is persisted for this transformation.
+IPv4 destinations (`0.0.0.0/0`, defaulting to the terminal's first
+`UseIPv4` freedom outbound `direct-v4`) fall back cleanly without shadowing
+`IPIfNonMatch` resolution ahead of `::/0`. No member data is persisted for
+this transformation.
 
 ## Optional dedicated IPv6 in normal mode
 
