@@ -87,14 +87,20 @@ func TestFirstSyncCannotInventMissingCompilationProvenance(t *testing.T) {
 
 func TestFirstSyncSkipsSyntheticReverseBridgeUsers(t *testing.T) {
 	config, reads := firstSyncReadFixture()
+	paygID := int64(1<<52) + 5
+	reads.byID[paygID] = Identity{ProxyUserID: paygID, PAYGOwnerID: "owner", CredentialsCipher: "payg-material", CurrentPeriodID: "payg-period"}
+	config.Users = append(config.Users, wire.User{ID: int(paygID), AccountingPeriod: "payg-period"})
 	bridge := config.Users[0]
-	bridge.ID = int(1<<52) | 7
+	bridge.ID = int(1<<53) | 7
 	config.Users = append(config.Users, bridge)
 	subjects, err := compiledFirstSyncSubjects(config, reads)
 	if err != nil {
 		t.Fatalf("compiledFirstSyncSubjects failed with bridge user: %v", err)
 	}
-	if len(subjects) == 0 {
-		t.Fatal("expected member subject to remain captured")
+	if _, ok := subjects[paygID]; !ok {
+		t.Fatal("expected PAYG/hourly sequence principal to remain captured")
+	}
+	if _, ok := subjects[int64(bridge.ID)]; ok {
+		t.Fatal("expected synthetic bridge user to be excluded")
 	}
 }

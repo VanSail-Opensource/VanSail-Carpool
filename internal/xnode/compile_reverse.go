@@ -56,7 +56,7 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 		if err != nil {
 			return nil, nil, false, err
 		}
-		if identity.MemberOwnerID() == "" || identity.UserID == "" {
+		if identity.MemberOwnerID() == "" {
 			continue
 		}
 		bridgeID, err := s.reverseBridgeUserID(terminal.ID, proxyID)
@@ -133,7 +133,7 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 		if err != nil {
 			return nil, nil, err
 		}
-		if identity.MemberOwnerID() == "" || identity.UserID == "" {
+		if identity.MemberOwnerID() == "" {
 			continue
 		}
 		seen[proxyID] = true

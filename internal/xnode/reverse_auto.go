@@ -13,11 +13,12 @@ import (
 )
 
 // reverseBridgeUserID reserves a deterministic synthetic principal above the
-// Telegram-ID range for bridge accounts. The panel never creates a member or
-// service identity for these accounts and their empty accounting period keeps
-// tunnel traffic out of member settlement.
+// Telegram-ID and xnode_service_proxy_id_seq (< 1<<53) ranges for bridge
+// accounts. The panel never creates a member or service identity for these
+// accounts and their empty accounting period keeps tunnel traffic out of member
+// settlement.
 func isReverseBridgeUserID(id int) bool {
-	return id >= int(1<<52)
+	return id >= int(1<<53)
 }
 
 func (s *Service) reverseBridgeUserID(terminalNodeID string, memberProxyID int64) (int, error) {
@@ -25,7 +26,7 @@ func (s *Service) reverseBridgeUserID(terminalNodeID string, memberProxyID int64
 	if err != nil {
 		return 0, err
 	}
-	id := int64(1<<52) | int64(binary.BigEndian.Uint64(raw)&((1<<52)-1))
+	id := int64(1<<53) | int64(binary.BigEndian.Uint64(raw)&((1<<53)-1))
 	return int(id), nil
 }
 
