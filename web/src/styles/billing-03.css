@@ -40,30 +40,6 @@
   grid-row: 1 / 3;
 }
 
-.crypto-countdown {
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0.8rem;
-  border-block: 1px solid var(--line);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-}
-
-.crypto-countdown time {
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 1.1rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-
-.crypto-countdown--expired time {
-  color: var(--warning);
-}
-
 .crypto-picker {
   display: grid;
   min-width: 0;
@@ -74,7 +50,7 @@
 
 .crypto-picker legend {
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 700;
 }
 

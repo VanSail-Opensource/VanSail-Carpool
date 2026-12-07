@@ -2,16 +2,13 @@ import { computed, readonly, shallowRef } from 'vue'
 
 import { localeMessages, type Locale, type LocaleKey } from './generated'
 import { isBrowserExperience } from '@/utils/experience'
+import { hydratePreferenceFromDevice, readPreferenceStorage, writePreferenceStorage } from '@/utils/telegramStorage'
 
 const storageKey = 'tx-carpool-locale'
 const supportedLocales = Object.keys(localeMessages) as Locale[]
 
 function storedLocale(): string | null {
-  try {
-    return globalThis.localStorage?.getItem(storageKey) ?? null
-  } catch {
-    return null
-  }
+  return readPreferenceStorage(storageKey)
 }
 
 function detectLocale(): Locale {
@@ -32,6 +29,12 @@ function applyDocumentLocale(next: Locale): void {
 }
 
 applyDocumentLocale(locale.value)
+hydratePreferenceFromDevice(storageKey, (saved) => {
+  if (supportedLocales.includes(saved as Locale) && saved !== locale.value) {
+    locale.value = saved as Locale
+    applyDocumentLocale(locale.value)
+  }
+})
 
 function lookup(key: string, source: unknown): unknown {
   const segments = key.split('.')
@@ -49,11 +52,7 @@ function lookup(key: string, source: unknown): unknown {
 export function setLocale(next: Locale): void {
   if (!supportedLocales.includes(next)) return
   locale.value = next
-  try {
-    globalThis.localStorage?.setItem(storageKey, next)
-  } catch {
-    // Locale choice remains available for this session in restricted WebViews.
-  }
+  writePreferenceStorage(storageKey, next)
   applyDocumentLocale(next)
 }
 

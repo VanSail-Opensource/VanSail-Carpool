@@ -2,8 +2,10 @@
 html:not([data-experience='browser']) {
   --ui-bg-inverted: var(--text);
   --ui-text-inverted: var(--accent-ink);
-  --radius-panel: 22px;
-  --radius-control: 14px;
+  --radius-panel: 20px;
+  --radius-inner: 12px;
+  --radius-control: 12px;
+  --radius-chip: 8px;
   /* Nuxt UI's rounded-md control multiplies this base by 1.5. */
   --ui-radius: calc(var(--radius-control) / 1.5);
 }
@@ -25,12 +27,13 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 .page-header { margin-bottom: 1.5rem; }
 .page-header > p:last-child { margin-top: .65rem; font-size: .875rem; }
 .section-heading h2 { font-weight: 600; letter-spacing: -.02em; line-height: 1.35; }
-.eyebrow { font-size: .68rem; font-weight: 600; letter-spacing: .1em; }
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .09em; }
 :is(.page, .settings-page) :is(h1, h2, h3, strong) { overflow-wrap: anywhere; }
 :is(.page, .settings-page) :is(code, time, output, dd, .money) { font-variant-numeric: tabular-nums; }
 
 :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-  .community-rows, .squad-pricing-card, .hourly-squad) {
+  .community-row, .squad-pricing-card, .hourly-squad, .knowledge-home,
+  .knowledge-capabilities, .control-flow section, .connection-grant, .payg-summary, .hourly-summary, .hourly-legacy) {
   box-shadow: inset 0 1px 0 var(--panel-edge, rgb(190 218 240 / 0.05));
 }
 
@@ -40,10 +43,14 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 
 /* A brief edge sweep answers interaction without a persistent glow. */
 :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-  .community-rows, .squad-pricing-card, .home-balance) { position: relative; }
+  .community-row, .squad-pricing-card, .hourly-squad:not(.hourly-squad--acquired),
+  .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant,
+  .payg-summary, .hourly-summary, .hourly-legacy, .home-balance) { position: relative; }
 
 :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-  .community-rows, .squad-pricing-card, .home-balance)::after {
+  .community-row, .squad-pricing-card, .hourly-squad:not(.hourly-squad--acquired),
+  .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant,
+  .payg-summary, .hourly-summary, .hourly-legacy, .home-balance)::after {
   content: '';
   position: absolute;
   top: -1px;
@@ -57,7 +64,9 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 }
 
 :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-  .community-rows, .squad-pricing-card, .home-balance):is(:focus-within, :active),
+  .community-row, .squad-pricing-card, .hourly-squad:not(.hourly-squad--acquired),
+  .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant,
+  .payg-summary, .hourly-summary, .hourly-legacy, .home-balance):is(:focus-within, :active),
 .squad-pricing-card--selected {
   border-color: color-mix(in srgb, var(--squad-profile-tone, var(--accent)) 45%, var(--line));
   box-shadow: inset 0 1px 0 rgb(190 218 240 / .1), 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent);
@@ -112,18 +121,18 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 .member-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 .app-frame__content { scroll-padding-block: 1rem var(--mobile-nav-clearance); }
 @media (min-width: 900px) { .app-frame__content { scroll-padding-block-end: 1rem; } }
-.bottom-nav__item { min-height: 46px; gap: .25rem; font-size: .68rem; font-weight: 600; }
+.bottom-nav__item { min-height: 46px; gap: .25rem; font-size: .72rem; font-weight: 600; }
 .bottom-nav__icon { font-size: 1.1rem; }
 .side-rail [data-slot='link'] { border-radius: var(--radius-control); font-weight: 500; }
 .side-rail a[aria-current='page'] { color: var(--accent-strong); box-shadow: inset 2px 0 0 var(--accent); }
 
-/* A bounded reading width and one spacing scale for the utility pages. */
 .ip-lookup-page > .notice { margin-block: .75rem; }
 .page-toolbar, .section-heading { min-width: 0; flex-wrap: wrap; }
 .section-heading > :first-child { min-width: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :is(.section-block, .affiliate-section, .connections-page__inventory, .community-rows) {
+  :is(.section-block, .affiliate-section, .connections-page__inventory, .community-row,
+    .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant, .payg-summary, .hourly-summary, .hourly-legacy) {
     transition: border-color 180ms ease, background-color 180ms ease;
   }
   .squad-pricing-card::before { transition: transform 240ms var(--ease-out), opacity 180ms ease; }
@@ -131,13 +140,17 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
     transition: transform 180ms var(--ease-out), border-color 180ms ease, background-color 180ms ease;
   }
   :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-    .community-rows, .squad-pricing-card, .home-balance):focus-within::after,
+    .community-row, .squad-pricing-card, .hourly-squad:not(.hourly-squad--acquired),
+    .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant,
+    .payg-summary, .hourly-summary, .hourly-legacy, .home-balance):focus-within::after,
   .squad-pricing-card--selected::after { animation: member-card-sweep 650ms ease-out both; }
 }
 
 @media (hover: hover) and (pointer: fine) {
   :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-    .community-rows, .squad-pricing-card, .home-balance):hover {
+    .community-row, .squad-pricing-card, .hourly-squad:not(.hourly-squad--acquired),
+    .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant,
+    .payg-summary, .hourly-summary, .hourly-legacy, .home-balance):hover {
     border-color: color-mix(in srgb, var(--squad-profile-tone, var(--accent)) 42%, var(--line));
     box-shadow: inset 0 1px 0 rgb(190 218 240 / .1), 0 8px 24px rgb(0 0 0 / .12);
   }
@@ -147,7 +160,9 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-    .community-rows, .squad-pricing-card, .home-balance):hover::after { animation: member-card-sweep 650ms ease-out both; }
+    .community-row, .squad-pricing-card, .hourly-squad:not(.hourly-squad--acquired),
+    .knowledge-home, .knowledge-capabilities, .control-flow section, .connection-grant,
+    .payg-summary, .hourly-summary, .hourly-legacy, .home-balance):hover::after { animation: member-card-sweep 650ms ease-out both; }
 }
 
 @keyframes member-card-sweep {
@@ -172,6 +187,8 @@ html:not([data-experience='browser']) .squad-pricing-card { border-radius: var(-
 @media (forced-colors: active) {
   .squad-pricing-card::before { display: none; }
   :is(.section-block, .squad-selector, .affiliate-section, .connections-page__inventory,
-    .community-rows, .squad-pricing-card, .home-balance)::after { display: none; }
+    .community-row, .squad-pricing-card, .hourly-squad, .knowledge-home,
+    .knowledge-capabilities, .control-flow section, .connection-grant,
+    .payg-summary, .hourly-summary, .hourly-legacy, .home-balance)::after { display: none; }
   .side-rail a[aria-current='page'] { outline: 1px solid Highlight; }
 }

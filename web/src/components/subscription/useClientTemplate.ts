@@ -1,5 +1,6 @@
 import { computed, shallowRef, type DeepReadonly } from 'vue'
 import type { XNodeSubscription } from '@/api/xnodeMember'
+import { hydratePreferenceFromDevice, readPreferenceStorage, removePreferenceStorage, writePreferenceStorage } from '@/utils/telegramStorage'
 
 export const subscriptionFormats = ['base64', 'native', 'xray', 'sing-box', 'clash', 'stash'] as const
 export type SubscriptionFormat = typeof subscriptionFormats[number]
@@ -8,12 +9,13 @@ const key = (format: SubscriptionFormat) => `carpool.template.${format}`
 
 export function useClientTemplate(metadata: () => DeepReadonly<XNodeSubscription> | null, format: () => SubscriptionFormat) {
   const remembered = shallowRef<Partial<Record<SubscriptionFormat, string>>>({})
-  try {
-    for (const client of subscriptionFormats) {
-      const id = globalThis.localStorage?.getItem(key(client))
-      if (id) remembered.value[client] = id
-    }
-  } catch { /* Preferences remain available in memory when storage is blocked. */ }
+  for (const client of subscriptionFormats) {
+    const id = readPreferenceStorage(key(client))
+    if (id) remembered.value[client] = id
+    else hydratePreferenceFromDevice(key(client), (saved) => {
+      remembered.value = { ...remembered.value, [client]: saved }
+    })
+  }
 
   const options = computed(() => metadata()?.templateOptions?.[format()] ?? [])
   const template = computed({
@@ -25,10 +27,8 @@ export function useClientTemplate(metadata: () => DeepReadonly<XNodeSubscription
       if (id !== accountTemplate && !options.value.some(item => item.id === id)) return
       const client = format()
       remembered.value = { ...remembered.value, [client]: id }
-      try {
-        if (id === accountTemplate) globalThis.localStorage?.removeItem(key(client))
-        else globalThis.localStorage?.setItem(key(client), id)
-      } catch { /* Selection still applies to the current link. */ }
+      if (id === accountTemplate) removePreferenceStorage(key(client))
+      else writePreferenceStorage(key(client), id)
     },
   })
   return { options, template }

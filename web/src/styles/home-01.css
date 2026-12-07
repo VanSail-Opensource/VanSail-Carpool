@@ -1,5 +1,5 @@
 .page--home {
-  max-width: 760px;
+  max-width: var(--page-width-narrow);
 }
 
 .home-layout {
@@ -31,8 +31,8 @@
   padding: 1.15rem;
   border: 1px solid var(--accent-line);
   border-radius: var(--radius-panel);
-  color: var(--accent-ink);
-  background: var(--accent);
+  color: var(--text);
+  background: var(--surface);
 }
 
 .home-balance__copy { flex: 1 0 auto; min-width: 0; max-width: 100%; }
@@ -46,17 +46,13 @@
 }
 
 .home-balance__copy p {
-  color: var(--accent-ink);
+  color: var(--text-muted);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .home-balance__copy strong {
   margin-top: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 2.5rem;
-  letter-spacing: 0;
-  line-height: 1;
 }
 
 .home-balance__notice {
@@ -165,7 +161,7 @@
 .home-usage__meter [data-slot='indicator'] { transition: transform 220ms var(--ease-out), background-color 220ms var(--ease-out); }
 .home-usage__progress-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin: 0.65rem 0 0; }
 .home-usage__progress-details div:last-child { text-align: right; }
-.home-usage__progress-details dt { color: var(--text-faint); font-size: 0.68rem; }
+.home-usage__progress-details dt { color: var(--text-faint); font-size: 0.75rem; }
 .home-usage__progress-details dd { margin: 0.16rem 0 0; color: var(--text); font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700; overflow-wrap: anywhere; }
 
 @media (max-width: 360px) {

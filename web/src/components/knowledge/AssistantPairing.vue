@@ -96,7 +96,7 @@ onScopeDispose(() => {
       <UFormField :label="t('knowledge.name')" name="assistant">
         <UInput v-model="name" class="w-full" :maxlength="80" :disabled="busy" :placeholder="t('knowledge.namePlaceholder')" autocomplete="off" />
       </UFormField>
-      <UButton type="submit" icon="i-ph-key-bold" :loading="busy" :disabled="busy" :label="t(code ? 'knowledge.replace' : 'knowledge.generate')" />
+      <UButton type="submit" color="primary" variant="solid" icon="i-ph-key-bold" :loading="busy" :disabled="busy" :label="t(code ? 'knowledge.replace' : 'knowledge.generate')" data-haptic="confirm" />
     </form>
     <p v-if="code" class="pairing-note">{{ t('knowledge.replaceHint') }}</p>
     <p v-if="error" class="control-error" role="alert">{{ error }}</p>
@@ -108,7 +108,7 @@ onScopeDispose(() => {
           id="control-code" ref="codeField" class="code-field" type="text" readonly autocomplete="off" spellcheck="false"
           :model-value="code.otp" @focus="selectFieldText"
         />
-        <UButton color="neutral" variant="outline" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'" :label="t('knowledge.copyCode')" @click="copyCode" />
+        <UButton color="neutral" variant="outline" :icon="copied ? 'i-ph-check-bold' : 'i-ph-copy-bold'" :label="t('knowledge.copyCode')" data-haptic="copy" @click="copyCode" />
       </div>
       <p role="status">{{ failed ? t('knowledge.manualCopy') : copied ? t('knowledge.copiedCode') : t('knowledge.codeExpiry', { time: formatDateTime(code.expiresAt) }) }}</p>
     </div>
@@ -123,5 +123,5 @@ onScopeDispose(() => {
 .issued-code { display: grid; gap: .4rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-raised); }
 .issued-code label { font-size: .76rem; font-weight: 600; color: var(--text-muted); }
 .code-field { flex: 1 1 14rem; min-width: 0; }
-.code-field :deep(input) { font-family: monospace; user-select: text; }
+.code-field :deep(input) { font-family: var(--font-mono); user-select: text; }
 </style>

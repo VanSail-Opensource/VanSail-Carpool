@@ -61,6 +61,17 @@
       "enabled": "Enable Charge by traffic",
       "hint": "Off stops Charge by traffic access and new credit purchases. Existing credit keeps its normal expiry.",
       "balanceRequired": "Add balance to use Charge by traffic controls and include Charge by traffic in your subscription. Your saved choices and existing credit are kept."
+    },
+    "telegram": {
+      "title": "Telegram Mini App",
+      "fullscreen": "Fullscreen view",
+      "fullscreenHint": "Expand or restore the Telegram Mini App window.",
+      "enterFullscreen": "Enter fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "homeScreen": "Home screen shortcut",
+      "homeScreenHint": "Pin VanSail Carpool to your device home screen for quick access.",
+      "addToHomeScreen": "Add shortcut",
+      "added": "Added"
     }
   }
 }

@@ -19,6 +19,7 @@
     "template": "客户端模板",
     "accountTemplate": "使用账户默认模板",
     "copyClient": "复制客户端链接",
+    "downloadClient": "下载配置文件",
     "format": "订阅格式",
     "url": "订阅地址",
     "copy": "复制地址",

@@ -20,11 +20,11 @@
 :root {
   color-scheme: dark;
   font-family: var(--font-sans);
-  font-synthesis: none;
   text-rendering: optimizeLegibility;
   --canvas: #0a0e14;
   --canvas-soft: #0e141c;
   --surface: #111820;
+  --surface-soft: #141d27;
   --surface-raised: #18222d;
   --glass-dialog: rgb(17 24 32 / 0.94);
   --glass-surface: rgb(24 34 45 / 0.94);
@@ -41,6 +41,7 @@
   --line: #293846;
   --line-strong: #405466;
   --text: #eaf1f7;
+  --text-strong: #f6fafd;
   --text-muted: #a8b8c8;
   --text-faint: #8b9caf;
   --glass-text: #f1f6fb;
@@ -56,9 +57,19 @@
   --success-soft: #1a3029;
   --danger: #f0a5b3;
   --danger-soft: #321f2b;
-  --radius-panel: 12px;
-  --radius-control: 8px;
+  --tone-broadband: var(--accent);
+  --tone-china: var(--warning);
+  --tone-international: #9fc2e6;
+  --radius-panel: 20px;
+  --radius-inner: 12px;
+  --radius-control: 12px;
+  --radius-chip: 8px;
   --ui-radius: 0.5rem;
+  --page-width-narrow: 46rem;
+  --page-width-standard: 68rem;
+  --page-width-wide: 76rem;
+  --press-scale: 0.96;
+  --press-duration: 150ms;
   --page-title-size: clamp(1.5rem, 2.2vw, 2rem);
   --page-title-tracking: -0.035em;
   --font-body: var(--font-sans);
@@ -166,10 +177,10 @@ select:disabled {
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), color 200ms var(--ease-out);
+  transition: transform var(--press-duration) var(--ease-out), background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), color 200ms var(--ease-out);
 }
 
 .button:active:not(:disabled),
 .icon-button:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(var(--press-scale));
 }

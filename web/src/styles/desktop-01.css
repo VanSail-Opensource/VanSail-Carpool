@@ -8,9 +8,9 @@
   }
 
   .page--statistics,
-  .page--activity { max-width: 1180px; }
+  .page--activity { max-width: var(--page-width-wide); }
 
-  .affiliate-page { max-width: 1120px; }
+  .affiliate-page { max-width: var(--page-width-standard); }
   .page--home .home-footer { display: none; }
   .page-header { margin-bottom: 2.4rem; }
 

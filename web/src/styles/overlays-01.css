@@ -23,8 +23,8 @@
   --app-safe-inline: max(var(--app-safe-left), var(--app-safe-right));
 }
 
-.tg-glass-modal,
-.tg-glass-surface,
+.tg-glass-modal:not(.tg-modal--chromeless),
+.tg-glass-surface:not(.tg-modal--chromeless),
 .tg-glass-menu,
 .tg-glass-tooltip,
 .tg-glass-toast {
@@ -37,17 +37,25 @@
   box-shadow: inset 0 1px 0 var(--glass-edge-highlight), inset 0 -1px 0 var(--glass-edge-shadow) !important;
 }
 
-.tg-glass-surface {
+.tg-glass-surface:not(.tg-modal--chromeless) {
   background-color: var(--glass-surface) !important;
   -webkit-backdrop-filter: blur(8px) saturate(112%);
   backdrop-filter: blur(8px) saturate(112%);
 }
 
-.tg-glass-modal {
+.tg-glass-modal:not(.tg-modal--chromeless) {
   border-color: var(--glass-dialog-border);
   background-color: var(--glass-dialog) !important;
   -webkit-backdrop-filter: blur(10px) saturate(108%);
   backdrop-filter: blur(10px) saturate(108%);
+}
+
+.tg-modal--chromeless {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .tg-glass-menu,
@@ -77,6 +85,12 @@
   width: min(32rem, calc(100vw - var(--app-safe-inline) - var(--app-safe-inline) - 1rem));
   max-width: none;
   max-height: calc(100dvh - var(--app-safe-block) - var(--app-safe-block) - 1rem);
+  overscroll-behavior: contain;
+}
+
+.tg-modal--windowed [data-slot="body"],
+.tg-modal--scrollable [data-slot="body"] {
+  overscroll-behavior: contain;
 }
 
 .tg-modal--fullscreen {

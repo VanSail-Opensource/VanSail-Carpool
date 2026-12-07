@@ -8,6 +8,7 @@ import type { Purchase } from '@/api/types'
 import InlineNotice from '@/components/common/InlineNotice.vue'
 import { useAutoRenewal } from '@/composables/useAutoRenewal'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
+import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
 import { localizedError, t } from '@/i18n'
 import { formatDate } from '@/utils/format'
 import { formatMemberMoney } from '@/utils/displayCurrency'
@@ -38,6 +39,7 @@ const eligibilityMessage = computed(() => localizedReason(ineligibleReason.value
 const showSwitch = computed(() => canEnable.value || enabled.value)
 const switchState = computed(() => updating.value ? 'updating' : error.value ? `error:${error.value}` : enabled.value ? 'enabled' : 'disabled')
 const { reducedMotion } = useMotionPreferences()
+useTelegramBackButton(computed(() => open.value && !updating.value), () => { open.value = false })
 
 function clearPricing(): void {
   pricingGeneration++

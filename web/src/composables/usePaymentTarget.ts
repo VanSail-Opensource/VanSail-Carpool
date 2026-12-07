@@ -57,8 +57,12 @@ export function usePaymentTarget(options: PaymentTargetOptions) {
       return 'terminal'
     }
     if (!next.paymentUrl && !next.qrPayload && !next.receivingAddress) return 'missing'
-    if (next.provider === 'stars' && next.paymentUrl
-      && !openTelegramInvoice(next.paymentUrl)) openExternalLink(next.paymentUrl)
+    if (next.provider === 'stars' && next.paymentUrl) {
+      const opened = openTelegramInvoice(next.paymentUrl, (status) => {
+        if (status === 'paid' && tracking && latest.isCurrent(token)) void poll(token)
+      })
+      if (!opened) openExternalLink(next.paymentUrl)
+    }
     schedule(token)
     return 'pending'
   }
@@ -104,7 +108,16 @@ export function usePaymentTarget(options: PaymentTargetOptions) {
   }
 
   function open(): void {
-    if (order.value?.paymentUrl) openExternalLink(order.value.paymentUrl)
+    const current = order.value
+    if (!current?.paymentUrl) return
+    if (current.provider === 'stars') {
+      const token = trackingToken
+      const opened = openTelegramInvoice(current.paymentUrl, (status) => {
+        if (status === 'paid' && tracking && latest.isCurrent(token)) void poll(token)
+      })
+      if (opened) return
+    }
+    openExternalLink(current.paymentUrl)
   }
 
   function cancelled(): void {

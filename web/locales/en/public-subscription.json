@@ -19,6 +19,7 @@
     "template": "Client template",
     "accountTemplate": "Use account default",
     "copyClient": "Copy client link",
+    "downloadClient": "Download config",
     "format": "Subscription format",
     "url": "Subscription URL",
     "copy": "Copy URL",

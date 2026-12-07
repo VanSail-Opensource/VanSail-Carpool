@@ -4,6 +4,7 @@ import { computed, shallowRef } from 'vue'
 import type { RouteSpeedtestWrite, RoutingView } from '@/api/xnodeMember'
 import { useI18n } from '@/i18n'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
+import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
 import { useRouteSpeedtest } from './useRouteSpeedtest'
 
 const props = defineProps<{ eligible: boolean; request: RouteSpeedtestWrite; nodes: RoutingView['nodes']; endpoints: NonNullable<RoutingView['endpoints']> }>()
@@ -11,6 +12,7 @@ const { t } = useI18n()
 const { reducedMotion } = useMotionPreferences()
 const state = useRouteSpeedtest()
 const open = shallowRef(false)
+useTelegramBackButton(open, () => { open.value = false })
 const container = shallowRef<InstanceType<typeof globalThis.HTMLDivElement> | null>(null)
 function restoreFocus(event: globalThis.Event) { event.preventDefault(); container.value?.querySelector<globalThis.HTMLButtonElement>('[data-result-opener]')?.focus({ preventScroll: true }) }
 function start() { open.value = true; void state.start(props.request) }
@@ -30,7 +32,7 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
         <div class="grid gap-4 min-w-0">
           <p v-if="state.result.value || state.command.busy.value" class="text-sm text-muted" role="status">{{ state.result.value ? t('routeSpeedtest.progress', { completed, total: state.result.value.pairs.length }) : t('routeSpeedtest.status.queued') }}</p>
           <LoadingPlaceholder v-if="state.command.busy.value" variant="compact" />
-          <UAlert v-if="state.command.error.value" color="warning" :title="state.command.error.value" />
+          <UAlert v-if="state.command.error.value" color="warning" variant="soft" :title="state.command.error.value" />
           <UButton v-if="state.command.error.value && state.command.receipt.value" class="justify-self-start" variant="ghost" :label="t('common.tryAgain')" :loading="state.command.checking.value" @click="state.command.refresh" />
           <div v-for="(pair, index) in state.result.value?.pairs ?? []" :key="index" class="grid gap-1 border-b border-default py-2 text-sm">
             <span class="break-words">{{ nodes.find(node => node.id === pair.sourceNodeId)?.name ?? pair.sourceNodeId }} → {{ endpoints.find(endpoint => endpoint.id === pair.targetEndpointId)?.name ?? pair.targetEndpointId }}</span>

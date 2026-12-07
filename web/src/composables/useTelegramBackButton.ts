@@ -1,13 +1,14 @@
-import type { ComputedRef } from 'vue'
+import type { Ref } from 'vue'
 import { onMounted, onUnmounted, watch } from 'vue'
 
+import { isBrowserExperience } from '@/utils/experience'
 import { getTelegramWebApp, haptic, supportsTelegramVersion, tryTelegramCall } from '@/utils/telegram'
 
 type BackAction = () => void | Promise<void>
 
 interface BackOwner {
   id: number
-  visible: ComputedRef<boolean>
+  visible: Readonly<Ref<boolean>>
   action: BackAction
 }
 
@@ -52,7 +53,8 @@ function sync(): void {
   }
 }
 
-export function useTelegramBackButton(visible: ComputedRef<boolean>, onBack: BackAction): void {
+export function useTelegramBackButton(visible: Readonly<Ref<boolean>>, onBack: BackAction): void {
+  if (isBrowserExperience()) return
   const owner: BackOwner = { id: nextOwnerId, visible, action: onBack }
   nextOwnerId += 1
 

@@ -14,10 +14,10 @@ const data = computed(() => state.data.value)
   <section class="page connections-page">
     <header class="connections-page__heading">
       <div><h1>{{ t('connections.title') }}</h1><p>{{ t('connections.subtitle') }}</p></div>
-      <UTooltip :text="t('common.refresh')"><UButton icon="i-ph-arrow-clockwise" color="neutral" variant="outline" size="lg" :aria-label="t('common.refresh')" :loading="state.loading.value" @click="state.load" /></UTooltip>
+      <UTooltip :text="t('common.refresh')"><UButton icon="i-ph-arrow-clockwise" color="neutral" variant="outline" size="lg" :aria-label="t('common.refresh')" :loading="state.loading.value" data-haptic="refresh" @click="state.load" /></UTooltip>
     </header>
-    <UAlert v-if="state.error.value" color="warning" icon="i-ph-warning-circle" :title="state.error.value">
-      <template #actions><UButton color="neutral" variant="outline" :label="t('common.tryAgain')" :loading="state.loading.value" @click="state.load" /></template>
+    <UAlert v-if="state.error.value" color="warning" variant="soft" icon="i-ph-warning-circle" :title="state.error.value">
+      <template #actions><UButton color="neutral" variant="outline" :label="t('common.tryAgain')" :loading="state.loading.value" data-haptic="retry" @click="state.load" /></template>
     </UAlert>
     <ConnectionSummary v-if="data" :data="data" :filtered="!!state.search.value.trim()" />
     <div v-else-if="state.loading.value" class="connections-page__skeleton"><span class="sr-only" role="status">{{ t('common.loading') }}</span><USkeleton class="h-20 w-full" /><USkeleton class="h-48 w-full" /></div>
@@ -28,8 +28,8 @@ const data = computed(() => state.data.value)
           <UInput v-model="state.search.value" icon="i-ph-magnifying-glass" class="connections-page__search" type="search" :aria-label="t('connections.search')" :placeholder="t('connections.search')" />
         </div>
         <LoadingPlaceholder v-if="state.loading.value" variant="compact" class="p-4" />
-        <UAlert v-if="state.removeError.value" class="connections-page__notice" color="warning" icon="i-ph-warning-circle" :title="state.removeError.value" />
-        <UAlert v-if="data.status === 'stale' || data.status === 'unavailable'" class="connections-page__notice" color="warning" icon="i-ph-cloud-warning" :title="t(`connections.status.${data.status}`)" />
+        <UAlert v-if="state.removeError.value" class="connections-page__notice" color="warning" variant="soft" icon="i-ph-warning-circle" :title="state.removeError.value" />
+        <UAlert v-if="data.status === 'stale' || data.status === 'unavailable'" class="connections-page__notice" color="warning" variant="soft" icon="i-ph-cloud-warning" :title="t(`connections.status.${data.status}`)" />
         <p v-if="data.incomplete" role="status" class="connections-page__incomplete"><UIcon name="i-ph-info" aria-hidden="true" />{{ t('connections.incomplete') }}</p>
         <ConnectionObservationList v-if="data.items.length" :items="data.items" :leases="data.settings.enabled || data.items.some(item => item.expiresAt !== null)" :removing="state.removingIp.value" :busy="state.saving.value" @remove="state.remove" />
         <div v-else class="connections-page__empty" role="status"><UIcon name="i-ph-plugs" aria-hidden="true" /><p>{{ t('connections.status.empty') }}</p><UButton v-if="state.search.value.trim()" color="neutral" variant="outline" :label="t('common.clear')" @click="state.search.value = ''" /></div>
@@ -44,7 +44,7 @@ const data = computed(() => state.data.value)
 </template>
 
 <style scoped>
-.connections-page { display: grid; align-content: start; gap: 1.15rem; max-width: 1140px; }
+.connections-page { display: grid; align-content: start; gap: 1.15rem; max-width: var(--page-width-standard); }
 .connections-page__heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .connections-page__heading h1 { margin: 0; }
 .connections-page__heading p { margin: .45rem 0 0; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
@@ -62,7 +62,7 @@ const data = computed(() => state.data.value)
 .connections-page__empty > span { font-size: 2rem; color: var(--text-faint); }
 .connections-page__empty p { margin: 0; max-width: 30ch; font-size: .85rem; }
 .connections-page__pagination { display: grid; justify-items: center; gap: .6rem; padding: .9rem .5rem; border-top: 1px solid var(--line); }
-.connections-page__pagination p { margin: 0; font-size: .7rem; color: var(--text-muted); }
+.connections-page__pagination p { margin: 0; font-size: .75rem; color: var(--text-muted); }
 .connections-page__grant { min-width: 0; order: -1; }
 @media (min-width: 640px) { .connections-page__toolbar { grid-template-columns: 1fr minmax(12rem, .8fr); } }
 @media (min-width: 1100px) {

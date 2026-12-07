@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import type { EarlyActivationQuote } from '@/api/types'
+import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
 import { useI18n } from '@/i18n'
 import { formatDateTime } from '@/utils/format'
 
@@ -13,6 +14,7 @@ const confirmed = computed(() => confirmation.value.trim() === t('settings.combo
 watch(() => [open.value, props.quote?.currentPurchaseId, props.quote?.queuedPurchaseId, props.quote?.eligible,
   props.quote?.currentValidUntil, props.quote?.newValidFrom, props.quote?.newValidUntil], () => { confirmation.value = '' }, { flush: 'sync' })
 function confirm(): void { if (open.value && !props.busy && props.quote?.eligible && confirmed.value) emit('confirm', confirmation.value.trim()) }
+useTelegramBackButton(computed(() => open.value && !props.busy), () => { open.value = false })
 </script>
 
 <template>

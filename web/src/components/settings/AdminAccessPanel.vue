@@ -57,20 +57,20 @@ onScopeDispose(() => { disposed = true; generation++; link.value = null; resetCo
 </script>
 
 <template>
-  <div class="admin-access-panel">
+  <div class="page admin-access-panel">
     <header class="page-header"><h1>{{ t('browser.adminAccess') }}</h1></header>
     <section class="admin-access-link">
       <UAlert v-if="error" role="alert" color="warning" variant="soft" :title="error" />
-      <UInput v-if="link" :model-value="link.url" readonly :aria-label="t('browser.copyLink')" class="w-full" />
-      <div class="button-row"><UButton :loading="busy" :disabled="busy || !session.isAdmin" icon="i-ph-arrow-square-out-bold" :label="t('browser.openConsole')" @click="open" /><UButton color="neutral" variant="outline" icon="i-ph-copy-bold" :disabled="busy || !link" :label="t('browser.copyLink')" @click="copy" /></div>
-      <div class="admin-access-meta"><p role="status">{{ copied ? t('browser.linkCopied') : link ? t('browser.linkExpiry') : '' }}</p><UButton variant="link" color="neutral" :disabled="busy || !session.isAdmin" :label="t('browser.regenerateLink')" @click="generate" /></div>
+      <UInput v-if="link" :model-value="link.url" readonly :aria-label="t('browser.copyLink')" class="w-full font-mono" />
+      <div class="button-row"><UButton color="primary" variant="solid" :loading="busy" :disabled="busy || !session.isAdmin" icon="i-ph-arrow-square-out-bold" :label="t('browser.openConsole')" data-haptic="open" @click="open" /><UButton color="neutral" variant="outline" icon="i-ph-copy-bold" :disabled="busy || !link" :label="t('browser.copyLink')" data-haptic="copy" @click="copy" /></div>
+      <div class="admin-access-meta"><p role="status">{{ copied ? t('browser.linkCopied') : link ? t('browser.linkExpiry') : '' }}</p><UButton variant="link" color="neutral" :disabled="busy || !session.isAdmin" :label="t('browser.regenerateLink')" data-haptic="refresh" @click="generate" /></div>
     </section>
   </div>
 </template>
 
 <style scoped>
-.admin-access-panel { max-width: 720px; margin-inline: auto; padding: 20px 16px var(--mobile-nav-clearance, 48px); }
-.admin-access-link { display: grid; gap: 16px; padding-block: 12px 28px; margin-bottom: 28px; border-bottom: 1px solid var(--line); }
-.admin-access-meta { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 8px; }
-.admin-access-meta p { color: var(--text-muted); font-size: 12px; margin: 0; }
+.admin-access-panel { max-width: var(--page-width-narrow); margin-inline: auto; padding: 1.25rem 1rem var(--mobile-nav-clearance, 3rem); }
+.admin-access-link { display: grid; gap: 1rem; padding-block: 0.75rem 1.75rem; margin-bottom: 1.75rem; border-bottom: 1px solid var(--line); }
+.admin-access-meta { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.admin-access-meta p { color: var(--text-muted); font-size: 0.75rem; margin: 0; }
 </style>

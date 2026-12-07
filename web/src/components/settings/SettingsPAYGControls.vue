@@ -22,7 +22,7 @@ const controlsDisabled = computed(() => !preferences.value || preferences.blocke
     <SettingsSwitchRow :label="$t('settings.payg.enabled')" :description="$t('settings.payg.hint')" :enabled="enabled" :disabled="controlsDisabled" :saving="preferences.pendingKey === 'paygEnabled'" @update="preferences.save({ paygEnabled: $event })" />
     <InlineNotice v-if="balanceKnown && !balancePositive && !error" tone="warning">{{ $t('settings.payg.balanceRequired') }}</InlineNotice>
     <USkeleton v-if="loading" class="h-12" />
-    <SettingsSwitchRow v-for="item in squads" :key="item.squad.groupId" :label="item.squad.name" :enabled="preferences.value?.paygSquads[item.squad.groupId] ?? true" :disabled="!enabled || controlsDisabled" @update="preferences.save({ paygSquads: { [item.squad.groupId]: $event } })" />
+    <SettingsSwitchRow v-for="item in squads" :key="item.squad.groupId" :label="item.squad.name" :dedicated="item.squad.dedicatedIp" :enabled="preferences.value?.paygSquads[item.squad.groupId] ?? true" :disabled="!enabled || controlsDisabled" @update="preferences.save({ paygSquads: { [item.squad.groupId]: $event } })" />
     <InlineNotice v-if="error" tone="warning">{{ error }}<UButton variant="link" :label="$t('common.tryAgain')" data-haptic="retry" @click="refresh()" /></InlineNotice>
   </div>
 </template>

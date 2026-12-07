@@ -10,6 +10,7 @@ import SettingsSwitchRow from './SettingsSwitchRow.vue'
 import GroupMemberTagEditor from './GroupMemberTagEditor.vue'
 import SettingsComboControls from './SettingsComboControls.vue'
 import SettingsPAYGControls from './SettingsPAYGControls.vue'
+import SettingsTelegramSection from './SettingsTelegramSection.vue'
 import SettingsNavigationRow from './SettingsNavigationRow.vue'
 import { useSettings } from './useSettings'
 
@@ -20,7 +21,7 @@ onMounted(() => void preferences.refresh())
 </script>
 
 <template>
-  <div class="settings-page">
+  <div class="page settings-page">
     <header class="page-header"><h1>{{ $t('settings.title') }}</h1></header>
     <div class="settings-entrances">
       <SettingsNavigationRow v-if="session.isAdmin" icon="i-ph-shield-check-bold" :label="$t('browser.adminAccess')" path="/settings/admin-access" />
@@ -43,6 +44,7 @@ onMounted(() => void preferences.refresh())
         </template>
         <div class="settings-selectors"><LanguageControl show-label /><CurrencyControl show-label /></div>
       </section>
+      <SettingsTelegramSection />
       <section class="settings-section">
         <h2>{{ $t('settings.community') }}</h2>
         <SettingsSwitchRow v-if="preferences.value" :label="$t('settings.showReferralUsername')" :description="$t('settings.showReferralUsernameHint')" :enabled="preferences.value.showReferralUsername" :disabled="preferences.blocked" @update="preferences.save({ showReferralUsername: $event })" />
@@ -56,7 +58,7 @@ onMounted(() => void preferences.refresh())
 </template>
 
 <style>
-.settings-page { width: min(100%, 64rem); margin-inline: auto; padding: 1rem 1.15rem var(--mobile-nav-clearance, 3rem); }
+.settings-page { width: min(100%, var(--page-width-standard)); margin-inline: auto; padding: 1rem 1.15rem var(--mobile-nav-clearance, 3rem); }
 .settings-groups { display: grid; grid-template-columns: minmax(0, 1fr); }
 .settings-page .settings-section { min-width: 0; border-top: 1px solid var(--line); padding-block: 1.25rem; }
 .settings-page .settings-section h2 { margin: 0 0 .75rem; color: var(--text); font-size: 1.05rem; font-weight: 650; letter-spacing: -.02em; }

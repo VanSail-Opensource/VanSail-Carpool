@@ -1,4 +1,5 @@
 import { computed, onMounted, onScopeDispose, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { telegramActiveState } from '@/utils/telegramCapabilities'
 import { useMotionPreferences } from './useMotionPreferences'
 
 const framesPerSecond = 30
@@ -20,7 +21,7 @@ export function useIllustrationPlayback(options: {
   const step = computed(() => Math.min(count.value - 1, Math.floor(elapsed.value / interval.value)))
   const phase = computed(() => Math.min(1, (elapsed.value - step.value * interval.value) / interval.value))
   const progress = computed(() => elapsed.value / duration.value)
-  const playing = computed(() => toValue(options.active) && requested.value && !hidden.value && !reducedMotion.value && elapsed.value < duration.value)
+  const playing = computed(() => toValue(options.active) && requested.value && !hidden.value && telegramActiveState.value && !reducedMotion.value && elapsed.value < duration.value)
   let frame: number | undefined
   let startedAt = 0
   let startingElapsed = 0

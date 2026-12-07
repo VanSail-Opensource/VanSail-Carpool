@@ -24,12 +24,6 @@
 @import "./billing-02.css";
 @import "./billing-03.css";
 @import "./feedback-01.css";
-@import "./admin-01.css";
-@import "./admin-02.css";
-@import "./admin-03.css";
-@import "./admin-04.css";
-@import "./admin-05.css";
-@import "./admin-06.css";
 @import "./overlays-01.css";
 @import "./motion-01.css";
 @import "./motion-02.css";
@@ -37,8 +31,6 @@
 @import "./responsive-02.css";
 @import "./responsive-03.css";
 @import "./home-05.css";
-@import "./admin-07.css";
-@import "./admin-08.css";
 @import "./desktop-01.css";
 @import "./page-transitions.css";
 @import "./member-surfaces.css";

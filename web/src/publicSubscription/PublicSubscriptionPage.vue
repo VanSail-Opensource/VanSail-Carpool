@@ -27,7 +27,7 @@ watch(() => [qrOpen.value, subscription.link.value] as const, async ([open, link
   if (!open || !link) { qrOpen.value = false; return }
   try {
     const { default: QRCode } = await import('qrcode')
-    const value = await QRCode.toDataURL(link, { width: 280, margin: 3, errorCorrectionLevel: 'M' })
+    const value = await QRCode.toDataURL(link, { width: 280, margin: 3, errorCorrectionLevel: 'M', color: { dark: '#0a0e14', light: '#f1f6fb' } })
     if (latest.isCurrent(generation)) qr.value = value
   } catch { if (latest.isCurrent(generation)) qrFailed.value = true }
 })

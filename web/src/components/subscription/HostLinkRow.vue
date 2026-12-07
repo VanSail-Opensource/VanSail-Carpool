@@ -4,6 +4,7 @@ import type { SubscriptionHost } from '@/api/subscription'
 import CountryFlag from '@/components/common/CountryFlag.vue'
 import InlineNotice from '@/components/common/InlineNotice.vue'
 import { useClipboard } from '@/composables/useClipboard'
+import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
 import { subscriptionApi } from '@/api/subscription'
 import { localizedError } from '@/i18n'
 import { useI18n } from '@/i18n'
@@ -55,7 +56,7 @@ watch(() => [open.value, props.host.link] as const, async ([show, link]) => {
   if (!show || !link) { open.value = false; return }
   try {
     const { default: QRCode } = await import('qrcode')
-    const value = await QRCode.toDataURL(link, { width: 280, margin: 3, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } })
+    const value = await QRCode.toDataURL(link, { width: 280, margin: 3, errorCorrectionLevel: 'M', color: { dark: '#0a0e14', light: '#f1f6fb' } })
     if (latest.isCurrent(token)) qr.value = value
   } catch { if (latest.isCurrent(token)) qrError.value = true }
 })
@@ -73,6 +74,8 @@ watch(() => [props.host.uuid, props.host.link] as const, () => {
   copyError.value = false
 }, { flush: 'sync' })
 onScopeDispose(() => { latest.dispose(); names.dispose(); copies.dispose() })
+useTelegramBackButton(computed(() => editOpen.value && !saving.value), () => { editOpen.value = false })
+useTelegramBackButton(open, () => { open.value = false })
 async function copyLink(): Promise<void> {
   const generation = copies.begin()
   const link = props.host.link

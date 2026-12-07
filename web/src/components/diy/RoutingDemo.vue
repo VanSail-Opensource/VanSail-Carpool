@@ -39,12 +39,12 @@ function scenario(value: string | number, selectStep: (step: number) => void) { 
       <RoutingDemoScene :step="step" :phase="phase" :matches="matches(step, phase)" :reduced-motion="reducedMotion" :description="chapters[step]?.detail ?? ''" />
     </template>
     <template #controls="{ step, phase, selectStep }">
-      <UTabs class="routing-demo__scenarios" :items="scenarios" :model-value="matches(step, phase) ? 'match' : 'default'" :content="false" size="sm" :aria-label="t('diy.demo.destination')" :ui="{ list: 'w-full', trigger: 'flex-1 min-h-10' }" @update:model-value="scenario($event, selectStep)" />
+      <UTabs class="routing-demo__scenarios" :items="scenarios" :model-value="matches(step, phase) ? 'match' : 'default'" :content="false" size="sm" :aria-label="t('diy.demo.destination')" :ui="{ list: 'w-full', trigger: 'flex-1 min-h-11' }" @update:model-value="scenario($event, selectStep)" />
     </template>
   </DemoPlayer>
 </template>
 
 <style scoped>
-.routing-demo__example { display: flex; align-items: center; gap: .35rem; padding: .7rem .85rem 0; color: var(--text-faint); font-size: .7rem; }
+.routing-demo__example { display: flex; align-items: center; gap: .35rem; padding: .7rem .85rem 0; color: var(--text-faint); font-size: .75rem; }
 .routing-demo__scenarios { min-width: 0; }
 </style>

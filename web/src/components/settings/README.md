@@ -20,7 +20,7 @@ Add squads uses a full-width action row and the existing squad addition dialog.
 Language and currency share the same flat settings-row rhythm;
 the group tag save action sits beside its input.
 
-`SettingsPage.vue` composes existing language, currency and member access controls.
+`SettingsPage.vue` composes existing language, currency and member access controls, plus `SettingsTelegramSection.vue` (fullscreen toggle and Add to Home Screen controls when running inside Telegram 8.0+).
 On mobile it provides the DIY Center and administrator-only Admin access
 entrances; desktop moves those shortcuts into the sidebar footer. The existing DIY
 route and in-memory drafts remain owned by the DIY module. Mini App entrances

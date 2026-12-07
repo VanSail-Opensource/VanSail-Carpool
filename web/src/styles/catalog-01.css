@@ -1,9 +1,11 @@
-.more-link:hover {
-  background: var(--surface-raised);
+@media (hover: hover) and (pointer: fine) {
+  .more-link:hover {
+    background: var(--surface-raised);
+  }
 }
 
 .more-link:active {
-  transform: scale(0.99);
+  transform: scale(var(--press-scale, 0.96));
 }
 
 .more-link strong,
@@ -18,7 +20,7 @@
 .more-link small {
   margin-top: 0.15rem;
   color: var(--text-faint);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
 }
 
 .squad-selector {

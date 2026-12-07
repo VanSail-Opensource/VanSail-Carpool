@@ -9,7 +9,7 @@ export function openExternalLink(url: string): void {
   tryTelegramCall(() => window.open(url, '_blank', 'noopener,noreferrer'))
 }
 
-export function openTelegramInvoice(url: string): boolean {
+export function openTelegramInvoice(url: string, onStatus?: (status: string) => void): boolean {
   const app = getTelegramWebApp()
-  return Boolean(app && supportsTelegramVersion('6.1') && tryTelegramCall(() => app.openInvoice(url)))
+  return Boolean(app && supportsTelegramVersion('6.1') && tryTelegramCall(() => app.openInvoice(url, onStatus)))
 }

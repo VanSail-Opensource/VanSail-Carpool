@@ -13,12 +13,15 @@ const { items, loading, revoking, revokedName, error, load, revoke } = useAssist
       <h2 id="control-tokens"><span class="control-step" aria-hidden="true">3</span>{{ t('knowledge.tokens') }}</h2>
       <UButton
         type="button" color="neutral" variant="ghost" icon="i-ph-arrow-clockwise" :label="t('common.refresh')"
-        :aria-label="t('knowledge.refreshTokens')" :loading="loading" :disabled="loading || !!revoking" @click="load"
+        :aria-label="t('knowledge.refreshTokens')" :loading="loading" :disabled="loading || !!revoking" data-haptic="refresh" @click="load"
       />
     </div>
     <p>{{ t('knowledge.tokensHint') }}</p>
     <p v-if="error" class="control-error" role="alert">{{ error }}</p>
-    <p v-if="loading && !items" role="status">{{ t('common.loading') }}</p>
+    <div v-if="loading && !items" class="grid gap-2">
+      <span class="sr-only" role="status">{{ t('common.loading') }}</span>
+      <USkeleton class="h-20 w-full rounded-xl" />
+    </div>
     <div v-else-if="items && !items.length && !error" class="token-empty">
       <span class="empty-icon" aria-hidden="true"><UIcon name="i-ph-robot-bold" /></span>
       <p>{{ t('knowledge.empty') }}</p>
@@ -32,7 +35,7 @@ const { items, loading, revoking, revokedName, error, load, revoke } = useAssist
           </div>
           <UButton
             type="button" color="error" variant="ghost" :label="t('knowledge.revoke')" :aria-label="t('knowledge.revokeNamed', { name: token.name })"
-            :loading="revoking === token.id" :disabled="!!revoking" @click="revoke(token)"
+            :loading="revoking === token.id" :disabled="!!revoking" data-haptic="destructive" @click="revoke(token)"
           />
         </div>
         <dl class="token-meta">

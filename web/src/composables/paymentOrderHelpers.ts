@@ -41,7 +41,7 @@ export function paymentQrDataUrl(order: FeaturePaymentOrder): Promise<string | n
   return QRCode.toDataURL(payload, {
     width: 360,
     margin: 1,
-    color: { dark: '#111512', light: '#edf2ee' },
+    color: { dark: '#0a0e14', light: '#f1f6fb' },
     errorCorrectionLevel: 'M',
   })
 }

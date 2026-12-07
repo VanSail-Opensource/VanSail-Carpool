@@ -2,6 +2,7 @@ import { createRouter } from 'vue-router'
 
 import { useSessionStore } from '@/stores/session'
 import { getTelegramStartParam, isTelegramWebAppDetected } from '@/utils/telegram'
+import { hideTelegramKeyboard } from '@/utils/telegramCapabilities'
 import ActivityView from '@/views/ActivityView.vue'
 import CatalogView from '@/views/CatalogView.vue'
 import HomeView from '@/views/HomeView.vue'
@@ -67,6 +68,10 @@ export function createMemberRouter(hostReady?: Promise<unknown>) {
     const protectedRedirect = resolveProtectedRoute(to, store.user)
     if (protectedRedirect) return protectedRedirect
     return true
+  })
+
+  router.afterEach(() => {
+    hideTelegramKeyboard()
   })
 
   return Object.assign(router, { memberRecovery })

@@ -1,11 +1,13 @@
 import { detectTelegramWebApp } from './telegramContext'
 import { installHapticClickFeedback } from './telegramHaptics'
 import { requestTelegramFullscreen, syncTelegramFullscreen } from './telegramFullscreen'
+import { syncTelegramActiveState } from './telegramCapabilities'
 
 export { isTelegramUserAgent, waitForTelegramContext } from './telegramContext'
 export { haptic, installHapticClickFeedback, notifyHaptic, notifyBetOutcome, selectionHaptic, type HapticImpact, type HapticIntent } from './telegramHaptics'
 export { telegramFullscreenState } from './telegramFullscreen'
 export { openExternalLink, openTelegramInvoice } from './telegramLinks'
+export { telegramActiveState } from './telegramCapabilities'
 
 export function getTelegramWebApp(): TelegramWebApp | undefined {
   return window.Telegram?.WebApp
@@ -61,19 +63,14 @@ export function isTelegramWebAppDetected(): boolean {
 }
 
 function decodeTelegramData(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
+  try { return decodeURIComponent(value) } catch { return value }
 }
 
 function readTelegramDataFromLocation(source: string): string | undefined {
   const normalized = source.replace(/^#/, '').replace(/^\?/, '')
   const marker = normalized.search(/(?:^|&)tgWebAppData=/)
   if (marker < 0) return undefined
-  const start = normalized.indexOf('=', marker) + 1
-  let payload = normalized.slice(start)
+  let payload = normalized.slice(normalized.indexOf('=', marker) + 1)
   const clientParameter = payload.search(/&tgWebApp(?:Version|Platform|ThemeParams|StartParam)=/i)
   if (clientParameter >= 0) payload = payload.slice(0, clientParameter)
   return payload ? decodeTelegramData(payload) : undefined
@@ -84,8 +81,7 @@ function readTelegramInitData(app: TelegramWebApp | undefined): string | undefin
   if (direct) return direct
   const webViewData = window.Telegram?.WebView?.initParams?.tgWebAppData?.trim()
   if (webViewData) return decodeTelegramData(webViewData)
-  const sources = [window.location.hash, window.location.search]
-  for (const source of sources) {
+  for (const source of [window.location.hash, window.location.search]) {
     const launchData = readTelegramDataFromLocation(source)
     if (launchData) return launchData
   }
@@ -94,14 +90,11 @@ function readTelegramInitData(app: TelegramWebApp | undefined): string | undefin
 
 export async function getTelegramInitData(timeoutMs = 3000): Promise<string | undefined> {
   const startedAt = Date.now()
-
   while (Date.now() - startedAt < timeoutMs) {
-    const app = getTelegramWebApp()
-    const initData = readTelegramInitData(app)
+    const initData = readTelegramInitData(getTelegramWebApp())
     if (initData) return initData
     await new Promise<void>((resolve) => window.setTimeout(resolve, 50))
   }
-
   return undefined
 }
 
@@ -137,32 +130,39 @@ function syncTelegramEnvironment(): void {
 
 function syncTelegramColors(app: TelegramWebApp): void {
   const theme = app.themeParams ?? {}
-  const background = theme.bg_color
-  const surface = theme.secondary_bg_color
-  if (background) {
-    tryTelegramCall(() => app.setBackgroundColor?.(background))
-    tryTelegramCall(() => app.setHeaderColor?.(background))
-  }
-  if (surface) tryTelegramCall(() => app.setBottomBarColor?.(surface))
+  const background = theme.bg_color || '#0a0e14'
+  const surface = theme.secondary_bg_color || '#111820'
+  tryTelegramCall(() => app.setBackgroundColor?.(background))
+  tryTelegramCall(() => app.setHeaderColor?.(background))
+  tryTelegramCall(() => app.setBottomBarColor?.(surface))
 }
 
 export function initializeTelegram(): () => void {
   const disposeHapticClicks = installHapticClickFeedback()
   let app: TelegramWebApp | undefined
   let events: readonly string[] = []
+  let activeBound = false
   let retry: number | undefined
   let attempts = 0
 
+  const onActivated = () => syncTelegramActiveState(true)
+  const onDeactivated = () => syncTelegramActiveState(false)
   const syncAll = () => {
     const current = getTelegramWebApp()
     if (current) syncTelegramColors(current)
     syncTelegramFullscreen(current)
+    syncTelegramActiveState(current?.isActive ?? true)
     syncTelegramEnvironment()
   }
 
   const unbind = () => {
     if (!app?.offEvent) return
     for (const event of events) tryTelegramCall(() => app?.offEvent?.(event, syncAll))
+    if (activeBound) {
+      tryTelegramCall(() => app?.offEvent?.('activated', onActivated))
+      tryTelegramCall(() => app?.offEvent?.('deactivated', onDeactivated))
+      activeBound = false
+    }
     events = []
   }
 
@@ -170,17 +170,20 @@ export function initializeTelegram(): () => void {
     retry = undefined
     const next = getTelegramWebApp()
     if (!next) {
-      if (attempts < 30) {
-        attempts += 1
-        retry = window.setTimeout(bind, 100)
-      }
+      if (attempts < 30) { attempts += 1; retry = window.setTimeout(bind, 100) }
       return
     }
     if (next !== app) {
       unbind()
       app = next
-      events = supportsTelegramVersion('8.0') ? [...telegramEvents, ...safeAreaEvents] : telegramEvents.slice(0, 2)
+      const v8 = supportsTelegramVersion('8.0')
+      events = v8 ? [...telegramEvents, ...safeAreaEvents] : telegramEvents.slice(0, 2)
       for (const event of events) if (app.onEvent) tryTelegramCall(() => app?.onEvent?.(event, syncAll))
+      if (v8 && app.onEvent) {
+        tryTelegramCall(() => app?.onEvent?.('activated', onActivated))
+        tryTelegramCall(() => app?.onEvent?.('deactivated', onDeactivated))
+        activeBound = true
+      }
       tryTelegramCall(() => app?.expand())
     }
     syncAll()
@@ -194,8 +197,10 @@ export function initializeTelegram(): () => void {
     window.removeEventListener('resize', syncTelegramEnvironment)
     disposeHapticClicks()
     syncTelegramFullscreen(undefined)
+    syncTelegramActiveState(true)
   }
 }
+
 export function markTelegramReady(): void {
   syncTelegramEnvironment()
   const app = getTelegramWebApp()

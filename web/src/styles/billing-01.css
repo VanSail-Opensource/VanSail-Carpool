@@ -75,9 +75,15 @@
   transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
-.provider-option:hover {
-  border-color: var(--line-strong);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .provider-option:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+}
+
+.provider-option:active:not(:disabled) {
+  transform: scale(var(--press-scale, 0.96));
 }
 
 .provider-option:focus-visible {
