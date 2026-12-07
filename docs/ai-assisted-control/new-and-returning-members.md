@@ -30,3 +30,5 @@ Then recommend from live reads:
 List the small set of squads that fit the stated need, one line each: billing mode, squad name, live price, included traffic or paid hours, and any readiness or capacity caveat. Compare the modes: hourly bills paid hours even while idle and does not refund unused time on disable; traffic-priced access bills measured traffic; fixed-term access is a historical term. If the catalog is empty for that account, say so and explain the available alternative modes instead of inventing offers.
 
 Do not enable or buy anything. The member must explicitly choose a squad and confirm any spending. For hourly activation, re-read `GET /hourly` and state the squad, hourly price, minimum hours and exact prepayment before submitting. After any approved change, read the affected view again and describe only confirmed state. Answer in the member's language.
+
+For situational question playbooks and topic-specific workflows, read `questions-by-situation` (or `questions-by-situation-zh`), `routing-templates`, `troubleshooting-connectivity`, `dedicated-ipv6`, `security-and-credential-revocation`, `spend-optimization` and `client-tuning-and-xhttp`.

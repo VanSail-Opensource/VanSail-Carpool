@@ -4,7 +4,7 @@ Read, preview and save the member's connection tuning, split profiles and routin
 
 `GET /api/v1/ai-assisted-control/diy` returns the current DIY center:
 
-- `settingsRevision` fences the encrypted client document.
+- `settingsRevision` fences the encrypted client document, which is shared with member-owned routing templates (`GET /routing/templates` returns the same revision counter). A template save increments `settingsRevision`, and a DIY save increments `templateRevision`; on HTTP 409 always re-read before retrying.
 - `overrides` holds the member's connection overrides.
 - `routing` is the existing routing view with `plan.revision`, ordered `plan.choices`, nodes, templates and endpoints.
 - `splitProfiles` holds the saved XHTTP split profiles.
