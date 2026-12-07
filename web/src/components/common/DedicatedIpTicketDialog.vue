@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
+import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
+import { useTelegramVerticalSwipeLock } from '@/composables/useTelegramVerticalSwipeLock'
 import { useI18n } from '@/i18n'
+import { useTicketReveal, type TicketOriginRect } from './useTicketReveal'
 
-export interface TicketOriginRect { left: number; top: number; width: number; height: number }
+export type { TicketOriginRect }
 
 const open = defineModel<boolean>('open', { required: true })
 const props = withDefaults(defineProps<{
@@ -14,14 +17,28 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 const { reducedMotion } = useMotionPreferences()
 const ticketEl = shallowRef<globalThis.HTMLElement | null>(null)
-const revealed = shallowRef(false)
-let activeAnimation: globalThis.Animation | undefined
+const { revealed, tiltX, tiltY, foilX, foilY, onPointerMove, resetTilt } = useTicketReveal(
+  open,
+  reducedMotion,
+  () => props.originRect,
+  ticketEl,
+)
+
+useTelegramBackButton(open, () => { open.value = false })
+useTelegramVerticalSwipeLock(open)
 
 const modalUi = computed(() => ({
-  overlay: ['bg-black/78', 'backdrop-blur-sm'].join(' '),
-  content: ['w-auto', 'max-w-[92vw]', 'sm:max-w-[31rem]', 'bg-transparent', 'border-0', 'shadow-none', 'ring-0', 'p-0', 'overflow-visible'].join(' '),
+  overlay: ['bg-black/80', 'backdrop-blur-sm'].join(' '),
+  content: ['tg-modal--chromeless', 'w-auto', 'max-w-[92vw]', 'sm:max-w-[31rem]', 'p-0', 'overflow-visible'].join(' '),
   header: 'sr-only',
   body: ['p-0', 'overflow-visible'].join(' '),
+}))
+
+const ticketStyle = computed(() => ({
+  '--tilt-x': `${tiltX.value}deg`,
+  '--tilt-y': `${tiltY.value}deg`,
+  '--foil-x': `${foilX.value}%`,
+  '--foil-y': `${foilY.value}%`,
 }))
 
 const pillars = computed(() => [
@@ -36,32 +53,6 @@ function restoreFocus(event: globalThis.Event): void {
     props.triggerEl.focus({ preventScroll: true })
   }
 }
-
-watch(open, async value => {
-  activeAnimation?.cancel()
-  activeAnimation = undefined
-  if (!value) { revealed.value = false; return }
-  revealed.value = false
-  await nextTick()
-  await new Promise<void>(resolve => globalThis.requestAnimationFrame(() => resolve()))
-  const el = ticketEl.value
-  if (!el || !open.value) return
-  revealed.value = true
-  if (reducedMotion.value || !props.originRect || typeof el.animate !== 'function') return
-  const target = el.getBoundingClientRect()
-  const dx = (props.originRect.left + props.originRect.width / 2) - (target.left + target.width / 2)
-  const dy = (props.originRect.top + props.originRect.height / 2) - (target.top + target.height / 2)
-  const sx = Math.min(Math.max(props.originRect.width / Math.max(target.width, 1), 0.14), 0.48)
-  const sy = Math.min(Math.max(props.originRect.height / Math.max(target.height, 1), 0.06), 0.22)
-  activeAnimation = el.animate([
-    { transform: `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`, opacity: 0.94, offset: 0, easing: 'cubic-bezier(0.22,1,0.36,1)' },
-    { transform: 'translate3d(0,0,0) scale(0.32,0.13)', opacity: 1, offset: 0.36, easing: 'cubic-bezier(0.16,1,0.3,1)' },
-    { transform: 'translate3d(0,0,0) scale(1.03,0.18)', opacity: 1, offset: 0.62, easing: 'cubic-bezier(0.16,1,0.3,1)' },
-    { transform: 'translate3d(0,0,0) scale(1,1)', opacity: 1, offset: 1 },
-  ], { duration: 680, fill: 'both' })
-})
-
-onScopeDispose(() => { activeAnimation?.cancel() })
 </script>
 
 <template>
@@ -69,13 +60,20 @@ onScopeDispose(() => { activeAnimation?.cancel() })
     <template #body>
       <div class="golden-ticket-stage" :class="{ 'golden-ticket-stage--ready': revealed, 'golden-ticket-stage--reduced': reducedMotion }">
         <span class="golden-ticket-stage__aura" aria-hidden="true" />
-        <article ref="ticketEl" class="golden-ticket">
+        <article
+          ref="ticketEl"
+          class="golden-ticket"
+          :style="ticketStyle"
+          @pointermove="onPointerMove"
+          @pointerleave="resetTilt"
+        >
+          <span class="golden-ticket__foil" aria-hidden="true" />
           <span class="golden-ticket__sheen" aria-hidden="true" />
           <div class="golden-ticket__inner">
             <header class="golden-ticket__head">
               <div class="golden-ticket__brand">
                 <span class="golden-ticket__eyebrow">
-                  <UIcon name="i-ph-crown-simple" aria-hidden="true" />
+                  <UIcon name="i-ph-shield-star-fill" aria-hidden="true" />
                   <span>{{ t('dedicatedIp.ticket.eyebrow') }}</span>
                 </span>
                 <h3>{{ t('dedicatedIp.ticket.title') }}</h3>
@@ -83,6 +81,28 @@ onScopeDispose(() => { activeAnimation?.cancel() })
               </div>
               <UButton color="neutral" variant="ghost" size="sm" icon="i-ph-x-bold" class="golden-ticket__close" :aria-label="t('common.close')" data-haptic="dismiss" @click="open = false" />
             </header>
+
+            <div class="golden-ticket__diagram" role="group" :aria-label="t('dedicatedIp.ticket.diagramLabel')">
+              <div class="golden-ticket__node golden-ticket__node--device">
+                <UIcon name="i-ph-device-mobile" aria-hidden="true" />
+                <span>{{ t('dedicatedIp.ticket.diagramDevice') }}</span>
+              </div>
+              <svg class="golden-ticket__lanes" viewBox="0 0 64 56" aria-hidden="true">
+                <path d="M2 28 C 22 28, 28 12, 62 12" class="lane-v6" />
+                <path d="M2 28 C 22 28, 28 44, 62 44" class="lane-v4" />
+              </svg>
+              <div class="golden-ticket__exits">
+                <div class="golden-ticket__exit golden-ticket__exit--v6">
+                  <strong>{{ t('dedicatedIp.ticket.diagramIpv6Title') }}</strong>
+                  <span>{{ t('dedicatedIp.ticket.diagramIpv6Hint') }}</span>
+                </div>
+                <div class="golden-ticket__exit golden-ticket__exit--v4">
+                  <strong>{{ t('dedicatedIp.ticket.diagramIpv4Title') }}</strong>
+                  <span>{{ t('dedicatedIp.ticket.diagramIpv4Hint') }}</span>
+                </div>
+              </div>
+            </div>
+
             <div class="golden-ticket__specimen">
               <span class="golden-ticket__specimen-label">
                 <UIcon name="i-ph-broadcast" aria-hidden="true" />
@@ -90,9 +110,10 @@ onScopeDispose(() => { activeAnimation?.cancel() })
               </span>
               <code>{{ 'fd00:e730::/64' }}</code>
             </div>
+
             <div class="golden-ticket__perforation" aria-hidden="true" />
             <ul class="golden-ticket__pillars">
-              <li v-for="item in pillars" :key="item.key" class="golden-ticket__pillar">
+              <li v-for="(item, index) in pillars" :key="item.key" class="golden-ticket__pillar" :style="{ '--stagger': `${index * 65}ms` }">
                 <span class="golden-ticket__crest" aria-hidden="true"><UIcon :name="item.icon" /></span>
                 <div class="golden-ticket__copy">
                   <strong>{{ item.title }}</strong>
@@ -112,41 +133,52 @@ onScopeDispose(() => { activeAnimation?.cancel() })
 </template>
 
 <style scoped>
-.golden-ticket-stage { position: relative; display: grid; place-items: center; width: min(92vw, 31rem); opacity: 0; }
-.golden-ticket-stage--ready { opacity: 1; transition: opacity 150ms ease-out; }
-.golden-ticket-stage__aura { position: absolute; inset: -1.5rem -1rem; border-radius: 1.75rem; pointer-events: none; opacity: 0; background: radial-gradient(75% 65% at 50% 48%, rgb(246 206 112 / 0.34), rgb(210 156 54 / 0.1) 52%, transparent 78%); transform: scale(0.88); }
-.golden-ticket { position: relative; width: 100%; max-height: 86dvh; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(240 199 112 / 0.42) transparent; border-radius: 1.1rem; border: 1px solid rgb(240 199 112 / 0.56); background: radial-gradient(115% 88% at 14% 0%, rgb(255 224 146 / 0.17), transparent 56%), radial-gradient(90% 70% at 88% 100%, rgb(224 170 68 / 0.12), transparent 58%), linear-gradient(150deg, #1d160b 0%, #100c07 52%, #1b140a 100%); box-shadow: 0 28px 80px -16px rgb(0 0 0 / 0.82), 0 0 44px -12px rgb(240 199 112 / 0.32), inset 0 1px 0 rgb(255 244 205 / 0.34); color: #f7eedb; }
-.golden-ticket::-webkit-scrollbar { width: 5px; }
-.golden-ticket::-webkit-scrollbar-thumb { border-radius: 999px; background: rgb(240 199 112 / 0.42); }
-.golden-ticket__sheen { position: absolute; inset-block: -20%; inset-inline-start: 0; width: 46%; pointer-events: none; z-index: 2; opacity: 0; background: linear-gradient(108deg, transparent 0%, rgb(255 232 162 / 0.08) 36%, rgb(255 248 216 / 0.44) 50%, rgb(238 190 92 / 0.1) 64%, transparent 100%); transform: translateX(-160%) skewX(-20deg); }
-.golden-ticket__inner { position: relative; z-index: 1; padding: 1.05rem 1.2rem; display: grid; gap: 0.72rem; }
+.golden-ticket-stage { position: relative; display: grid; place-items: center; width: min(92vw, 31rem); perspective: 900px; opacity: 0; }
+.golden-ticket-stage--ready { opacity: 1; transition: opacity 160ms ease-out; }
+.golden-ticket-stage__aura { position: absolute; inset: -1.4rem -0.9rem; border-radius: 1.75rem; pointer-events: none; opacity: 0; background: radial-gradient(75% 65% at 50% 48%, rgb(232 200 130 / 0.3), rgb(200 157 76 / 0.09) 54%, transparent 78%); transform: scale(0.9); }
+.golden-ticket { position: relative; width: 100%; max-height: 86dvh; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(232 200 130 / 0.42) transparent; border-radius: var(--radius-panel, 20px); border: 1px solid rgb(232 200 130 / 0.56); background: radial-gradient(115% 88% at 14% 0%, rgb(255 224 146 / 0.16), transparent 56%), radial-gradient(90% 70% at 88% 100%, rgb(200 157 76 / 0.12), transparent 58%), linear-gradient(150deg, #1b150c 0%, #100c08 52%, #19130b 100%); box-shadow: 0 28px 80px -16px rgb(0 0 0 / 0.84), 0 0 42px -12px rgb(232 200 130 / 0.28), inset 0 1px 0 rgb(255 246 214 / 0.34); color: #f7eedb; transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 180ms var(--ease-out); }
+.golden-ticket__foil { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: 0.72; background: radial-gradient(240px circle at var(--foil-x, 50%) var(--foil-y, 30%), rgb(255 236 178 / 0.14), transparent 72%); }
+.golden-ticket__sheen { position: absolute; inset-block: -20%; inset-inline-start: 0; width: 46%; pointer-events: none; z-index: 2; opacity: 0; background: linear-gradient(108deg, transparent 0%, rgb(255 232 162 / 0.08) 36%, rgb(255 248 216 / 0.4) 50%, rgb(232 200 130 / 0.1) 64%, transparent 100%); transform: translateX(-160%) skewX(-20deg); }
+.golden-ticket__inner { position: relative; z-index: 3; padding: 1.1rem 1.2rem; display: grid; gap: 0.78rem; }
 .golden-ticket__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
-.golden-ticket__brand { display: grid; gap: 0.25rem; }
-.golden-ticket__eyebrow { display: inline-flex; align-items: center; gap: 0.38rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #f2cf80; }
-.golden-ticket__head h3 { margin: 0; font-size: 1.12rem; font-weight: 700; letter-spacing: -0.02em; color: #fff6e0; }
-.golden-ticket__head p { margin: 0; font-size: 0.8rem; line-height: 1.44; color: rgb(236 220 188 / 0.82); }
+.golden-ticket__brand { display: grid; gap: 0.28rem; }
+.golden-ticket__eyebrow { display: inline-flex; align-items: center; gap: 0.38rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #f2cf80; }
+.golden-ticket__head h3 { margin: 0; font-size: 1.14rem; font-weight: 700; letter-spacing: -0.02em; color: #fff7e4; text-wrap: balance; }
+.golden-ticket__head p { margin: 0; font-size: 0.82rem; line-height: 1.48; color: rgb(238 224 194 / 0.86); }
 .golden-ticket__close { flex: none; color: #f2cf80; }
-.golden-ticket__specimen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.48rem 0.75rem; border-radius: 0.65rem; border: 1px solid rgb(240 199 112 / 0.28); background: rgb(255 224 148 / 0.06); }
-.golden-ticket__specimen-label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; font-weight: 600; color: #ecc97b; }
-.golden-ticket__specimen code { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: #fff1cb; letter-spacing: 0.02em; }
-.golden-ticket__perforation { position: relative; height: 1px; margin-inline: -1.2rem; border-top: 1px dashed rgb(240 199 112 / 0.32); }
-.golden-ticket__perforation::before, .golden-ticket__perforation::after { content: ''; position: absolute; top: -0.5rem; width: 1rem; height: 1rem; border-radius: 999px; background: #090b10; border: 1px solid rgb(240 199 112 / 0.44); }
-.golden-ticket__perforation::before { inset-inline-start: -0.5rem; }
-.golden-ticket__perforation::after { inset-inline-end: -0.5rem; }
+.golden-ticket__diagram { display: grid; grid-template-columns: auto 2.8rem minmax(0, 1fr); align-items: center; gap: 0.35rem; padding: 0.7rem 0.8rem; border-radius: var(--radius-inner, 12px); border: 1px solid rgb(232 200 130 / 0.24); background: rgb(255 232 172 / 0.05); }
+.golden-ticket__node { display: grid; justify-items: center; gap: 0.2rem; padding: 0.45rem 0.55rem; border-radius: var(--radius-chip, 8px); border: 1px solid rgb(232 200 130 / 0.32); background: rgb(18 14 9 / 0.85); color: #f7e4b2; font-size: 0.75rem; font-weight: 600; text-align: center; }
+.golden-ticket__lanes { width: 100%; height: 3.4rem; overflow: visible; }
+.lane-v6 { fill: none; stroke: #f2cf80; stroke-width: 2.2; stroke-linecap: round; }
+.lane-v4 { fill: none; stroke: rgb(168 184 200 / 0.55); stroke-width: 1.8; stroke-dasharray: 4 3; stroke-linecap: round; }
+.golden-ticket__exits { display: grid; gap: 0.4rem; min-width: 0; }
+.golden-ticket__exit { display: grid; gap: 0.08rem; padding: 0.36rem 0.55rem; border-radius: var(--radius-chip, 8px); border: 1px solid transparent; }
+.golden-ticket__exit strong { font-size: 0.76rem; font-weight: 650; }
+.golden-ticket__exit span { font-size: 0.75rem; color: rgb(234 220 192 / 0.76); }
+.golden-ticket__exit--v6 { border-color: rgb(232 200 130 / 0.42); background: rgb(232 200 130 / 0.14); color: #fff2cc; }
+.golden-ticket__exit--v4 { border-color: rgb(168 184 200 / 0.24); background: rgb(255 255 255 / 0.03); color: #d0dce8; }
+.golden-ticket__specimen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius-chip, 8px); border: 1px solid rgb(232 200 130 / 0.26); background: rgb(255 224 148 / 0.06); }
+.golden-ticket__specimen-label { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; font-weight: 600; color: #ecc97b; }
+.golden-ticket__specimen code { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600; color: #fff1cb; font-variant-numeric: tabular-nums; }
+.golden-ticket__perforation { position: relative; height: 1px; margin-inline: -1.2rem; border-top: 1px dashed rgb(232 200 130 / 0.32); }
 .golden-ticket__pillars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.65rem; }
 .golden-ticket__pillar { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: flex-start; }
-.golden-ticket__crest { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.6rem; border: 1px solid rgb(240 199 112 / 0.36); background: linear-gradient(145deg, rgb(246 206 112 / 0.22), rgb(164 114 34 / 0.08)); color: #f6da93; font-size: 1rem; }
-.golden-ticket__copy strong { display: block; font-size: 0.84rem; font-weight: 600; color: #fdf1d4; }
-.golden-ticket__copy p { margin: 0.18rem 0 0; font-size: 0.77rem; line-height: 1.48; color: rgb(232 216 184 / 0.78); }
-.golden-ticket__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgb(240 199 112 / 0.18); }
-.golden-ticket__foot p { margin: 0; flex: 1 1 12rem; font-size: 0.73rem; line-height: 1.4; color: rgb(228 210 176 / 0.66); }
-.golden-ticket__done { color: #ffe7ad; background: rgb(240 199 112 / 0.14); border: 1px solid rgb(240 199 112 / 0.34); }
+.golden-ticket__crest { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-chip, 8px); border: 1px solid rgb(232 200 130 / 0.36); background: linear-gradient(145deg, rgb(246 206 112 / 0.22), rgb(164 114 34 / 0.08)); color: #f6da93; font-size: 1rem; }
+.golden-ticket__copy strong { display: block; font-size: 0.85rem; font-weight: 600; color: #fdf1d4; }
+.golden-ticket__copy p { margin: 0.18rem 0 0; font-size: 0.78rem; line-height: 1.48; color: rgb(232 216 184 / 0.82); }
+.golden-ticket__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-top: 0.68rem; border-top: 1px solid rgb(232 200 130 / 0.18); }
+.golden-ticket__foot p { margin: 0; flex: 1 1 12rem; font-size: 0.75rem; line-height: 1.45; color: rgb(228 210 176 / 0.74); }
+.golden-ticket__done { color: #ffe7ad; background: rgb(232 200 130 / 0.16); border: 1px solid rgb(232 200 130 / 0.38); }
 @media (prefers-reduced-motion: no-preference) {
-  .golden-ticket-stage--ready:not(.golden-ticket-stage--reduced) .golden-ticket-stage__aura { animation: ticket-aura-in 760ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
-  .golden-ticket-stage--ready:not(.golden-ticket-stage--reduced) .golden-ticket__sheen { animation: ticket-sheen-sweep 740ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both; }
-  .golden-ticket-stage--ready:not(.golden-ticket-stage--reduced) .golden-ticket__inner { animation: ticket-inner-in 320ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both; }
+  .golden-ticket-stage--ready:not(.golden-ticket-stage--reduced) .golden-ticket-stage__aura { animation: ticket-aura-in 680ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
+  .golden-ticket-stage--ready:not(.golden-ticket-stage--reduced) .golden-ticket__sheen { animation: ticket-sheen-sweep 700ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both; }
+  .golden-ticket-stage--ready:not(.golden-ticket-stage--reduced) .golden-ticket__pillar { animation: ticket-pillar-in 320ms cubic-bezier(0.16, 1, 0.3, 1) calc(220ms + var(--stagger, 0ms)) both; }
 }
-@keyframes ticket-aura-in { 0% { opacity: 0; transform: scale(0.76); } 55% { opacity: 1; transform: scale(1.04); } 100% { opacity: 0.85; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .golden-ticket { transform: none; transition: none; }
+  .golden-ticket__foil, .golden-ticket__sheen { display: none; }
+}
+@keyframes ticket-aura-in { 0% { opacity: 0; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.02); } 100% { opacity: 0.82; transform: scale(1); } }
 @keyframes ticket-sheen-sweep { 0% { opacity: 0; transform: translateX(-160%) skewX(-20deg); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(300%) skewX(-20deg); } }
-@keyframes ticket-inner-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ticket-pillar-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 </style>

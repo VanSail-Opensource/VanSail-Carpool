@@ -1,25 +1,31 @@
 {
   "dedicatedIp": {
-    "badge": "独立 IP",
-    "inspectLabel": "查看独立 IPv6 详情",
+    "badge": "独立 IPv6",
+    "inspectLabel": "查看独立 IPv6 专属通行证详情",
     "ticket": {
-      "eyebrow": "专属出口凭证",
-      "title": "独立 IPv6 专线架构",
-      "subtitle": "贴近真实家庭宽带的独立 IPv6 出口身份，并保留高可用共享 IPv4 双栈回退。",
+      "eyebrow": "专属 IPv6 出口通行证",
+      "title": "独享你的专属 IPv6 出口身份",
+      "subtitle": "告别拥挤的共享 IPv6 地址池，享受按账号隔离的家庭宽带风格出口，同时保留稳定的共享 IPv4 双栈兼容。",
       "prefixLabel": "SLAAC ULA 模型",
+      "diagramLabel": "双栈出口路径示意图",
+      "diagramDevice": "你的设备",
+      "diagramIpv6Title": "IPv6 · 独立专属",
+      "diagramIpv6Hint": "按账号独享通道",
+      "diagramIpv4Title": "IPv4 · 节点共享",
+      "diagramIpv4Hint": "双栈平滑回退",
       "slaac": {
-        "title": "真实宽带级 SLAAC 模拟",
-        "body": "还原家用光纤宽带的 IPv6 SLAAC 无状态地址分配与随机接口标识特征，网络指纹最接近真实家庭宽带环境。"
+        "title": "宽带级 SLAAC 独立隔离",
+        "body": "模拟家用宽带 IPv6 SLAAC 分配特征，为每位成员分配独立出口地址，减少与共享池邻近流量的互相干扰。"
       },
       "rotation": {
-        "title": "每日自动轮换",
-        "body": "专属 IPv6 出口地址按天周期自动轮换，持续保持干净信誉与高通过率，无需手动更换配置。"
+        "title": "每日自动无感轮换",
+        "body": "专属 IPv6 出口按天自动刷新，后台平滑切换，无需重新导入订阅或手动修改客户端配置。"
       },
       "scope": {
-        "title": "仅限 IPv6 独立 · IPv4 保持共享",
-        "body": "独立地址仅分配给已启用节点上的 IPv6 出口流量；IPv4 目标流量将继续使用节点共享出口，保持稳定双栈兼容。"
+        "title": "双栈无忧兼容",
+        "body": "独立地址应用于已开启该能力的节点 IPv6 出口；仅支持 IPv4 的站点将继续通过节点共享 IPv4 出口稳定访问。"
       },
-      "footnote": "车队徽标仅用于展示区分；实际网络按单个节点的独立开关生效。"
+      "footnote": "车队徽标仅作展示区分，实际是否启用以单节点开关为准；第三方站点的访问策略与 IP 信誉由目标站点决定，无法保证必过。"
     }
   }
 }

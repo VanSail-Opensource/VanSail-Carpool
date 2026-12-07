@@ -20,7 +20,9 @@ const chapters = computed(() => steps.value.map(item => ({
 <template>
   <DemoPlayer v-model:open="open" :title="t(mode === 'traffic' ? 'payg.title' : 'hourly.title')" :description="t('payg.demo.example')" :chapters="chapters" :reset-key="mode" :return-focus="returnFocus" content-class="billing-demo" :billing-mode="mode">
     <template #default="{ step, phase, reducedMotion }">
-      <div class="billing-demo__example"><UIcon name="i-ph-flask-bold" aria-hidden="true" />{{ t('payg.demo.example') }}</div>
+      <div class="billing-demo__bar">
+        <span class="billing-demo__example"><UIcon name="i-ph-flask-bold" aria-hidden="true" />{{ t('payg.demo.example') }}</span>
+      </div>
       <TrafficBillingScene v-if="mode === 'traffic'" :step="step" :phase="phase" :reduced-motion="reducedMotion" />
       <HourlyBillingScene v-else :step="step" :phase="phase" :reduced-motion="reducedMotion" />
     </template>
@@ -28,5 +30,18 @@ const chapters = computed(() => steps.value.map(item => ({
 </template>
 
 <style scoped>
-.billing-demo__example { display: flex; align-items: center; gap: .3rem; padding: .7rem .8rem 0; color: var(--text-faint); font-size: .65rem; }
+.billing-demo__bar { display: flex; align-items: center; justify-content: space-between; padding: .75rem .9rem 0; }
+.billing-demo__example {
+  display: inline-flex;
+  align-items: center;
+  gap: .36rem;
+  padding: .18rem .58rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: .75rem;
+  font-weight: 550;
+}
+.billing-demo__example :deep(.iconify) { color: var(--accent); font-size: .88rem; }
 </style>

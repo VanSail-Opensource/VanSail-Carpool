@@ -7,9 +7,11 @@ import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { useI18n } from '@/i18n'
 import { formatMemberMoney } from '@/utils/displayCurrency'
 import BetSuccessFireworks from './BetSuccessFireworks.vue'
+import CheckInDice from './CheckInDice.vue'
+import type { DiceFace } from './checkInDice'
 import { isSuccessfulBet } from './feedback'
 
-const props = defineProps<{ result: ActivityResult }>()
+const props = defineProps<{ result: ActivityResult; diceFace?: DiceFace }>()
 const { t } = useI18n()
 const { reducedMotion } = useMotionPreferences()
 const showFireworks = computed(() => isSuccessfulBet(props.result))
@@ -62,6 +64,16 @@ const rewardLabel = computed(() => {
             aria-hidden="true"
           />
         </motion.div>
+        <div v-if="result.kind === 'check_in' && diceFace" class="result-dice" role="status">
+          <CheckInDice
+            phase="revealed"
+            :face="diceFace"
+            :reduced-motion="reducedMotion"
+            compact
+            :label="t('activity.dice.ariaRolled', { face: diceFace })"
+          />
+          <span class="result-dice__caption">{{ t('activity.dice.rolledFace', { face: diceFace }) }}</span>
+        </div>
         <div v-if="result.kind === 'draw' && result.prizeName" class="result-reward result-prize">
           <span>{{ $t('activity.drawPrize') }}</span>
           <strong>{{ result.prizeName }}</strong>
@@ -91,4 +103,6 @@ const rewardLabel = computed(() => {
 .result-body--draw .result-reward { border-color: var(--line); background: var(--surface-raised); color: var(--text); }
 .result-body--check-in .result-balance { margin-top: 0; }
 .result-body--check-in .result-balance, .result-body--check-in .result-reward { padding: .55rem .65rem; }
+.result-dice { display: grid; justify-items: center; gap: .35rem; margin-bottom: .65rem; }
+.result-dice__caption { color: var(--text-muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
 </style>

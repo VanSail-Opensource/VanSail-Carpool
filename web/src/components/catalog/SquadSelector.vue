@@ -39,6 +39,7 @@ function squadsFor(type: SquadType): readonly SquadProduct[] {
   <section class="squad-selector">
     <div class="section-heading section-heading--stacked">
       <h2>{{ $t('catalog.optionalSquads') }}</h2>
+      <p>{{ $t('catalog.optionalSquadsHint') }}</p>
     </div>
     <div v-if="visibleSquads.length" class="squad-pricing-groups">
       <template v-for="type in types" :key="type">
@@ -52,7 +53,8 @@ function squadsFor(type: SquadType): readonly SquadProduct[] {
         />
       </template>
     </div>
-    <div v-else class="empty-inline">
+    <div v-else class="empty-inline squad-selector__empty">
+      <span class="squad-selector__empty-icon" aria-hidden="true"><UIcon name="i-ph-stack" /></span>
       <div>
         <h3>{{ $t('catalog.noSquads') }}</h3>
         <p>{{ $t('catalog.noSquadsHint') }}</p>
@@ -62,8 +64,12 @@ function squadsFor(type: SquadType): readonly SquadProduct[] {
 </template>
 
 <style scoped>
-.squad-pricing-groups { display: grid; gap: 1.25rem; }
+.squad-pricing-groups { display: grid; gap: 1.2rem; }
+.squad-selector__empty { display: grid; justify-items: center; gap: 0.55rem; padding: 1.65rem 1.2rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--canvas-soft); text-align: center; }
+.squad-selector__empty-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-strong); font-size: 1.2rem; }
+.squad-selector__empty h3 { margin: 0; color: var(--text-strong); font-size: 0.94rem; font-weight: 650; }
+.squad-selector__empty p { margin: 0.25rem 0 0; color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; text-wrap: pretty; }
 @media (min-width: 900px) {
-  .squad-pricing-groups { gap: 0.85rem; }
+  .squad-pricing-groups { gap: 1rem; }
 }
 </style>

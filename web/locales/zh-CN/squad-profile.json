@@ -4,7 +4,7 @@
     "types": {
       "broadband": "宽带",
       "chinaOptimized": "中国优化",
-      "internationalNetwork": "国际优化"
+      "internationalNetwork": "国际网络"
     },
     "isp": "运营商",
     "ispPlaceholder": "互联网服务商",

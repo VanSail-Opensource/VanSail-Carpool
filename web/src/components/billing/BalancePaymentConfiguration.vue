@@ -3,7 +3,7 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 
 import type { CouponRedemption, FeaturePaymentMethod } from '@/api/features'
 import { featuresApi } from '@/api/features'
-import type { PaymentProvider } from '@/api/types'
+import type { Money, PaymentProvider } from '@/api/types'
 import type { PaymentStage } from '@/composables/usePaymentOrder'
 import { localizedError, useI18n } from '@/i18n'
 import { createUuid } from '@/utils/browserCompatibility'
@@ -14,6 +14,7 @@ import { paymentChannelLabel, paymentChannelLogo, type PaymentChannelOption, typ
 const props = withDefaults(defineProps<{
   methods: readonly FeaturePaymentMethod[]
   selectedMethodId: string | null
+  currentBalance?: Money | null
   stage: PaymentStage
   error: string | null
   amountValid: boolean
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<{
   minimumMinor?: string
   maximumMinor?: string
 }>(), {
+  currentBalance: null,
   amountMinor: '',
   minimumMinor: '100',
   maximumMinor: '10000000000',
@@ -165,10 +167,10 @@ watch(() => props.stage, (stage, previousStage) => {
       @choose="chooseProfile"
       @continue="continueToChannel"
     />
-    <div v-if="paymentStep === 'provider' && selectedProvider === 'coupon'" class="coupon-redemption">
+    <div v-if="paymentStep === 'provider' && selectedProvider === 'coupon'" class="coupon-redemption coupon-redemption--card">
       <div class="coupon-redemption__form">
-        <UInput v-model="couponCode" :disabled="couponBusy" :placeholder="$t('payment.couponCode')" :aria-label="$t('payment.couponCode')" />
-        <UButton block :disabled="!couponCode.trim() || couponBusy" :loading="couponBusy" :label="$t('payment.redeemCoupon')" data-haptic="action" @click="redeemCoupon" />
+        <UInput v-model="couponCode" :disabled="couponBusy" :placeholder="$t('payment.couponCode')" :aria-label="$t('payment.couponCode')" class="font-mono" />
+        <UButton block color="primary" variant="solid" :disabled="!couponCode.trim() || couponBusy" :loading="couponBusy" :label="$t('payment.redeemCoupon')" data-haptic="action" @click="redeemCoupon" />
       </div>
       <UAlert v-if="couponError" color="error" variant="soft" :description="couponError" />
     </div>
@@ -177,6 +179,7 @@ watch(() => props.stage, (stage, previousStage) => {
       v-model:amount="amount"
       :channels="channelItems"
       :selected-method-id="selectedMethodId"
+      :current-balance="currentBalance"
       :amount-minor="amountMinor"
       :amount-valid="amountValid"
       :stage="stage"
@@ -194,6 +197,7 @@ watch(() => props.stage, (stage, previousStage) => {
 
 <style scoped>
 .payment-config-step { display: grid; gap: 0.75rem; min-width: 0; }
+.coupon-redemption--card { padding: 0.85rem; border: 1px solid var(--line); border-radius: var(--radius-inner, 12px); background: var(--surface-raised); }
 @media (prefers-reduced-motion: no-preference) {
   .payment-config-step { animation: payment-step-in 200ms var(--ease-out) both; }
 }

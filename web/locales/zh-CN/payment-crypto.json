@@ -23,6 +23,20 @@
     "expiredTitle": "创建新订单",
     "expiredDescription": "此地址的支付时限已结束。如果您已经转账，请等待服务商确认，不要重复付款。",
     "recreate": "创建新订单",
-    "rejected": "{message}"
+    "rejected": "{message}",
+    "steps": {
+      "label": "充值步骤",
+      "method": "选择方式",
+      "amount": "确认金额",
+      "pay": "完成支付"
+    },
+    "presetsLabel": "快捷金额",
+    "projectedBalance": "预计余额：{current} → {after}",
+    "tryAnotherMethod": "重新发起",
+    "watchSteps": {
+      "awaiting": "等待转账",
+      "confirming": "链上确认",
+      "credited": "自动入账"
+    }
   }
 }

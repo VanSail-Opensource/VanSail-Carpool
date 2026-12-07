@@ -1,25 +1,31 @@
 {
   "dedicatedIp": {
-    "badge": "Dedicated IP",
-    "inspectLabel": "Inspect dedicated IPv6 details",
+    "badge": "Dedicated IPv6",
+    "inspectLabel": "Inspect dedicated IPv6 egress pass",
     "ticket": {
-      "eyebrow": "EXCLUSIVE EGRESS PASS",
-      "title": "Dedicated IPv6 Architecture",
-      "subtitle": "Broadband-authentic dedicated IPv6 identity paired with shared IPv4 resilience.",
-      "prefixLabel": "SLAAC ULA Profile",
+      "eyebrow": "Personal IPv6 egress pass",
+      "title": "Your own IPv6 egress identity",
+      "subtitle": "Use a quieter, per-account IPv6 lane separated from shared-pool neighbors — while keeping seamless dual-stack IPv4 compatibility.",
+      "prefixLabel": "SLAAC ULA model",
+      "diagramLabel": "Dual-stack egress comparison",
+      "diagramDevice": "Your device",
+      "diagramIpv6Title": "IPv6 · Dedicated",
+      "diagramIpv6Hint": "Per-account lane",
+      "diagramIpv4Title": "IPv4 · Shared",
+      "diagramIpv4Hint": "Shared pool fallback",
       "slaac": {
-        "title": "SLAAC Simulation (Home Broadband Fidelity)",
-        "body": "Emulates residential IPv6 SLAAC prefix delegation and randomized host addressing—closest to real household broadband environments rather than static datacenter pools."
+        "title": "Residential-style SLAAC isolation",
+        "body": "Generates a dedicated per-member IPv6 interface identity modeled on home broadband SLAAC allocation rather than sharing one crowded datacenter address."
       },
       "rotation": {
-        "title": "Daily Automatic Rotation",
-        "body": "Each member's dedicated outbound IPv6 identity rotates automatically every day, keeping endpoint reputation clean with seamless session continuity."
+        "title": "Automatic daily refresh",
+        "body": "Your dedicated IPv6 address refreshes automatically each day in the background — no config re-import or manual switching required."
       },
       "scope": {
-        "title": "IPv6-Only Dedication · Shared IPv4",
-        "body": "Dedicated addressing applies exclusively to IPv6 egress per enabled node. IPv4 destinations continue over shared exit addresses on dual-stack connections."
+        "title": "Dual-stack convenience",
+        "body": "Dedicated addressing applies to IPv6 traffic on enabled nodes, while IPv4-only destinations continue seamlessly over the node’s shared IPv4 exit."
       },
-      "footnote": "Squad badge indicates availability only; nodes enable dedicated IPv6 individually."
+      "footnote": "The squad badge is informational only; actual dedicated IPv6 behavior depends on each node’s switch, and third-party site acceptance or IP reputation cannot be guaranteed."
     }
   }
 }

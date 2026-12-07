@@ -44,18 +44,19 @@ function chooseCurrency(currency: 'USDT' | 'USDC'): void {
 </script>
 
 <template>
-  <fieldset class="crypto-picker">
+  <fieldset class="crypto-picker" role="radiogroup">
     <legend>{{ t('cryptoPayment.chooseCurrency') }}</legend>
     <div class="crypto-picker__currencies">
       <UButton
         v-for="item in currencies"
         :key="item.cryptoCurrency"
+        role="radio"
         class="crypto-currency"
         :class="{ 'crypto-currency--selected': selectedCurrency === item.cryptoCurrency }"
         color="neutral"
         variant="ghost"
         :disabled="disabled || item.disabled"
-        :aria-pressed="selectedCurrency === item.cryptoCurrency"
+        :aria-checked="selectedCurrency === item.cryptoCurrency"
         @click="item.cryptoCurrency && chooseCurrency(item.cryptoCurrency)"
       >
         <img :src="paymentCurrencyLogo(item.cryptoCurrency!)" alt="" width="34" height="34" />
@@ -76,18 +77,19 @@ function chooseCurrency(currency: 'USDT' | 'USDC'): void {
     </div>
   </fieldset>
 
-  <fieldset class="crypto-picker">
+  <fieldset class="crypto-picker" role="radiogroup">
     <legend>{{ t('cryptoPayment.chooseNetwork') }}</legend>
     <div class="crypto-picker__networks">
       <UButton
         v-for="item in networks"
         :key="item.value"
+        role="radio"
         class="provider-option crypto-network"
         :class="{ 'provider-option--selected': selectedMethodId === item.value }"
         color="neutral"
         variant="ghost"
         :disabled="disabled || item.disabled"
-        :aria-pressed="selectedMethodId === item.value"
+        :aria-checked="selectedMethodId === item.value"
         @click="choose(item.value)"
       >
         <span class="provider-option__icon">

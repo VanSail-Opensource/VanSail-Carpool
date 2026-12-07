@@ -52,7 +52,7 @@ const coins = computed(() => Array.from({ length: 7 }, (_, index) => {
       <p class="wallet-success__detail">{{ t('cryptoPayment.walletCredit') }}</p>
     </div>
     <slot />
-    <UButton v-if="!hideDone" block color="neutral" :label="t('cryptoPayment.done')" data-haptic="dismiss" @click="emit('done')" />
+    <UButton v-if="!hideDone" block color="primary" variant="solid" :label="t('cryptoPayment.done')" data-haptic="dismiss" @click="emit('done')" />
   </section>
 </template>
 
@@ -65,7 +65,7 @@ const coins = computed(() => Array.from({ length: 7 }, (_, index) => {
 .wallet-success__check { fill: none; stroke: var(--success); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .wallet-success__check path { stroke-width: 4; }
 .wallet-success__receipt { display: grid; gap: 0.5rem; }
-.wallet-success__phase { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.wallet-success__phase { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .wallet-success__phase[data-phase='credited'] { color: var(--success); }
 .wallet-success__phase-dot { width: 0.38rem; height: 0.38rem; border-radius: 50%; background: var(--accent); }
 .wallet-success__phase[data-phase='detected'] .wallet-success__phase-dot { animation: wallet-phase-pulse 1s ease-in-out infinite; }

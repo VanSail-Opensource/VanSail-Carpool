@@ -7,15 +7,20 @@ and coupon components below remain in those supported flows.
 
 - `CatalogExperience.vue` lazily selects `PAYGPage.vue` or
   `../hourly/HourlyPage.vue`, defaults to PAYG and emits one selection haptic
-  per actual change. `CatalogExperience.test.ts` covers mode switching and
+  per actual change. It shows the localized Explore heading, eyebrow, and a
+  mode-reactive subtitle beside a sliding spring mode pill. `CatalogExperience.test.ts` covers mode switching and
   independent lazy loading. `catalogPages.ts` provides shared import identities
   for mounting and optional preloading. After mount, one idle callback warms
   both page chunks; it skips hidden documents, Data Saver and 2G connections,
   and cancels pending scheduling on disposal. Demo code warms on trigger hover
   or keyboard focus and is mounted only when requested. The mode selector and
-  demonstration trigger share one row; on mobile the trigger uses one icon with
-  a 44px tap area and localized accessible name beside the billing mode labels.
-- `CatalogChunkState.vue` loads each selected pane or demonstration independently. An explicit retry restores failed local styles and requests the same module in the open document. Switching modes discards late responses and leaves the tab bar available.
+  demonstration trigger share one non-wrapping row; below 560px the trigger
+  collapses to a 44px icon pill with localized accessible name beside the
+  billing mode labels.
+- `CatalogFilterBar.vue` renders a profile-type filter pill strip with a
+  tab-scoped spring active indicator and per-type counts whenever a catalog
+  pane has two or more distinct network profile types.
+- `CatalogChunkState.vue` loads each selected pane or demonstration independently with a structural summary-plus-grid skeleton. An explicit retry restores failed local styles and requests the same module in the open document. Switching modes discards late responses and leaves the tab bar available.
 - `BillingDemo.vue` opens from the current mode's icon-led demonstration button.
   It composes `TrafficBillingScene.vue` or `HourlyBillingScene.vue` as a persistent
   mock interface with animated, semantic two-dimensional usage graphs, driven by the
@@ -37,21 +42,23 @@ and coupon components below remain in those supported flows.
   Example prices remain explicitly illustrative, and all copy lives in
   `locales/*/payg.json` under `payg.demo`.
 - `PAYGPage.vue` polls owner-scoped availability through the shared
-  subscription-data lifecycle. It now leads with `PAYGSummary.vue`: the rolling
-  72-hour data delivered, recorded spending and current balance, with a live
-  flow marker and a “pay only for data you use” value line. Authoritative
-  accounting remains unchanged. `PAYGPage.test.ts` covers loading, empty results
-  and retained inventory after a failed refresh.
-- `PAYGSquadCard.vue` adds per-GiB pricing, availability, raw traffic/spending,
-  and a short positive traffic delta when a poll shows new usage. Changed
-  traffic, spending and price values settle in place; reduced motion removes
-  the tick and pulse transitions.
-- `PAYGStatusDot.vue` exposes localized availability through a keyboard/touch
-  popover. Available squads use a soft readiness pulse; reduced motion disables
-  the opacity/ring animation.
+  subscription-data lifecycle. It leads with `PAYGSummary.vue`: the rolling
+  72-hour data delivered, recorded spending, ready-squad count, and current
+  balance without duplicate recharge actions, plus a “pay only for data you
+  use” value line and 100 MiB/1 GiB rule summary. Authoritative accounting
+  remains unchanged. `PAYGPage.test.ts` covers loading, empty results and
+  retained inventory after a failed refresh.
+- `PAYGSquadCard.vue` adds per-GiB pricing, availability, a proportional 72h
+  traffic share hairline, divided traffic/spending telemetry, and a short
+  positive traffic delta when a poll shows new usage. Changed traffic, spending
+  and price values settle in place; reduced motion removes the tick and pulse
+  transitions.
+- `PAYGStatusDot.vue` exposes localized availability and an actionable
+  one-sentence explanation through a keyboard/touch popover with a 44px hit
+  target.
 - `CatalogSquadStep.vue` passes active-term add-squad selections to
-  `SquadSelector.vue`, which composes `SquadPricingTable.vue` and
-  `SquadPricingCard.vue`. `CatalogSquadStep.test.ts` and
+  `SquadSelector.vue`, which composes `SquadPricingTable.vue` (aligned CSS
+  grid) and `SquadPricingCard.vue`. `CatalogSquadStep.test.ts` and
   `SquadSelector.test.ts` cover prepared ordering, type groups and events.
 - `SquadPricingCard.vue` renders profile facts and keyboard-accessible selection;
   PAYG and hourly use its informational variant. `SquadPricingCard.test.ts` covers profile
@@ -69,7 +76,8 @@ and coupon components below remain in those supported flows.
   and confirms permitted grant discards in the add-squad flow. Redemption and
   commit retry identities remain in their owning composables.
 - `SquadActivationDialog.vue` collects memory-only codes for selected gated
-  squads and hourly activation, with busy/error handling and Enter submission.
+  squads and hourly activation, with a password-visibility toggle, vertical
+  swipe lock, BackButton support, busy/error handling and Enter submission.
 
 Cards omit individual node names and legacy traffic multipliers. Feature text is
 escaped Vue text; no application Markdown parser is involved. Explore cards use

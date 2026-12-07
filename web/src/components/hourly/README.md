@@ -1,9 +1,6 @@
 # Hourly member access
 
-`HourlyPage.vue` is the Charge by hour catalog entry. It omits a redundant
-page heading and routine refresh toolbar; background polling and
-confirmed-action refreshes keep the view current, while an error still offers a
-contextual retry.
+`HourlyPage.vue` is the Charge by hour catalog entry. It composes `HourlySummary.vue` (active squads, available offers, unmetered badge, and minimum enable window without duplicating wallet totals), optional `CatalogFilterBar` when multiple profile types are present, an itemized prepayment quote card inside `ConfirmDialog`, background polling, and confirmed-action refreshes, while an error still offers a contextual retry.
 
 `useHourly.ts` reads live owner-scoped state, retains request idempotency keys
 across uncertain responses, tracks existing durable operation receipts, and
@@ -23,10 +20,10 @@ for the minimum enable duration. The helper sits in its own module so
 
 When the server reports `data.legacyBlocked` (active, activating or paid queued
 fixed-term purchase), `HourlyPage.vue` renders `HourlyLegacyBlock.vue` instead of
-notices and squad cards. The block renders an animated lock/portal (`min-height: 12rem`)
-with concise copy (`hourly.legacyTitle` and `hourly.legacyBlocked`); reduced motion
-keeps gradients and rings static. Cards and activation/disable mutations are blocked
-while `legacyBlocked` is set.
+notices and squad cards. The block renders a calm static lock panel
+(`min-height: 13rem`) with eyebrow, concise copy (`hourly.legacyTitle`,
+`hourly.legacyBlocked`, and `hourly.legacyDetail`), and zero ambient loops.
+Cards and activation/disable mutations are blocked while `legacyBlocked` is set.
 
 ## Cards, stock, funding and regression coverage
 
@@ -41,19 +38,15 @@ concise billing note at the bottom; card entrance, confirmation dim/veil, and
 `HourlyMoment.vue` toast animations respect `prefers-reduced-motion`.
 
 A successful activation mounts `HourlyMoment.vue` in its `acquired` tone: one
-short, non-blocking glass receipt with an animated seal, a small accent burst
-and a card sweep/glow. It states the prepaid hours, the exact amount and
-unmetered traffic, then removes itself. The acknowledgement is driven by the
-settled operation receipt, not the queued request and emits the Telegram success
-haptic; reduced motion keeps a static receipt for a shorter beat and disables
-particles, sweeps and glow.
+short, non-blocking glass receipt with a seal, a finite hover/focus-pausable
+auto-dismiss bar, and a card sweep/glow. It states the prepaid hours, the exact
+amount and unmetered traffic, then removes itself. The acknowledgement is driven
+by the settled operation receipt, not the queued request and emits the Telegram
+success haptic; reduced motion keeps a static receipt for a shorter beat and
+disables sweeps, glow, and the countdown bar.
 
-Opening the disable confirmation dims and vacates that card while `HourlyDisableDialog.vue` flies the squad from its clicked rectangle into the centered modal in a cool overcast state with an animated crying emblem (`hourly-cry-face`) and asks whether to proceed (`hourly.disableAsk` / `hourly.disableWarning`), keeping a static sorrowful pose under reduced motion.
-A settled disable mounts `HourlyMoment.vue` in its `released` tone: a slower,
-muted receipt that states the stopped access and that unused prepaid time is not
-refunded, while the card stays desaturated for the moment and a warning haptic
-marks the stop. Both overlays never capture pointer events and do not move
-keyboard focus.
+Opening the disable confirmation dims that card while `HourlyDisableDialog.vue` presents a calm, scoped stop-access confirmation modal summarizing the active `paidThrough` window, what stops immediately, and the non-refundable prepaid terms (`hourly.disableAsk`, `hourly.disableForfeit`, `hourly.disableImmediate`, `hourly.disableSettled`, `hourly.disableWarning`), wired with `useTelegramBackButton` and `useTelegramVerticalSwipeLock`.
+A settled disable mounts `HourlyMoment.vue` in its `released` tone with a dismiss button and accessible `role="status"` announcement, while the card stays desaturated briefly and a warning haptic marks the stop.
 
 When `reasonCode === "capacity"` (shared hourly/fixed-term seat stock is full),
 cards show the localized refusal reason, while existing `active` or `preparing`

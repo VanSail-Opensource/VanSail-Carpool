@@ -10,6 +10,8 @@ import SquadActivationDialog from '@/components/catalog/SquadActivationDialog.vu
 import { useCatalogSquadPresentation } from '@/components/catalog/useCatalogSquadPresentation'
 import { useSquadAddition } from '@/composables/useSquadAddition'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
+import { useTelegramBackButton } from '@/composables/useTelegramBackButton'
+import { useTelegramVerticalSwipeLock } from '@/composables/useTelegramVerticalSwipeLock'
 
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ active: Purchase }>()
@@ -90,6 +92,12 @@ function backToSelection(): void {
   if (!purchasing.value && !activationPrompting.value) step.value = 1
 }
 
+useTelegramBackButton(computed(() => open.value && !purchasing.value && !activationPrompting.value), () => {
+  if (step.value === 2) backToSelection()
+  else close()
+})
+useTelegramVerticalSwipeLock(open)
+
 function goHome(): void {
   close()
   void router.push('/home')
@@ -99,7 +107,7 @@ onScopeDispose(() => { generation++; if (activationResolver) resolveActivation(n
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="$t('home.squadAddition.title')" :description="$t('home.squadAddition.description')" :close="false" :ui="{ content: 'tg-glass-modal tg-glass-surface squad-addition-dialog__modal' + (reducedMotion ? ' squad-addition-dialog__modal--reduced' : ''), header: 'tg-overlay-header--centered', wrapper: 'tg-overlay-copy--centered', footer: 'justify-end flex-wrap' }" scrollable>
+  <UModal v-model:open="open" :title="$t('home.squadAddition.title')" :description="$t('home.squadAddition.description')" :close="false" :ui="{ content: 'tg-glass-modal tg-glass-surface squad-addition-dialog__modal' + (reducedMotion ? ' squad-addition-dialog__modal--reduced' : ''), header: 'tg-overlay-header--centered', wrapper: 'tg-overlay-copy--centered', body: 'overscroll-contain', footer: 'justify-end flex-wrap' }" scrollable>
     <template #body>
       <div class="squad-addition-dialog">
         <UStepper :model-value="step - 1" :items="[{ title: $t('home.squadAddition.steps.choose') }, { title: $t('home.squadAddition.steps.checkout') }]" :linear="true" disabled size="sm" aria-hidden="true" />
@@ -129,8 +137,8 @@ onScopeDispose(() => { generation++; if (activationResolver) resolveActivation(n
 <style scoped>
 .squad-addition-dialog { display: grid; gap: 1rem; min-width: 0; padding-bottom: max(0.25rem, env(safe-area-inset-bottom)); }
 :global(.squad-addition-dialog__modal) { width: min(52rem, 100%); }
-.squad-addition-step-enter-active, .squad-addition-step-leave-active { transition: opacity 160ms ease-out, transform 160ms ease-out; }
-.squad-addition-step-enter-from, .squad-addition-step-leave-to { opacity: 0; transform: translateY(4px); }
+.squad-addition-step-enter-active, .squad-addition-step-leave-active { transition: opacity 180ms cubic-bezier(.2, 0, 0, 1), transform 180ms cubic-bezier(.2, 0, 0, 1); }
+.squad-addition-step-enter-from, .squad-addition-step-leave-to { opacity: 0; transform: translateY(6px); }
 :global(.squad-addition-dialog__modal[data-state='open']) { animation: squad-addition-open 160ms ease-out; }
 :global(.squad-addition-dialog__modal[data-state='closed']) { animation: squad-addition-close 160ms ease-out; }
 @keyframes squad-addition-open { from { opacity: 0; } to { opacity: 1; } }

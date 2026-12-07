@@ -31,11 +31,21 @@ onScopeDispose(() => { generation++ })
   <component :is="view" v-if="view" v-bind="$attrs" />
   <div v-else-if="error" role="alert" class="catalog-chunk-error">
     <InlineNotice tone="warning">{{ $t('payg.paneLoadFailed') }}</InlineNotice>
-    <UButton color="neutral" variant="outline" :label="$t('common.tryAgain')" @click="loadPane(true)" />
+    <UButton color="neutral" variant="outline" icon="i-ph-arrow-clockwise" class="catalog-chunk-error__retry" :label="$t('common.tryAgain')" data-haptic="retry" @click="loadPane(true)" />
   </div>
-  <div v-else><span class="sr-only" role="status">{{ $t('common.loading') }}</span><SkeletonBlock height="12rem" /></div>
+  <div v-else class="catalog-chunk-skeleton">
+    <span class="sr-only" role="status">{{ $t('common.loading') }}</span>
+    <SkeletonBlock height="6.2rem" />
+    <div class="catalog-chunk-skeleton__grid">
+      <SkeletonBlock v-for="index in 3" :key="index" height="10.5rem" />
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.catalog-chunk-error { display: grid; gap: .6rem; justify-items: start; }
+.catalog-chunk-error { display: grid; gap: .75rem; justify-items: start; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.catalog-chunk-error__retry { min-height: 44px; transition: transform var(--press-duration, 150ms) ease-out; }
+.catalog-chunk-error__retry:not(:disabled):active { transform: scale(var(--press-scale, 0.96)); }
+.catalog-chunk-skeleton { display: grid; gap: .75rem; }
+.catalog-chunk-skeleton__grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
 </style>

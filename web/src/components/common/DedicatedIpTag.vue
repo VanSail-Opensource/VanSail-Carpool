@@ -26,7 +26,18 @@ function inspect(event: globalThis.MouseEvent): void {
 <template>
   <span class="dedicated-ip-tag-wrap" @click.stop>
     <UTooltip :text="t('dedicatedIp.inspectLabel')">
-      <UButton type="button" size="xs" variant="soft" color="neutral" icon="i-ph-fingerprint" class="dedicated-ip-tag" :class="{ 'dedicated-ip-tag--compact': compact }" :aria-label="t('dedicatedIp.inspectLabel')" data-haptic="open" @click.stop.prevent="inspect">
+      <UButton
+        type="button"
+        size="xs"
+        variant="soft"
+        color="neutral"
+        icon="i-ph-shield-star-fill"
+        class="dedicated-ip-tag"
+        :class="{ 'dedicated-ip-tag--compact': compact }"
+        :aria-label="t('dedicatedIp.inspectLabel')"
+        data-haptic="open"
+        @click.stop.prevent="inspect"
+      >
         <span v-if="!compact">{{ t('dedicatedIp.badge') }}</span>
       </UButton>
     </UTooltip>
@@ -36,11 +47,29 @@ function inspect(event: globalThis.MouseEvent): void {
 
 <style scoped>
 .dedicated-ip-tag-wrap { position: relative; z-index: 2; display: inline-flex; align-items: center; flex: none; }
-.dedicated-ip-tag { position: relative; min-height: 1.6rem; border-radius: 999px; border: 1px solid rgb(238 197 109 / 0.48); background: linear-gradient(135deg, rgb(240 198 106 / 0.2), rgb(146 102 28 / 0.14)); color: #f6d98f; box-shadow: inset 0 1px 0 rgb(255 244 205 / 0.22); transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
-.dedicated-ip-tag::after { content: ''; position: absolute; inset: -0.55rem; }
-.dedicated-ip-tag--compact { min-width: 1.6rem; padding-inline: 0.42rem; }
-.dedicated-ip-tag:hover { border-color: rgb(246 210 128 / 0.8); box-shadow: 0 0 14px -4px rgb(240 198 106 / 0.45), inset 0 1px 0 rgb(255 246 214 / 0.34); }
-@media (prefers-reduced-motion: no-preference) {
+.dedicated-ip-tag {
+  position: relative;
+  overflow: visible;
+  min-height: 1.65rem;
+  border-radius: 999px;
+  border: 1px solid rgb(232 200 130 / 0.56);
+  background: linear-gradient(135deg, rgb(232 200 130 / 0.22), rgb(156 112 36 / 0.16));
+  color: #f9e4ad;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgb(255 247 218 / 0.28);
+  transition: transform var(--press-duration, 150ms) var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+.dedicated-ip-tag::after { content: ''; position: absolute; inset: -0.6rem; }
+.dedicated-ip-tag--compact { min-width: 1.65rem; padding-inline: 0.42rem; }
+.dedicated-ip-tag:active:not(:disabled) { transform: scale(var(--press-scale, 0.96)); }
+@media (hover: hover) and (pointer: fine) {
+  .dedicated-ip-tag:hover {
+    border-color: rgb(246 218 148 / 0.86);
+    box-shadow: 0 0 16px -4px rgb(232 200 130 / 0.45), inset 0 1px 0 rgb(255 248 224 / 0.42);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .dedicated-ip-tag:hover { transform: translateY(-1px); }
 }
 </style>

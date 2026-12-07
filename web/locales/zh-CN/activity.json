@@ -28,8 +28,16 @@
     "claimRangeToday": "今天可随机领取 {minimum} 至 {maximum}。",
     "resetsAt": "将在 {timezone} 午夜重置。",
     "checkedIn": "已签到",
-    "checkingIn": "签到中",
-    "checkIn": "签到",
+    "checkingIn": "掷骰签到中",
+    "checkIn": "掷骰签到",
+    "dice": {
+      "rollingTitle": "正在掷出今日骰子",
+      "rollingHint": "正在抽取今日签到奖励…",
+      "landingHint": "骰子即将落定…",
+      "rolledFace": "掷出 {face} 点",
+      "ariaRolling": "每日签到骰子正在滚动",
+      "ariaRolled": "每日签到骰子落定为 {face} 点"
+    },
     "betGames": "活动游戏",
     "betCopy": "确认前会显示概率和总回报，每次点击只产生一个结果。",
     "stake": "投入",

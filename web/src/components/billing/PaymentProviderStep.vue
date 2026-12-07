@@ -45,7 +45,7 @@ function choose(value: string): void {
     >
       <span class="provider-option__icon"><UIcon :name="item.icon" aria-hidden="true" /></span>
       <span><strong>{{ item.label }}</strong><small v-if="item.description">{{ item.description }}</small></span>
-      <AnimatePresence :initial="false">
+      <AnimatePresence mode="wait" :initial="false">
         <motion.span
           v-if="selectedValue === item.value"
           :key="item.value"
@@ -57,12 +57,17 @@ function choose(value: string): void {
         >
           <UIcon name="i-ph-check-circle-fill" aria-hidden="true" />
         </motion.span>
+        <span v-else class="provider-option__chevron" aria-hidden="true">
+          <UIcon name="i-ph-caret-right" />
+        </span>
       </AnimatePresence>
     </UButton>
   </fieldset>
   <UButton
     v-if="options.length && selectedValue !== 'coupon'"
     block
+    color="primary"
+    variant="solid"
     :disabled="disabled || !canContinue"
     :label="t('payment.continueToChannel')"
     data-test="choose-channel"

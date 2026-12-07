@@ -93,7 +93,7 @@ watch(() => props.reissueOrderId, (orderId) => {
     <div v-if="showAction !== false" class="home-balance__action">
       <UButton
         class="home-balance__button"
-        color="neutral"
+        color="primary"
         variant="solid"
         icon="i-ph-plus-bold"
         :label="$t('billing.addBalance')"
@@ -108,6 +108,7 @@ watch(() => props.reissueOrderId, (orderId) => {
       :methods="paymentMethods"
       :pending-order="pendingOrder"
       :reissue-order="reissueOrder"
+      :current-balance="balance"
       :minimum-minor="minimumMinor"
       :maximum-minor="maximumMinor"
       @paid="emit('paid')"

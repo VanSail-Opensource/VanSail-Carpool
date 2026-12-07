@@ -59,7 +59,13 @@ const {
           @draw="beginDraw"
         />
       </div>
-      <ActivityResultDialog :result="result" @close="clearResult" />
+      <ActivityResultDialog
+        :result="result"
+        :checking-in="busy === 'check-in'"
+        :reward-min-txb-minor="overview.dailyRewardMinTxbMinor"
+        :reward-max-txb-minor="overview.dailyRewardMaxTxbMinor"
+        @close="clearResult"
+      />
       <DrawExperienceModal
         :draw="activeDraw"
         :style="drawStyle"

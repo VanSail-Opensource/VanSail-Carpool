@@ -28,8 +28,16 @@
     "claimRangeToday": "Claim a random {minimum} to {maximum} once today.",
     "resetsAt": "Resets at midnight in {timezone}.",
     "checkedIn": "Checked in",
-    "checkingIn": "Checking in",
-    "checkIn": "Check in",
+    "checkingIn": "Rolling dice",
+    "checkIn": "Roll & check in",
+    "dice": {
+      "rollingTitle": "Rolling today's dice",
+      "rollingHint": "Rolling your daily check-in reward…",
+      "landingHint": "Settling on today's face…",
+      "rolledFace": "Rolled a {face}",
+      "ariaRolling": "Daily check-in dice rolling",
+      "ariaRolled": "Daily check-in dice landed on {face}"
+    },
     "betGames": "Bet games",
     "betCopy": "Odds and total return are shown before you confirm. One result per tap.",
     "stake": "Stake",

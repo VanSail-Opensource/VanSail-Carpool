@@ -1,23 +1,30 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import type { HourlySquad } from '@/api/hourly'
+import type { SquadProfile } from '@/api/types'
+import CatalogFilterBar, { type CatalogFilterOption, type CatalogProfileFilter } from '@/components/catalog/CatalogFilterBar.vue'
+import SquadActivationDialog from '@/components/catalog/SquadActivationDialog.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import InlineNotice from '@/components/common/InlineNotice.vue'
 import OperationStatusNotice from '@/components/common/OperationStatusNotice.vue'
-import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
-import SquadActivationDialog from '@/components/catalog/SquadActivationDialog.vue'
+import { profileTypeMeta } from '@/components/squad-profile/profile'
 import { localizedError, useI18n } from '@/i18n'
+import { formatMemberMoney } from '@/utils/displayCurrency'
 import { txbInputFromMinor } from '@/utils/format'
 import { hourlyActivationQuote, hourlyRequiredHours } from './hourlyHours'
-import HourlyLegacyBlock from './HourlyLegacyBlock.vue'
 import HourlyDisableDialog, { type HourlyDisableOriginRect } from './HourlyDisableDialog.vue'
+import HourlyLegacyBlock from './HourlyLegacyBlock.vue'
 import HourlyMoment from './HourlyMoment.vue'
 import HourlySquadCard from './HourlySquadCard.vue'
+import HourlySummary from './HourlySummary.vue'
 import { useHourly } from './useHourly'
 
+const profileOrder: readonly SquadProfile['type'][] = ['china_optimized', 'international_network', 'broadband']
 const { t } = useI18n()
 const hourly = useHourly()
 const { value: data, loading, error, liveReady, busy, actionError } = hourly
+const activeFilter = shallowRef<CatalogProfileFilter>('all')
 const disabling = shallowRef<HourlySquad | null>(null)
 const disableOrigin = shallowRef<HourlyDisableOriginRect | null>(null)
 const activating = shallowRef<HourlySquad | null>(null)
@@ -38,6 +45,22 @@ const enableDescription = computed(() => activationQuote.value ? t('hourly.enabl
   price: txbInputFromMinor(activationQuote.value.minor), rate: txbInputFromMinor(activationQuote.value.rateMinor),
 }) : '')
 const fundingSuspended = computed(() => data.value?.squads.some(item => item.enrollment?.status === 'funding_suspended') ?? false)
+const filterOptions = computed<CatalogFilterOption[]>(() => {
+  const list = data.value?.squads ?? []
+  const present = profileOrder
+    .map(type => ({
+      value: type as CatalogProfileFilter,
+      label: t(profileTypeMeta(type).labelKey),
+      count: list.filter(item => item.squad.profile?.type === type).length,
+      icon: profileTypeMeta(type).icon,
+    }))
+    .filter(option => option.count > 0)
+  return [{ value: 'all', label: t('payg.filterAll'), count: list.length, icon: 'i-ph-squares-four' }, ...present]
+})
+const filteredSquads = computed(() => {
+  const list = data.value?.squads ?? []
+  return activeFilter.value === 'all' ? list : list.filter(item => item.squad.profile?.type === activeFilter.value)
+})
 function hoursFor(item: HourlySquad): number {
   return hourlyRequiredHours(item.offer, data.value?.policy.policy.activationHours ?? 0)
 }
@@ -77,8 +100,6 @@ function consentCurrent(): boolean {
   }
   return true
 }
-// Refreshes cannot silently replace the policy, paid enrollment, or gated offer
-// that the member reviewed before opening a destructive/billing dialog.
 watch([data, liveReady], () => {
   if ((!activating.value && !disabling.value) || consentCurrent()) return
   codeOpen.value = false
@@ -93,8 +114,6 @@ function activate(item: HourlySquad): void {
   activating.value = item
   if (!consentCurrent()) { activating.value = null; consentError.value = t('hourly.conflict') }
 }
-// Both purchase and release moments belong to the applied receipt, not the
-// queued request. A release wins if a command was replaced while polling.
 watch(() => hourly.operation.receipt.value, receipt => {
   if (!receipt) return
   if (receipt.status === 'succeeded') {
@@ -159,39 +178,81 @@ async function disable(): Promise<void> {
 
 <template>
   <section class="hourly-page" :aria-label="t('hourly.title')">
-    <div v-if="loading" class="hourly-page__squads"><span class="sr-only" role="status">{{ $t('common.loading') }}</span><SkeletonBlock v-for="index in 3" :key="index" height="10.5rem" /></div>
+    <div v-if="loading" class="hourly-page__loading">
+      <span class="sr-only" role="status">{{ $t('common.loading') }}</span>
+      <SkeletonBlock height="6.2rem" />
+      <div class="hourly-page__squads"><SkeletonBlock v-for="index in 3" :key="index" height="10.5rem" /></div>
+    </div>
     <InlineNotice v-if="error" tone="warning">{{ error }}<UButton variant="link" :label="t('common.tryAgain')" @click="hourly.refresh()" /></InlineNotice>
     <p v-if="data && !liveReady && !error" class="hourly-page__sync" role="status"><UIcon name="i-ph-circle-notch" aria-hidden="true" />{{ t('common.loading') }}</p>
     <HourlyLegacyBlock v-if="data?.legacyBlocked" />
     <template v-else-if="data">
       <InlineNotice v-if="fundingSuspended" tone="warning" :title="t('hourly.fundingSuspendedTitle')">{{ t('hourly.fundingSuspendedBody') }}</InlineNotice>
       <InlineNotice v-if="!data.policy.policy.salesEnabled">{{ t('hourly.salesPaused') }}</InlineNotice>
-      <p v-if="!data.squads.length" class="hourly-page__empty">{{ t('hourly.empty') }}</p>
-      <div v-else class="hourly-page__squads">
-        <HourlySquadCard v-for="(item, index) in data.squads" :key="item.offer.groupId" :style="{ '--entry-delay': `${Math.min(index, 5) * 32}ms` }" :item="item" :busy="busy" :sales-enabled="data.policy.policy.salesEnabled" :hours="hoursFor(item)" :leaving="disabling?.offer.groupId === item.offer.groupId" :acquired="moment?.tone === 'acquired' && moment.name === item.squad.name" :released="moment?.tone === 'released' && moment.name === item.squad.name" @activate="activate(item)" @disable="requestDisable(item)" />
+      <div v-if="!data.squads.length" class="hourly-page__empty">
+        <span class="hourly-page__empty-icon" aria-hidden="true"><UIcon name="i-ph-clock" /></span>
+        <h3>{{ t('hourly.empty') }}</h3>
+        <p>{{ t('hourly.emptyHint') }}</p>
       </div>
+      <template v-else>
+        <HourlySummary :squads="data.squads" :activation-hours="data.policy.policy.activationHours" />
+        <CatalogFilterBar v-if="filterOptions.length > 2" v-model="activeFilter" :options="filterOptions" layout-scope="hourly" />
+        <div v-if="!filteredSquads.length" class="hourly-page__filtered-empty">
+          <p>{{ t('payg.filterEmpty') }}</p>
+          <UButton color="neutral" variant="soft" size="sm" :label="t('payg.filterReset')" @click="activeFilter = 'all'" />
+        </div>
+        <div v-else class="hourly-page__squads">
+          <HourlySquadCard v-for="(item, index) in filteredSquads" :key="item.offer.groupId" :style="{ '--entry-delay': `${Math.min(index, 5) * 42}ms` }" :item="item" :busy="busy" :sales-enabled="data.policy.policy.salesEnabled" :hours="hoursFor(item)" :leaving="disabling?.offer.groupId === item.offer.groupId" :acquired="moment?.tone === 'acquired' && moment.name === item.squad.name" :released="moment?.tone === 'released' && moment.name === item.squad.name" @activate="activate(item)" @disable="requestDisable(item)" />
+        </div>
+      </template>
       <p v-if="data.squads.length" class="hourly-page__terms"><UIcon name="i-ph-info" aria-hidden="true" /><span>{{ t('hourly.billingNote') }}</span></p>
     </template>
     <InlineNotice v-if="actionError || consentError" tone="warning">{{ actionError || consentError }}</InlineNotice>
     <HourlyMoment v-if="moment" :key="momentKey" :tone="moment.tone" :name="moment.name" :hours="moment.hours" :price="moment.price" @done="moment = null" />
     <OperationStatusNotice :receipt="hourly.operation.receipt.value" :error="hourly.operation.error.value" :checking="hourly.operation.checking.value" :message="operationMessage" @refresh="hourly.operation.refresh" />
-    <ConfirmDialog v-model:open="enableOpen" :title="t('hourly.enableTitle')" :description="enableDescription" :confirm-label="t('hourly.enableConfirm')" :busy="hourly.submitting.value" :error="actionError" @confirm="confirmEnable" />
+    <ConfirmDialog v-model:open="enableOpen" :title="t('hourly.enableTitle')" :description="enableDescription" :confirm-label="t('hourly.enableConfirm')" :busy="hourly.submitting.value" :error="actionError" @confirm="confirmEnable">
+      <div v-if="activating && activationQuote" class="hourly-quote-card">
+        <div class="hourly-quote-card__head">
+          <strong><bdi>{{ activating.squad.name }}</bdi></strong>
+          <span class="hourly-quote-card__tag"><UIcon name="i-ph-infinity" aria-hidden="true" />{{ t('hourly.unmeteredTag') }}</span>
+        </div>
+        <dl class="hourly-quote-card__rows">
+          <div><dt>{{ t('hourly.enableSummaryRate') }}</dt><dd>{{ formatMemberMoney(activating.offer.hourlyPrice) }}{{ t('hourly.perHour') }}</dd></div>
+          <div><dt>{{ t('hourly.enableSummaryWindow') }}</dt><dd>{{ t('hourly.enableSummaryHours', { hours: activationQuote.hours }) }}</dd></div>
+          <div class="hourly-quote-card__total"><dt>{{ t('hourly.enableSummaryTotal') }}</dt><dd>{{ formatMemberMoney({ currency: 'TXB', minor: activationQuote.minor, display: '' }) }}</dd></div>
+        </dl>
+      </div>
+    </ConfirmDialog>
     <SquadActivationDialog v-model:open="codeOpen" :squad="activating?.squad ?? null" :busy="hourly.submitting.value" :error="actionError" @submit="submitCode" @cancel="activating = null" />
     <HourlyDisableDialog v-model:open="disableOpen" :squad="disabling" :origin-rect="disableOrigin" :title="t('hourly.disableTitle')" :description="t('hourly.disableWarning')" :confirm-label="t('hourly.disable')" :busy="hourly.submitting.value" :error="actionError" @confirm="disable" />
   </section>
 </template>
 
 <style scoped>
-.hourly-page { display: grid; gap: 0.7rem; min-width: 0; }
-.hourly-page__sync { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; margin: 0; color: var(--text-faint); font-size: .7rem; }
-.hourly-page__sync .iconify { animation: hourly-sync 1s linear infinite; }
-.hourly-page__terms { display: inline-flex; align-items: flex-start; gap: 0.35rem; margin: 0.15rem 0 0; color: var(--text-muted); font-size: 0.78rem; line-height: 1.5; }
-.hourly-page__terms .iconify { flex: 0 0 auto; margin-top: 0.16rem; color: var(--text-faint); font-size: 0.85rem; }
-.hourly-page__empty { margin: 0; padding-block: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.82rem; }
+.hourly-page { display: grid; gap: .75rem; min-width: 0; }
+.hourly-page__loading { display: grid; gap: .75rem; }
+.hourly-page__sync { display: flex; align-items: center; justify-content: flex-end; gap: .32rem; margin: 0; color: var(--text-faint); font-size: .75rem; }
+.hourly-page__sync :deep(.iconify) { animation: hourly-sync 1s linear infinite; }
+.hourly-page__terms { display: inline-flex; align-items: flex-start; gap: .4rem; margin: .15rem 0 0; color: var(--text-muted); font-size: .78rem; line-height: 1.5; text-wrap: pretty; }
+.hourly-page__terms :deep(.iconify) { flex: 0 0 auto; margin-top: .16rem; color: var(--text-faint); font-size: .9rem; }
+.hourly-page__empty, .hourly-page__filtered-empty { display: grid; justify-items: center; gap: .5rem; padding: 2rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); text-align: center; }
+.hourly-page__empty-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-strong); font-size: 1.25rem; }
+.hourly-page__empty h3 { margin: 0; color: var(--text-strong); font-size: .96rem; font-weight: 650; }
+.hourly-page__empty p, .hourly-page__filtered-empty p { margin: 0; max-width: 40ch; color: var(--text-muted); font-size: .82rem; line-height: 1.5; text-wrap: pretty; }
 .hourly-page__squads { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: stretch; }
-.hourly-page__squads > * { animation: hourly-component 240ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: var(--entry-delay, 0ms); }
+.hourly-page__squads > * { animation: hourly-component 260ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--entry-delay, 0ms); }
+.hourly-quote-card { display: grid; gap: .65rem; padding: .85rem .95rem; border: 1px solid var(--accent-line); border-radius: var(--radius-inner, 12px); background: var(--canvas-soft); }
+.hourly-quote-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; }
+.hourly-quote-card__head strong { color: var(--text-strong); font-size: .92rem; font-weight: 650; }
+.hourly-quote-card__tag { display: inline-flex; align-items: center; gap: .25rem; padding: .12rem .48rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: .75rem; font-weight: 600; }
+.hourly-quote-card__rows { display: grid; gap: .45rem; margin: 0; padding-top: .55rem; border-top: 1px solid var(--line); }
+.hourly-quote-card__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; font-size: .8rem; }
+.hourly-quote-card__rows dt { color: var(--text-muted); }
+.hourly-quote-card__rows dd { margin: 0; color: var(--text); font-family: var(--font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hourly-quote-card__total { padding-top: .45rem; border-top: 1px dashed var(--line); }
+.hourly-quote-card__total dd { color: var(--accent-strong); font-size: .96rem; font-weight: 700; }
 @media (min-width: 900px) { .hourly-page__squads { gap: .85rem; } }
-@keyframes hourly-component { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes hourly-component { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes hourly-sync { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .hourly-page__squads > *, .hourly-page__sync .iconify { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hourly-page__squads > *, .hourly-page__sync :deep(.iconify) { animation: none; } }
 </style>

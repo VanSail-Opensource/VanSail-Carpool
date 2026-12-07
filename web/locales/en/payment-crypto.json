@@ -23,6 +23,20 @@
     "expiredTitle": "Create a fresh order",
     "expiredDescription": "This address window has ended. If you already sent payment, wait for provider confirmation instead of paying again.",
     "recreate": "Create new order",
-    "rejected": "{message} Report this message to an administrator."
+    "rejected": "{message} Report this message to an administrator.",
+    "steps": {
+      "label": "Payment progress",
+      "method": "Method",
+      "amount": "Amount",
+      "pay": "Pay"
+    },
+    "presetsLabel": "Quick amounts",
+    "projectedBalance": "Balance: {current} → {after}",
+    "tryAnotherMethod": "Try again",
+    "watchSteps": {
+      "awaiting": "Awaiting transfer",
+      "confirming": "Confirming",
+      "credited": "Credited"
+    }
   }
 }
