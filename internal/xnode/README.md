@@ -1799,7 +1799,7 @@ any non-retired terminal. Compilation repeats those checks.
 `reverse_auto.go` derives the ML-KEM-768 server/client pair from the process vault
 and the entry node ID, plus a stable bridge UUID/tag per terminal member. Nothing
 is stored as manual settings. `compile_hooks.go` owns the shared inbound/outbound
-helpers, strict `UseIPv4` fallback placement, and normal-mode ULA rule injection.
+helpers, strict `UseIPv4` fallback placement, and normal-mode ULA rule injection. `reverse_rules.go` owns targeted `xnode-rp` routing rule validation, inbound-tag matching, stripping of unconsumed markers, expansion per eligible synthetic bridge user, and per-member ULA/`0.0.0.0/0` fallback egress rule appending so domains resolve under `IPIfNonMatch` before hitting the IPv4 fallback.
 `compile_reverse.go` injects the portal inbound and allowlisted port into the
 entry compile, adds a reserved synthetic bridge user per member (skipped during
 first-sync provenance proof and unmetered on bridge connections) plus routes,
