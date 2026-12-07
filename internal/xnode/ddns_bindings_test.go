@@ -31,6 +31,13 @@ func (r *ddnsBindingTestRepository) XNodeNode(_ context.Context, id string) (Nod
 	}
 	return Node{}, ErrNotFound
 }
+func (r *ddnsBindingTestRepository) XNodeNodes(context.Context) ([]Node, error) {
+	nodes := make([]Node, 0, len(r.nodes))
+	for _, node := range r.nodes {
+		nodes = append(nodes, node)
+	}
+	return nodes, nil
+}
 func (r *ddnsBindingTestRepository) XNodeEndpoints(context.Context) ([]Endpoint, error) {
 	return []Endpoint{{ID: "host-v4", NodeID: "node"}, {ID: "host-v6", NodeID: "node"}, {ID: "foreign-host", NodeID: "other"}}, nil
 }

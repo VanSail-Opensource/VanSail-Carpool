@@ -45,28 +45,6 @@ func (s *Service) saveNode(ctx context.Context, node Node, settings NodeSettings
 	if err := normalizeNodePolicy(&node); err != nil {
 		return node, err
 	}
-	nodes, err := s.repo.XNodeNodes(ctx)
-	if err != nil {
-		return node, err
-	}
-	for _, other := range nodes {
-		if other.Mode == NodeModeReverseProxy && other.EntryNodeID == node.ID && other.ID != node.ID && other.RetiredAt == nil && other.RemovingAt == nil {
-			if node.Mode != NodeModeNormal || !node.Enabled {
-				return node, ErrConflict
-			}
-		}
-	}
-	if node.Mode == NodeModeReverseProxy {
-		entry, err := s.repo.XNodeNode(ctx, node.EntryNodeID)
-		if err != nil || entry.ID == node.ID || entry.Mode == NodeModeReverseProxy || !entry.Enabled || entry.RetiredAt != nil || entry.RemovingAt != nil {
-			return node, ErrInvalid
-		}
-		for _, other := range nodes {
-			if other.ID != node.ID && other.Mode == NodeModeReverseProxy && other.EntryNodeID == node.EntryNodeID && other.RetiredAt == nil && other.RemovingAt == nil {
-				return node, ErrConflict
-			}
-		}
-	}
 	previous, previousErr := s.repo.XNodeNode(ctx, node.ID)
 	if previousErr != nil && !isMissing(previousErr) {
 		return node, previousErr
@@ -77,6 +55,30 @@ func (s *Service) saveNode(ctx context.Context, node Node, settings NodeSettings
 		}
 		if err = s.preserveNodeDNS(previous, &settings); err != nil {
 			return node, err
+		}
+	}
+	if node.Mode == NodeModeReverseProxy || (previousErr == nil && (node.Mode != NodeModeNormal || !node.Enabled)) {
+		nodes, err := s.repo.XNodeNodes(ctx)
+		if err != nil {
+			return node, err
+		}
+		for _, other := range nodes {
+			if other.Mode == NodeModeReverseProxy && other.EntryNodeID == node.ID && other.ID != node.ID && other.RetiredAt == nil && other.RemovingAt == nil {
+				if node.Mode != NodeModeNormal || !node.Enabled {
+					return node, ErrConflict
+				}
+			}
+		}
+		if node.Mode == NodeModeReverseProxy {
+			entry, err := s.repo.XNodeNode(ctx, node.EntryNodeID)
+			if err != nil || entry.ID == node.ID || entry.Mode == NodeModeReverseProxy || !entry.Enabled || entry.RetiredAt != nil || entry.RemovingAt != nil {
+				return node, ErrInvalid
+			}
+			for _, other := range nodes {
+				if other.ID != node.ID && other.Mode == NodeModeReverseProxy && other.EntryNodeID == node.EntryNodeID && other.RetiredAt == nil && other.RemovingAt == nil {
+					return node, ErrConflict
+				}
+			}
 		}
 	}
 	node.MultiplierFP = MultiplierScale
