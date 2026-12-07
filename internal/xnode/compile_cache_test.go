@@ -34,6 +34,9 @@ func (r *cacheTestRepository) XNodeNode(context.Context, string) (Node, error) {
 	}
 	return r.node, r.failure
 }
+func (r *cacheTestRepository) XNodeNodes(context.Context) ([]Node, error) {
+	return []Node{r.node}, r.failure
+}
 
 type cacheTestSettings struct{}
 

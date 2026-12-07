@@ -19,7 +19,7 @@ const stubs = {
   XNodePricingCostSettings: { template: '<span />' }, XNodeRemovalDialog: { template: '<span />' }, XNodeCommands: { template: '<span />' },
   Select: { template: '<span />' }, Switch: { template: '<span />' }, Badge: { template: '<span><slot /></span>' }, Alert: { template: '<span />' }, Progress: { template: '<span />' },
 }
-const node: XNode = { id: 'node', name: 'Amsterdam', enabled: true, configId: 'config', countryCode: 'NL', providerName: '' }
+const node: XNode = { id: 'node', name: 'Amsterdam', enabled: true, mode: 'normal', entryNodeId: '', dedicatedIpv6: false, configId: 'config', countryCode: 'NL', providerName: '' }
 const configuration: XNodeConfiguration = { id: 'config', name: 'Xray', revision: 1, snippetIds: [], document: { inbounds: [] } }
 function editor(nodes: XNode[], perform: (action: () => Promise<unknown>) => Promise<boolean> = async action => { await action(); return true }) {
   return mount(XNodeNodes, { props: { nodes, configurations: [configuration], endpoints: [], metrics: null, busy: false, perform }, global: { stubs } })
@@ -90,7 +90,7 @@ describe('native node editor', () => {
     await wrapper.get('form').trigger('submit'); await flushPromises()
     const first = api.saveNode.mock.calls[0]![0] as XNode
     expect(first.id).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i)
-    expect(Object.keys(first).sort()).toEqual(['configId', 'countryCode', 'enabled', 'id', 'name', 'providerName'])
+    expect(Object.keys(first).sort()).toEqual(['configId', 'countryCode', 'dedicatedIpv6', 'enabled', 'entryNodeId', 'id', 'mode', 'name', 'providerName'])
     expect(stored.size).toBe(1)
     expect(wrapper.find('form').exists()).toBe(true)
     expect(wrapper.findAllComponents(stubs.Modal)[0]!.props('title')).toBe('xnode.addNode')

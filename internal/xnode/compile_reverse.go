@@ -14,7 +14,7 @@ import (
 // synthetic managed users so the agent's native-account guard stays satisfied;
 // they carry no accounting period and remain outside member principals.
 func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users []wire.User, native map[string]any, rules []any) ([]wire.User, []any, bool, error) {
-	if node.Mode != "" && node.Mode != NodeModeNormal {
+	if !node.Enabled || len(users) == 0 || (node.Mode != "" && node.Mode != NodeModeNormal) {
 		return users, rules, false, nil
 	}
 	terminals, err := s.reverseTerminals(ctx, node.ID)
