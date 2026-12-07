@@ -28,7 +28,7 @@ defineExpose({ save: saveActivitySettings })
 
 <template>
   <form class="activity-settings" @submit.prevent>
-    <div>
+    <div class="activity-settings__intro">
       <h3>{{ t('adminActivity.dailyCheckIn') }}</h3>
       <p>{{ t('adminActivity.dailyCheckInHint') }}</p>
     </div>
@@ -41,8 +41,9 @@ defineExpose({ save: saveActivitySettings })
 </template>
 
 <style scoped>
-.activity-settings { display: grid; gap: 0.8rem; margin: 0 1rem 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface-raised); }
+.activity-settings { display: grid; gap: 0.95rem 1.15rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface-raised); }
+.activity-settings__intro { grid-column: 1 / -1; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
 .activity-settings h3, .activity-settings p { margin: 0; }
-.activity-settings p { margin-top: 0.25rem; color: var(--text-muted); font-size: 0.8rem; }
-@media (min-width: 760px) { .activity-settings { grid-template-columns: minmax(180px, 0.8fr) repeat(2, minmax(190px, 1fr)); align-items: end; } }
+.activity-settings p { margin-top: 0.25rem; color: var(--text-muted); font-size: 0.84rem; }
+@media (min-width: 760px) { .activity-settings { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); align-items: end; } }
 </style>

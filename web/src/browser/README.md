@@ -18,16 +18,17 @@ the Telegram SDK or load member shell/theme assets.
   destination, preserves query/hash, and exposes persistent errors through the
   existing startup retry UI. Runtime errors and unavailable session storage never
   trigger automatic document reloads; `routeRecovery.test.ts` covers these paths.
-- `BrowserConsole.vue` composes dashboard navigation and route content.
+- `BrowserConsole.vue` composes dashboard navigation, command palette quick-jump, and route content.
   The location bar identifies nested profiles and pricing pages. Changing screens focuses the workspace; query-only tab and filter updates preserve keyboard focus.
+- `ConsoleCommandPalette.vue` provides a `Cmd+K` / `Ctrl+K` command modal for instant navigation across all admin groups plus theme and language switching.
 - `ConsoleNavigation.vue` filters the grouped directory by translated name, group or route identifier without making requests. The same directory is used in the compact rail and mobile drawer.
-- `console.css` styles the navigation rail, route workspace, section headers, scrollable tabs and shared tables in both appearances.
+- `console.css` styles the surface-matched navigation rail, translucent top navbar, quick-jump trigger, route workspace, section headers, scrollable tabs and shared tables in both appearances.
 - `BrowserApp.test.ts` covers draft continuity through expiry and console
   replacement when a different administrator takes over the browser session.
 - `OperationsOverview.vue` is the protected default at `/admin/overview`. It links to specific operator tasks and reads up to five failed synchronization jobs independently of fleet status. The queue link opens the existing job inventory with its failed-status filter applied.
 - `OverviewFleet.vue` reads the existing authenticated node snapshot on entry or request, showing its reporting time, offline names, and stale/error states. Pending reads abort when the view unmounts.
 - `overview.css` contains the responsive overview layout and fleet summary.
-- `navigation.ts` groups every admin section, including IP Lookup and USDT.
+- `navigation.ts` organizes admin workspaces into four balanced groups (`Operations`, `Accounts`, `Commerce`, `System`); `/admin/onboarding` and `/admin/api-access` redirect cleanly to their Settings tabs (`?settingsTab=onboarding` and `?settingsTab=api-access`).
 - `BrowserPreferences.vue` provides independent locale and appearance controls.
 - `BrowserLanding.vue` explains services, directs administrators to Mini App access links, and forwards members.
 - `BrowserAccess.vue` removes the token fragment before one-use exchange. Focus changes on the one-use exchange and public receipt bypass the admin session refresh. Temporary service/network failures retain the token only in component memory for an explicit retry; invalid links, success and disposal erase it. `BrowserAccess.test.ts` verifies retry classification, exclusive submission and disposal without exposing the token in page content or storage.
@@ -47,10 +48,10 @@ the Telegram SDK or load member shell/theme assets.
 - `theme.ts` persists system/light/dark choice and observes system changes.
 - `workspaceMotion.ts` observes section headings once and cancels owned motion
   when the console unmounts or reduced motion is enabled. Content remains visible.
-- `styles.css` owns semantic tokens and workspace rules.
+- `styles.css` owns unified browser semantic tokens (single light/dark architectural slate + emerald system), experience root layout rules, and touch-target sizing.
   Text-control sizing excludes hidden fields; button sizing applies to actions
   and comboboxes, leaving switch/checkbox roles and Nuxt UI internals untouched.
-  Rules use the experience root so portalled dialogs follow the same policy.
+- `overlays.css` owns browser-mode overlay architecture (backdrop blur, raised modal/slideover headers and sticky footers, `.amount-input` inline TXB alignment, and portal-scoped `<details>` accordions).
 - `landing.css` lays out the Telegram entrance, its native admin-access disclosure, the bilingual onboarding steps and Hong Kong operator information in `LandingMemberGuide.vue`. Protected admin deep links expand the disclosure when the router returns an anonymous visitor to the entrance. A restored admin session opens the requested protected console route or Settings in the current tab. `BrowserLanding.test.ts` covers this handoff and rejects invalid return destinations. Members retain their delayed redirect, and a missing configured URL exposes a retry.
 
 Browser cookies/signatures have their own scope. Snapshots include experience

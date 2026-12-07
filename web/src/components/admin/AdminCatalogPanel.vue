@@ -56,7 +56,7 @@ function squadState(squad: SquadProduct): string {
  if (squad.billingMode !== 'payg' && squad.stockRemaining === 0) return 'unavailable'
  return 'normal'
 }
-const columns = computed(() => [{ id: 'name', header: t('adminWorkspace.name') }, { id: 'terms', header: t('adminWorkspace.details') }, { id: 'price', header: t('adminWorkspace.price'), meta: { class: { th: 'text-end', td: 'text-end' } } }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions') }])
+const columns = computed(() => [{ id: 'name', header: t('adminWorkspace.name') }, { id: 'terms', header: t('adminWorkspace.details') }, { id: 'price', header: t('adminWorkspace.price'), meta: { class: { th: 'text-end', td: 'text-end' } } }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } }])
 
 function loadStatistics(query: StatisticsQuery): Promise<AdminStatistics> {
   const target = statisticsTarget.value

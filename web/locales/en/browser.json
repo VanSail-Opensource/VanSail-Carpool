@@ -21,7 +21,28 @@
       "noJobs": "No failed jobs.",
       "reviewJobs": "Review jobs",
       "attempts": "Attempts: {count}",
-      "allJobs": "All statuses"
+      "allJobs": "All statuses",
+      "subtitle": "Live fleet health, priority operator workflows, and background job diagnostics.",
+      "healthRate": "Availability rate",
+      "allOnline": "All registered nodes are reachable.",
+      "degraded": "{count} node(s) require attention.",
+      "workspaces": "All workspaces",
+      "healthyStatus": "No background synchronization failures reported."
+    },
+    "commandPalette": {
+      "open": "Quick jump",
+      "shortcutHint": "Command palette (Ctrl+K or Cmd+K)",
+      "placeholder": "Jump to a section, theme, or language…",
+      "empty": "No matching commands.",
+      "preferences": "Preferences",
+      "switchLocale": "Switch language to {locale}",
+      "setTheme": "Theme: {theme}"
+    },
+    "nav": {
+      "operations": "Operations",
+      "configsTemplates": "Configs & templates",
+      "accessServices": "Access & services",
+      "nodeDefaults": "Node defaults"
     },
     "routeLoadFailed": "The requested page could not be loaded.",
     "tools": "Maintenance",

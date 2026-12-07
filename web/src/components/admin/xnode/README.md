@@ -1,9 +1,6 @@
 # X-Node administration
 
-`XNodeNavigation.vue` groups the ten existing destinations into fleet operations,
-configuration and access. On narrow workspaces a grouped selector retains the
-same `xnodeTab` URLs as the desktop directory. Navigation loads only the
-selected section's resources. `XNodeInventory.vue` filters the loaded nodes
+`XNodeNavigation.vue` organizes the ten destinations under five primary horizontal domain tabs (`Nodes`, `Metrics`, `Access & services`, `Configs & templates`, and `Global settings`) with contextual sub-pills for related sub-views while retaining all `xnodeTab` query values and a compact mobile selector. Navigation loads only the selected section's resources. `XNodeInventory.vue` filters the loaded nodes
 by name, country, provider, configuration and their observed status. The global
 form groups traffic controls, geodata, reporting/updates and speed tests, with
 the same validation on keyboard and pointer submission. The inventory emits

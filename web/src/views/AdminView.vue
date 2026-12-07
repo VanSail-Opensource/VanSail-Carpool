@@ -8,7 +8,10 @@ import AdminSettingsPanel from '@/components/admin/AdminSettingsPanel.vue'
 const route = useRoute()
 const router = useRouter()
 const workspace = computed({
-  get: () => route.query.settingsTab === 'payments' || route.query.settingsTab === 'activity' ? route.query.settingsTab : 'runtime',
+  get: () => {
+    const tab = route.query.settingsTab
+    return tab === 'payments' || tab === 'activity' || tab === 'onboarding' || tab === 'api-access' ? tab : 'runtime'
+  },
   set: (value: string) => { void router.replace({ query: { ...route.query, settingsTab: value === 'runtime' ? undefined : value } }) },
 })
 const category = computed({
@@ -25,7 +28,6 @@ const jobStatus = computed({
 })
 const panels: Record<string, Component> = {
   statistics: defineAsyncComponent(() => import('@/components/statistics/StatisticsPage.vue')),
-  'api-access': defineAsyncComponent(() => import('@/components/admin/api-access/AdminAPITokens.vue')),
   xnode: defineAsyncComponent(() => import('@/components/admin/xnode/XNodeWorkspace.vue')),
   usdt: defineAsyncComponent(() => import('@/components/admin/usdt/AdminUSDTPage.vue')),
   catalog: defineAsyncComponent(() => import('@/components/admin/AdminCatalogPanel.vue')),
@@ -33,7 +35,6 @@ const panels: Record<string, Component> = {
   activity: defineAsyncComponent(() => import('@/components/admin/AdminActivityPanel.vue')),
   affiliates: defineAsyncComponent(() => import('@/components/admin/affiliates/AdminAffiliatesPanel.vue')),
   coupons: defineAsyncComponent(() => import('@/components/admin/AdminCouponsPanel.vue')),
-  onboarding: defineAsyncComponent(() => import('@/components/admin/AdminOnboardingPanel.vue')),
   users: defineAsyncComponent(() => import('@/components/admin/AdminUsersPanel.vue')),
   backups: defineAsyncComponent(() => import('@/components/admin/AdminBackupsPanel.vue')),
   database: defineAsyncComponent(() => import('@/components/admin/AdminDatabasePanel.vue')),

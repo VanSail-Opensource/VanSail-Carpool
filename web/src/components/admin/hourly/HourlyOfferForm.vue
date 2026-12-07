@@ -48,7 +48,7 @@ function save(): void { if (blocked.value) return; emit('save', props.squad.grou
 </template>
 
 <style scoped>
-.hourly-offer-form { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(7rem, .5fr) minmax(9rem, .6fr) minmax(10rem, .7fr) auto; align-items: start; gap: 1.1rem; padding-block: 1.25rem; border-top: 1px solid var(--border); }
+.hourly-offer-form { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(7rem, .5fr) minmax(9rem, .6fr) minmax(10rem, .7fr) auto; align-items: start; gap: 1.1rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
 .hourly-offer-form__name { display: grid; gap: .35rem; min-width: 0; padding-top: 1.55rem; }
 .hourly-offer-form__name small { color: var(--text-muted); overflow-wrap: anywhere; font-size: .75rem; }
 @media (max-width: 900px) { .hourly-offer-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; } .hourly-offer-form__name { grid-column: 1 / -1; padding-top: 0; } }

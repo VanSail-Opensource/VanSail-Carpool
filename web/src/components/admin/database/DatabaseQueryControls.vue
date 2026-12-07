@@ -57,6 +57,7 @@ function applyMobileFilters(): void {
   <section class="database-query" :aria-label="t('adminDatabase.search')">
     <div class="database-query__primary">
       <UInput
+        class="w-full"
         :model-value="search"
         type="search"
         icon="i-ph-magnifying-glass"
@@ -152,6 +153,11 @@ function applyMobileFilters(): void {
 :global(.database-filter-drawer__body) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-block: 1rem; }
 :global(.database-filter-drawer__footer) { flex: 0 0 auto; padding-top: 0.75rem; border-top: 1px solid var(--line); }
 
+
+@media (max-width: 479px) {
+  .database-query__primary { grid-template-columns: minmax(0, 1fr); }
+  .database-query__mobile-filter { justify-self: start; }
+}
 
 @media (min-width: 900px) {
   .database-query__mobile-filter { display: none; }

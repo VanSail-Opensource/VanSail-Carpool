@@ -43,7 +43,7 @@ const tableData = computed<DisplayRow[]>(() => rows.value.map((row) => ({
 })))
 const tableColumns = computed(() => [
   ...(selectedTable.value?.columns ?? []).map((column) => ({ id: column.name, header: column.name, accessorFn: (row: DisplayRow) => row.display[column.name] })),
-  { id: 'actions', header: t('adminDatabase.actions') },
+  { id: 'actions', header: t('adminDatabase.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } },
 ])
 let debounceTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 let resettingQuery = false

@@ -144,7 +144,7 @@ onScopeDispose(() => { disposed = true; latest.dispose() })
 </template>
 
 <style scoped>
-.billing-limits { display: grid; gap: 0.8rem; padding: 1rem; border-bottom: 1px solid var(--line); }
+.billing-limits { display: grid; gap: 0.9rem; padding: 1.15rem; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface-raised); }
 .billing-limits__skeleton { width: 100%; height: 7rem; }
 .billing-limits__form, .billing-limits__fields { display: grid; gap: 0.8rem; }
 .billing-limits__fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }

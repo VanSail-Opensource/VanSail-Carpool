@@ -14,7 +14,7 @@ const columns = computed<TableColumn<BackupRecord>[]>(() => [
   { accessorKey: 'sizeBytes', header: t('browser.table.size') },
   { accessorKey: 'createdAt', header: t('browser.table.date') },
   { accessorKey: 'status', header: t('browser.table.status') },
-  { id: 'actions', header: t('browser.table.actions') },
+  { id: 'actions', header: t('browser.table.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } },
 ])
 function name(backup: BackupRecord): string { return backup.path.split(/[\\/]/).pop() || t('adminBackups.backupName', { id: backup.id }) }
 </script>

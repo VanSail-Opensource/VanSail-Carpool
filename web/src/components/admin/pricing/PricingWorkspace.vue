@@ -69,14 +69,17 @@ function changed() { refresh.value++; void state.load() }
   </section>
 </template>
 <style scoped>
-.pricing-workspace { display:grid; gap:1.5rem; min-width:0; }
-.pricing-workspace__header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:1rem; min-width:0; }
-.pricing-sections { display: flex; flex-wrap: wrap; gap: .25rem 1rem; border-bottom: 1px solid var(--line); }
-.pricing-sections a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; color: var(--text-muted); }
+.pricing-workspace { display:grid; gap:1.35rem; min-width:0; }
+.pricing-workspace__header { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:start; gap:0.75rem 1.25rem; min-width:0; }
+.pricing-sections { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; border-bottom: 1px solid var(--line); }
+.pricing-sections a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; color: var(--text-muted); text-decoration: none; font-size: 0.88rem; }
+.pricing-sections a:hover { color: var(--text); }
 .pricing-sections a[aria-current="page"] { color: var(--accent); border-color: currentColor; font-weight: 650; }
-.pricing-workspace h2 { margin:0; font-size:1.25rem; }.pricing-workspace p { margin:.5rem 0 0; font-size:.85rem; color:var(--text-muted); }.pricing-workspace code { overflow-wrap:anywhere; }
-.pricing-workspace details { min-width:0; border-top:1px solid var(--line); padding-top:1rem; }
-.pricing-workspace summary { cursor:pointer; font-size:.9rem; font-weight:600; padding:.4rem 0; }
-.pricing-workspace details[open] > :not(summary) { margin-top:1rem; }
+.pricing-workspace h2 { margin:0; font-size:1.25rem; }
+.pricing-workspace p { margin:0.45rem 0 0; font-size:0.86rem; color:var(--text-muted); }
+.pricing-workspace code { overflow-wrap:anywhere; }
+.pricing-workspace details { min-width:0; }
+.pricing-workspace details[open] > :not(summary) { margin-top:0.5rem; }
 .pricing-workspace__sections { display:grid; gap:1.5rem; min-width:0; }
+@media (max-width: 639px) { .pricing-workspace__header { grid-template-columns:minmax(0, 1fr); } }
 </style>

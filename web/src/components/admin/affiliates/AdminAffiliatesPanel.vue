@@ -10,7 +10,7 @@ import { useAdminAffiliates } from './useAdminAffiliates'
 const state = useAdminAffiliates()
 const { t } = useI18n()
 const selected = shallowRef<number | null>(null)
-const columns = computed(() => [{ accessorKey: 'name', header: t('adminAffiliates.name') }, { accessorKey: 'threshold', header: t('adminAffiliates.threshold') }, { id: 'commission', header: t('adminAffiliates.commissionRate') }, { id: 'reward', header: t('adminAffiliates.rewardKind') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions') }])
+const columns = computed(() => [{ accessorKey: 'name', header: t('adminAffiliates.name') }, { accessorKey: 'threshold', header: t('adminAffiliates.threshold') }, { id: 'commission', header: t('adminAffiliates.commissionRate') }, { id: 'reward', header: t('adminAffiliates.rewardKind') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } }])
 function update(index: number, tier: AffiliateTier): void { state.replace(state.tiers.value.map((item, itemIndex) => itemIndex === index ? tier : item)) }
 function move(index: number, offset: number): void {
   const next = [...state.tiers.value]

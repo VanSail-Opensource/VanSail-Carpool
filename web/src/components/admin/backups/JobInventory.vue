@@ -14,7 +14,7 @@ const columns = computed<TableColumn<JobRecord>[]>(() => [
   { accessorKey: 'status', header: t('browser.table.status') },
   { accessorKey: 'attempts', header: t('browser.table.attempts') },
   { accessorKey: 'availableAt', header: t('browser.table.date') },
-  { id: 'actions', header: t('browser.table.actions') },
+  { id: 'actions', header: t('browser.table.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } },
 ])
 function scheduled(job: JobRecord): boolean { return job.status === 'pending' && Date.parse(job.availableAt) > Date.now() }
 </script>

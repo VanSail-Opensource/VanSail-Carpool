@@ -9,6 +9,7 @@ const { t } = useI18n()
 const query = shallowRef('')
 const list = useTemplateRef<globalThis.HTMLElement>('list')
 const contents = useTemplateRef<globalThis.HTMLElement>('contents')
+
 const groups = computed(() => {
   const term = query.value.trim().toLowerCase()
   return adminGroups.map(group => ({
@@ -19,6 +20,7 @@ const groups = computed(() => {
 })
 
 watch(() => props.collapsed, () => { query.value = '' })
+
 // Route focus and scroll restoration finish after the Vue post-flush callbacks.
 function revealCurrent(): void {
   const container = list.value
@@ -30,11 +32,12 @@ function revealCurrent(): void {
   if (active.top < bounds.top) container.scrollTop += active.top - bounds.top
   else if (active.bottom > bounds.bottom) container.scrollTop += active.bottom - bounds.bottom
 }
+
 watch([list, () => props.section, () => props.collapsed, groups], (_value, _previous, onCleanup) => {
   const frame = globalThis.requestAnimationFrame(revealCurrent)
   onCleanup(() => globalThis.cancelAnimationFrame(frame))
 }, { flush: 'post' })
-// A translated label can wrap after its font loads or the sidebar is resized.
+
 let observer: globalThis.ResizeObserver | undefined
 onMounted(() => {
   if (!globalThis.ResizeObserver || !list.value || !contents.value) return
@@ -43,6 +46,7 @@ onMounted(() => {
   observer.observe(contents.value)
 })
 onScopeDispose(() => observer?.disconnect())
+
 function navigate(): void {
   query.value = ''
   emit('navigate')
@@ -52,9 +56,15 @@ function navigate(): void {
 <template>
   <nav class="console-nav" :class="{ 'console-nav--compact': collapsed }" :aria-label="t('nav.primary')">
     <UInput
-      v-if="!collapsed" v-model="query" type="search" icon="i-ph-magnifying-glass"
-      class="console-nav__search" variant="outline"
-      :placeholder="t('adminNav.findSection')" :aria-label="t('adminNav.findSection')"
+      v-if="!collapsed"
+      v-model="query"
+      type="search"
+      icon="i-ph-magnifying-glass"
+      class="console-nav__search"
+      variant="outline"
+      size="sm"
+      :placeholder="t('adminNav.findSection')"
+      :aria-label="t('adminNav.findSection')"
       @keydown.esc="query = ''"
     />
     <div ref="list" class="console-nav__links">
@@ -64,7 +74,8 @@ function navigate(): void {
           <ul>
             <li v-for="item in group.items" :key="item.value">
               <RouterLink
-                :to="`/admin/${item.value}`" class="console-nav__link"
+                :to="`/admin/${item.value}`"
+                class="console-nav__link"
                 :aria-current="item.value === section ? 'page' : undefined"
                 :title="collapsed ? t(item.labelKey) : undefined"
                 @click="navigate"

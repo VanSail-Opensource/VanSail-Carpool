@@ -14,7 +14,7 @@ const { t } = useI18n()
 const selected = shallowRef<USDTTransfer | null>(null)
 watch(() => props.page.items, items => { if (selected.value && !items.some(item => item.id === selected.value?.id)) selected.value = null })
 function networkLabel(transfer: USDTTransfer): string { return paymentChannelLabel(networkRails[transfer.network].replace('usdt.', `${transfer.currency.toLowerCase()}.`), transfer.network) }
-const columns = computed<TableColumn<USDTTransfer>[]>(() => [{ accessorKey: 'amount', header: t('adminWorkspace.amount') }, { id: 'network', header: t('adminUsdt.network') }, { accessorKey: 'recipient', header: t('adminUsdt.recipient') }, { id: 'date', header: t('adminWorkspace.date') }, { id: 'reason', header: t('adminUsdt.reason') }, { id: 'actions', header: t('adminWorkspace.actions') }])
+const columns = computed<TableColumn<USDTTransfer>[]>(() => [{ accessorKey: 'amount', header: t('adminWorkspace.amount'), meta: { class: { th: 'text-end', td: 'text-end' } } }, { id: 'network', header: t('adminUsdt.network') }, { accessorKey: 'recipient', header: t('adminUsdt.recipient') }, { id: 'date', header: t('adminWorkspace.date') }, { id: 'reason', header: t('adminUsdt.reason') }, { id: 'actions', header: t('adminWorkspace.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } }])
 </script>
 <template>
   <section class="usdt-review">

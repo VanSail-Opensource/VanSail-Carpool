@@ -15,6 +15,8 @@ const router = createRouter({
     { path: '/admin/overview', name: 'admin-overview', component: () => import('./OperationsOverview.vue'), meta: { console: true, adminSection: 'overview' } },
     { path: '/admin/entitlements', redirect: '/admin/users' },
     { path: '/admin/pm', redirect: '/admin/users' },
+    { path: '/admin/onboarding', redirect: '/admin/settings?settingsTab=onboarding' },
+    { path: '/admin/api-access', redirect: '/admin/settings?settingsTab=api-access' },
     { path: '/admin/pricing', component: () => import('@/views/AdminPricingView.vue'), meta: { console: true, adminSection: 'pricing', pricingMode: 'overview' } },
     { path: '/admin/pricing/operations', component: () => import('@/views/AdminPricingView.vue'), meta: { console: true, adminSection: 'pricing', pricingMode: 'operations' } },
     { path: '/admin/pricing/exports', component: () => import('@/views/AdminPricingView.vue'), meta: { console: true, adminSection: 'pricing', pricingMode: 'exports' } },
@@ -22,7 +24,7 @@ const router = createRouter({
     { path: '/admin/users/:userId/pricing', component: () => import('@/views/AdminPricingView.vue'), meta: { console: true, adminSection: 'pricing', pricingMode: 'user' } },
     { path: '/admin/users/:userId', name: 'admin-user', component: () => import('@/views/AdminUserView.vue'), meta: { console: true, adminSection: 'users' } },
     { path: '/admin/ip-lookup', name: 'admin-ip-lookup', component: () => import('@/views/AdminIPLookupView.vue'), meta: { console: true, adminSection: 'ip-lookup' } },
-    { path: '/admin/:section(settings|statistics|api-access|xnode|usdt|catalog|hourly|activity|affiliates|coupons|onboarding|users|backups|database|audit)', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { console: true } },
+    { path: '/admin/:section(settings|statistics|xnode|usdt|catalog|hourly|activity|affiliates|coupons|users|backups|database|audit)', name: 'admin', component: () => import('@/views/AdminView.vue'), meta: { console: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

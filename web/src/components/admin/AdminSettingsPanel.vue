@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { restoreRef } from '@/api/cache/restore'
-import { computed, onMounted, onScopeDispose, reactive, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onScopeDispose, reactive, shallowRef, useTemplateRef, watch } from 'vue'
 import type { AdminSetting } from '@/api/types'
 import type { ActivitySettings, ActivitySettingsWrite } from '@/api/features'
 import { featuresApi } from '@/api/features'
@@ -14,6 +14,8 @@ import { localizedError, useI18n } from '@/i18n'
 import { writeAdminSettings } from '@/utils/adminSettingWrites'
 import { createLatestRequest } from '@/utils/latestRequest'
 import AdminSectionState from './AdminSectionState.vue'
+const AdminOnboardingPanel = defineAsyncComponent(() => import('./AdminOnboardingPanel.vue'))
+const AdminAPITokens = defineAsyncComponent(() => import('./api-access/AdminAPITokens.vue'))
 const { items, loading, busy, error, load, perform } = useAdminSection<AdminSetting>('settings')
 const draft = reactive<Record<string, string>>({})
 const saved = reactive({ visible: false, failed: false })
@@ -33,7 +35,14 @@ const paymentProfilesRef = useTemplateRef<PaymentProfilesSaveable>('paymentProfi
 const { t } = useI18n()
 const workspace = defineModel<string>('workspace', { default: 'runtime' })
 const selectedCategory = defineModel<string>('category', { default: '' })
-const tabs = computed(() => [{ value: 'runtime', label: t('adminNav.settings') }, { value: 'payments', label: t('adminPaymentProfiles.title') }, { value: 'activity', label: t('adminNav.activity') }])
+const tabs = computed(() => [
+  { value: 'runtime', label: t('adminNav.settings') },
+  { value: 'payments', label: t('adminPaymentProfiles.title') },
+  { value: 'activity', label: t('adminNav.activity') },
+  { value: 'onboarding', label: t('adminNav.onboarding') },
+  { value: 'api-access', label: t('apiTokens.title') },
+])
+const aggregateWorkspace = computed(() => workspace.value === 'runtime' || workspace.value === 'payments' || workspace.value === 'activity')
 const activitySettingKeys = new Set([
   'activity.timezone', 'activity.daily_reward_min_txb', 'activity.daily_reward_max_txb',
   'activity.group_message_threshold', 'activity.group_message_reward_txb',
@@ -141,14 +150,16 @@ onScopeDispose(() => {
 </script>
 <template>
   <section class="admin-panel">
-    <div class="admin-panel__heading"><div><h2>{{ t('adminSettings.title') }}</h2><p>{{ t('adminSettings.copy') }}</p></div><UButton icon="i-ph-floppy-disk" :disabled="saving || saveBlocked" :loading="saving" :label="saving ? t('common.saving') : t('adminSettings.save')" type="submit" form="admin-runtime-settings" @click.prevent="saveAll" /></div>
+    <div class="admin-panel__heading"><div><h2>{{ t('adminSettings.title') }}</h2><p>{{ t('adminSettings.copy') }}</p></div><UButton v-show="aggregateWorkspace" icon="i-ph-floppy-disk" :disabled="saving || saveBlocked" :loading="saving" :label="saving ? t('common.saving') : t('adminSettings.save')" type="submit" form="admin-runtime-settings" @click.prevent="saveAll" /></div>
     <UTabs v-model="workspace" :items="tabs" variant="link" :content="false" class="admin-workspace-tabs" />
-    <InlineNotice v-if="!sectionsLoading && missingSections.length" tone="warning">
-      {{ t('adminSettings.missingSections', { sections: missingSections.map(item => item.label).join(t('adminSettings.listSeparator')) }) }}
-      <UButton variant="link" :label="t('common.tryAgain')" @click="retryMissing" />
-    </InlineNotice>
-    <InlineNotice v-if="saved.visible" tone="success" :title="t('adminSettings.saved')">{{ t('adminSettings.savedHint') }}</InlineNotice>
-    <InlineNotice v-if="saved.failed" tone="warning">{{ t('adminSettings.partialSave') }}</InlineNotice>
+    <template v-if="aggregateWorkspace">
+      <InlineNotice v-if="!sectionsLoading && missingSections.length" tone="warning">
+        {{ t('adminSettings.missingSections', { sections: missingSections.map(item => item.label).join(t('adminSettings.listSeparator')) }) }}
+        <UButton variant="link" :label="t('common.tryAgain')" @click="retryMissing" />
+      </InlineNotice>
+      <InlineNotice v-if="saved.visible" tone="success" :title="t('adminSettings.saved')">{{ t('adminSettings.savedHint') }}</InlineNotice>
+      <InlineNotice v-if="saved.failed" tone="warning">{{ t('adminSettings.partialSave') }}</InlineNotice>
+    </template>
     <section v-show="workspace === 'activity'" class="settings-activity"><AdminActivitySettings ref="activitySettings" :settings="activitySettings" :busy="activityBusy" :save="saveActivitySettings" /><InlineNotice v-if="activityError" tone="warning">{{ activityError }}</InlineNotice></section>
     <div v-show="workspace === 'payments'" class="settings-payment-workspace"><AdminBillingAmountLimits ref="billingLimits" /><AdminPaymentProfiles ref="paymentProfiles" /></div>
     <div v-show="workspace === 'runtime'">
@@ -156,6 +167,8 @@ onScopeDispose(() => {
         <RuntimeSettingsEditor v-model:category="selectedCategory" :settings="runtimeItems" :draft="draft" @field="setField" @save="saveAll" />
       </AdminSectionState>
     </div>
+    <AdminOnboardingPanel v-if="workspace === 'onboarding'" />
+    <AdminAPITokens v-if="workspace === 'api-access'" />
   </section>
 </template>
 <style scoped>

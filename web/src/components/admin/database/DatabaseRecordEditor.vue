@@ -133,7 +133,7 @@ function submit(): void {
                   <UFormField name="reason" :label="t('databaseRecord.reason')" required>
                     <UTextarea
                       :model-value="reason"
-                      class="database-record-editor__reason"
+                      class="database-record-editor__reason w-full"
                       :rows="3"
                       :minlength="4"
                       :placeholder="t('databaseRecord.reasonPlaceholder')"

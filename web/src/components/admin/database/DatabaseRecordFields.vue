@@ -62,7 +62,7 @@ function protectedValue(column: DatabaseColumn): string {
       <UFormField v-else :name="column.name" :label="column.name" :hint="column.declaredType">
         <UTextarea
           v-if="isBlob(column)"
-          class="database-record-fields__control font-mono"
+          class="database-record-fields__control w-full font-mono"
           :model-value="textDraft[column.name]"
           :rows="3"
           :disabled="nullDraft[column.name]"
@@ -71,7 +71,7 @@ function protectedValue(column: DatabaseColumn): string {
         />
         <UInput
           v-else
-          class="database-record-fields__control font-mono"
+          class="database-record-fields__control w-full font-mono"
           :model-value="textDraft[column.name]"
           :inputmode="isNumeric(column.declaredType) ? 'decimal' : 'text'"
           :disabled="nullDraft[column.name]"

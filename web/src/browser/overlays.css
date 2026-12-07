@@ -1,0 +1,176 @@
+/* Unified browser console overlay surfaces, redesigned modals/slideovers, inline TXB inputs, and accordions. */
+html[data-experience="browser"] .amount-input {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: var(--control-h, 2.75rem);
+  padding: 0 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+html[data-experience="browser"] .amount-input.amount-input--compact { min-height: var(--control-h, 2.75rem); }
+html[data-experience="browser"] .amount-input:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+html[data-experience="browser"] .amount-input > .iconify { color: var(--accent); font-size: 1rem; flex: none; }
+html[data-experience="browser"] .amount-input > span:last-of-type { font-family: var(--font-mono); font-size: 0.74rem; font-weight: 650; letter-spacing: 0.04em; color: var(--text-muted); user-select: none; }
+html[data-experience="browser"] .amount-input .amount-number > div { background: transparent; box-shadow: none; border: 0; }
+html[data-experience="browser"] .amount-input .amount-number input {
+  min-height: calc(var(--control-h, 2.75rem) - 4px);
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-inline: 0;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+html[data-experience="browser"] .amount-input .amount-number input:focus-visible { outline: none; }
+
+/* Redesigned backdrop, modals, slideovers, and popovers mapped via vite.config.ts (tg-* slots) */
+html[data-experience="browser"] .tg-glass-backdrop { z-index: 60; background: rgba(9, 17, 15, 0.56); }
+:root[data-experience="browser"].dark .tg-glass-backdrop { background: rgba(4, 8, 7, 0.74); }
+html[data-experience="browser"] .tg-glass-surface,
+html[data-experience="browser"] .tg-glass-modal,
+html[data-experience="browser"] .tg-slideover,
+html[data-experience="browser"] .tg-drawer {
+  z-index: 61;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-overlay), inset 0 1px 0 color-mix(in srgb, var(--surface) 75%, #fff 12%);
+}
+html[data-experience="browser"] .tg-modal {
+  border-radius: 0.95rem;
+  max-height: min(88dvh, 52rem);
+  overflow: hidden;
+}
+html[data-experience="browser"] .tg-modal:not(.max-w-3xl):not(.max-w-4xl):not(.max-w-5xl):not(.tg-modal--md):not(.tg-modal--lg):not(.tg-modal--xl) {
+  max-width: min(34rem, calc(100vw - 2rem));
+}
+html[data-experience="browser"] .tg-modal--md { max-width: min(36rem, calc(100vw - 2rem)); }
+html[data-experience="browser"] .tg-modal--lg { max-width: min(48rem, calc(100vw - 2rem)); }
+html[data-experience="browser"] .tg-modal--xl { max-width: min(60rem, calc(100vw - 2rem)); }
+
+html[data-experience="browser"] .tg-slideover {
+  width: 100%;
+  max-width: min(36rem, 100vw);
+  min-width: 0;
+  overflow-x: hidden;
+  border-inline-start: 1px solid var(--line-strong);
+  border-block: 0;
+  border-inline-end: 0;
+  box-shadow: -18px 0 48px rgba(8, 18, 15, 0.16), var(--shadow-overlay);
+}
+html[data-experience="browser"] .tg-slideover:is(.max-w-3xl, .sm\:max-w-3xl, .database-record-editor__content) {
+  max-width: min(46rem, 100vw);
+}
+
+html[data-experience="browser"] :is(.tg-overlay-header, .tg-overlay-header--centered, .admin-overlay-header):not(.sr-only) {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 1.1rem 3.5rem 1.05rem 1.4rem;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+html[data-experience="browser"] .tg-overlay-header--centered:not(.sr-only) {
+  justify-content: center;
+  text-align: center;
+  padding-inline: 1.5rem;
+}
+html[data-experience="browser"] .tg-overlay-copy { text-align: start; min-width: 0; flex: 1; }
+html[data-experience="browser"] .tg-overlay-copy--centered { text-align: center; }
+html[data-experience="browser"] :is(.tg-modal, .tg-slideover) h2 {
+  font-size: 1.06rem;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text);
+}
+html[data-experience="browser"] :is(.tg-modal, .tg-slideover) > [data-slot="body"] {
+  min-width: 0;
+  padding: 1.25rem 1.45rem;
+  overflow-x: hidden;
+}
+html[data-experience="browser"] :is(.tg-modal, .tg-slideover) > [data-slot="body"]:empty {
+  display: none;
+  padding: 0;
+}
+html[data-experience="browser"] :is(.tg-modal, .tg-slideover) fieldset { min-width: 0; }
+
+html[data-experience="browser"] .tg-overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.9rem 1.45rem;
+  background: var(--surface-raised);
+  border-top: 1px solid var(--line);
+}
+html[data-experience="browser"] .tg-overlay-actions:empty { display: none; }
+
+html[data-experience="browser"] .tg-glass-menu,
+html[data-experience="browser"] .tg-glass-tooltip,
+html[data-experience="browser"] .tg-glass-toast {
+  z-index: 70;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-md);
+}
+
+/* Native <details> accordions across BOTH console sheets and portalled modals/slideovers */
+html[data-experience="browser"] details:not(.landing-admin) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  padding: 0.25rem 1rem;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+html[data-experience="browser"] details:not(.landing-admin)[open] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  padding-bottom: 1rem;
+}
+html[data-experience="browser"] details:not(.landing-admin) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--control-h, 2.75rem);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+html[data-experience="browser"] details:not(.landing-admin) > summary::-webkit-details-marker { display: none; }
+html[data-experience="browser"] details:not(.landing-admin) > summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-inline-end: 1.75px solid var(--text-muted);
+  border-bottom: 1.75px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+  margin-inline-end: 0.2rem;
+}
+html[data-experience="browser"] details:not(.landing-admin)[open] > summary::after { transform: rotate(225deg); }
+html[data-experience="browser"] details:not(.landing-admin)[open] > summary {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.85rem;
+}
+@media (max-width: 520px) {
+  html[data-experience="browser"] .tg-overlay-actions { flex-direction: column-reverse; align-items: stretch; }
+}

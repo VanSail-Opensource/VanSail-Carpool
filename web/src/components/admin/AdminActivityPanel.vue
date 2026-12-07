@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue'
 import { useActivityWorkspace } from './activity/useActivityWorkspace'
 import AdminLuckyDrawEditor from './activity/AdminLuckyDrawEditor.vue'
 import AdminStatisticsPanel from './AdminStatisticsPanel.vue'
@@ -8,6 +9,7 @@ import SwitchField from '@/components/common/SwitchField.vue'
 import TxbAmountField from '@/components/common/TxbAmountField.vue'
 import { txbInputFromMinor } from '@/utils/format'
 const { games, draws, editingGameId, editingDraw, loading, busy, error, gameDraft, statisticsTarget, deleting, t, activeTab, tabs, gameColumns, drawColumns, iconItems, comboItems, squadItems, load, loadStatistics, removeActivity, editGame, editDraw, saveGame, saveDraw, publishDraw } = useActivityWorkspace()
+const gameFormId = useId()
 function requestRemoval(target: NonNullable<typeof deleting.value>): void {
   if (busy.value || loading.value) return
   error.value = null
@@ -28,7 +30,7 @@ function requestRemoval(target: NonNullable<typeof deleting.value>): void {
       <USlideover :open="editingGameId !== undefined" :title="editingGameId ? t('adminActivityManagement.editGame') : t('adminActivityManagement.newGame')" :description="t('adminActivityManagement.gamesHint')" :dismissible="!busy" @update:open="!$event && !busy && (editingGameId = undefined)">
         <template #body>
           <InlineNotice v-if="error" tone="warning">{{ error }}</InlineNotice>
-          <form @submit.prevent="saveGame">
+          <form :id="gameFormId" @submit.prevent="saveGame">
             <fieldset class="admin-editor-form" :disabled="busy">
               <div class="catalog-editor__heading"><h3>{{ editingGameId ? t('adminActivityManagement.editGame') : t('adminActivityManagement.newGame') }}</h3></div>
               <UFormField name="game-name" :label="t('adminActivityManagement.name')" required><UInput v-model.trim="gameDraft.name" class="w-full" :maxlength="80" /></UFormField>
@@ -39,9 +41,12 @@ function requestRemoval(target: NonNullable<typeof deleting.value>): void {
               <TxbAmountField id="game-min-stake" v-model="gameDraft.minStake" :label="t('adminActivityManagement.minimumStake')" min-minor="1" required />
               <TxbAmountField id="game-max-stake" v-model="gameDraft.maxStake" :label="t('adminActivityManagement.maximumStake')" min-minor="1" required />
               <SwitchField id="game-enabled" v-model="gameDraft.enabled" :label="t('adminActivityManagement.available')" :help="t('adminActivityManagement.availableHint')" />
-              <div class="button-row"><UButton color="neutral" variant="outline" :label="t('common.cancel')" :disabled="busy" @click="editingGameId = undefined" /><UButton type="submit" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : t('adminActivityManagement.saveGame')" /></div>
             </fieldset>
           </form>
+        </template>
+        <template #footer>
+          <UButton color="neutral" variant="outline" :label="t('common.cancel')" :disabled="busy" @click="editingGameId = undefined" />
+          <UButton type="submit" :form="gameFormId" icon="i-ph-floppy-disk" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : t('adminActivityManagement.saveGame')" />
         </template>
       </USlideover>
       <UTable class="admin-table" role="region" tabindex="0" :aria-label="t('adminActivityManagement.games')" :caption="t('adminActivityManagement.games')" :data="games" :columns="gameColumns" :loading="loading">

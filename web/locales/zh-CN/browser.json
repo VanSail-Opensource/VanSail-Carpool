@@ -21,7 +21,28 @@
       "noJobs": "没有失败作业。",
       "reviewJobs": "查看作业",
       "attempts": "已尝试 {count} 次",
-      "allJobs": "所有状态"
+      "allJobs": "所有状态",
+      "subtitle": "实时节点健康状态、常用运维入口与后台任务诊断。",
+      "healthRate": "节点在线率",
+      "allOnline": "所有已登记节点均在线。",
+      "degraded": "{count} 个节点需要处理。",
+      "workspaces": "全部管理模块",
+      "healthyStatus": "后台同步任务运行正常，暂无失败记录。"
+    },
+    "commandPalette": {
+      "open": "快速跳转",
+      "shortcutHint": "命令面板 (Ctrl+K 或 Cmd+K)",
+      "placeholder": "搜索页面、切换外观或语言…",
+      "empty": "未找到匹配操作。",
+      "preferences": "偏好设置",
+      "switchLocale": "切换语言为 {locale}",
+      "setTheme": "外观：{theme}"
+    },
+    "nav": {
+      "operations": "运营监控",
+      "configsTemplates": "配置与模板",
+      "accessServices": "访问组与服务",
+      "nodeDefaults": "默认策略"
     },
     "routeLoadFailed": "无法加载请求的页面。",
     "tools": "维护",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, reactive, ref, shallowRef, toRaw, watch } from 'vue'
+import { computed, onScopeDispose, reactive, ref, shallowRef, toRaw, useId, watch } from 'vue'
 import { xnodeApi, type XNode, type XNodeWrite, type XNodeConfiguration, type XNodeSettings, type XNodeMetrics, type XNodeEnrollment, type XNodeEndpoint } from '@/api/xnode'
 import { localizedError, useI18n } from '@/i18n'
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
@@ -16,6 +16,7 @@ const props = defineProps<{ nodes: XNode[]; endpoints: XNodeEndpoint[]; configur
 const emit = defineEmits<{ refresh: []; configurations: [] }>()
 const removing = shallowRef<XNode | null>(null)
 const { t } = useI18n()
+const nodeFormId = useId()
 const editing = shallowRef(false)
 const submitting = shallowRef(false)
 const blocked = computed(() => props.busy || submitting.value)
@@ -124,7 +125,7 @@ async function enroll(node: XNode): Promise<void> {
         <LoadingPlaceholder v-if="loading" variant="form" :rows="6" />
         <div v-else-if="!loaded" class="grid gap-3"><UAlert color="warning" :title="error ?? t('xnode.loadFailed')" /><UButton class="justify-self-start" variant="outline" color="neutral" :label="t('common.tryAgain')" @click="retryLoad" /></div>
         <template v-else>
-          <form class="xnode-form" @submit.prevent="save">
+          <form :id="nodeFormId" class="xnode-form" @submit.prevent="save">
             <fieldset class="xnode-form border-0 p-0 m-0 min-w-0" :disabled="blocked">
               <UAlert v-if="saveError" role="alert" color="warning" :title="saveError" />
               <div class="xnode-fields">
@@ -136,11 +137,14 @@ async function enroll(node: XNode): Promise<void> {
               </div>
               <XNodeReverseProxySettings v-model:mode="mode" v-model:entry-node-id="entryNodeId" v-model:dedicated-ipv6="dedicatedIpv6" :nodes="nodes" :node-id="draft.id" :disabled="blocked" @valid="reverseProxyValid = $event" />
               <XNodeOperationalSettings v-model="settings" :inbounds="inbounds" :hosts="ddnsHosts" :node-id="draft.id" :revision="nodeRevision" :metric="draft.id ? status(draft.id) : undefined" :certificates-saved="certificatesSaved" :saved-certificate-ids="savedCertificateIds" @valid="settingsValid = $event" />
-              <div class="flex justify-end"><UButton type="submit" :loading="blocked" :disabled="!loaded || loading || !settingsValid || !reverseProxyValid || blocked" :label="t('common.save')" /></div>
             </fieldset>
           </form>
           <XNodePricingCostSettings v-if="draft.id" :key="draft.id" :node-id="draft.id" />
         </template>
+      </template>
+      <template #footer>
+        <UButton color="neutral" variant="outline" :label="t('common.cancel')" :disabled="blocked" @click="editing = false" />
+        <UButton type="submit" :form="nodeFormId" icon="i-ph-floppy-disk" :loading="blocked" :disabled="!loaded || loading || !settingsValid || !reverseProxyValid || blocked" :label="t('common.save')" />
       </template>
     </UModal>
     <UModal :open="!!commanding" :title="t('nodeAdmin.command')" @update:open="!$event && (commanding = null)"><template #body><XNodeCommands v-if="commanding" :key="commanding.id" :node-id="commanding.id" :endpoints="endpoints" /></template></UModal>

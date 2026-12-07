@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { CouponDefinition } from '@/api/features'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import InlineNotice from '@/components/common/InlineNotice.vue'
@@ -10,7 +10,8 @@ import { useAdminCoupons } from './useAdminCoupons'
 
 const { items, loading, refreshing, busy, error, editingId, deactivating, draft, comboItems, squadItems, optionsLoading, optionsError, load, loadOptions, edit, close, requestDeactivation, closeDeactivation, save, deactivate } = useAdminCoupons()
 const { t } = useI18n()
-const columns = computed(() => [{ accessorKey: 'code', header: t('adminCoupons.code') }, { accessorKey: 'name', header: t('adminCoupons.name') }, { id: 'kind', header: t('adminCoupons.kind') }, { id: 'usage', header: t('adminWorkspace.count') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions') }])
+const formId = useId()
+const columns = computed(() => [{ accessorKey: 'code', header: t('adminCoupons.code') }, { accessorKey: 'name', header: t('adminCoupons.name') }, { id: 'kind', header: t('adminCoupons.kind') }, { id: 'usage', header: t('adminWorkspace.count') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } }])
 const kindItems = computed(() => [
   { value: 'purchase_once', label: t('adminCoupons.oneTime') },
   { value: 'purchase_recurring', label: t('adminCoupons.recurring') },
@@ -32,7 +33,7 @@ function kindLabel(kind: CouponDefinition['kind']): string {
     <USlideover :open="editingId !== undefined" :title="editingId ? t('adminCoupons.edit') : t('adminCoupons.definition')" :description="t('adminCoupons.financialHint')" :dismissible="!busy" @update:open="!$event && close()">
       <template #body>
         <InlineNotice v-if="error" tone="warning">{{ error }}</InlineNotice>
-        <form @submit.prevent="save">
+        <form :id="formId" @submit.prevent="save">
           <fieldset class="admin-editor-form" :disabled="busy">
             <UFormField name="coupon-code" :label="t('adminCoupons.code')" required><UInput v-model.trim="draft.code" class="w-full" pattern="[A-Za-z0-9_\-]+" :maxlength="40" /></UFormField>
             <UFormField name="coupon-name" :label="t('adminCoupons.name')" required><UInput v-model.trim="draft.name" class="w-full" :maxlength="80" /></UFormField>
@@ -49,9 +50,12 @@ function kindLabel(kind: CouponDefinition['kind']): string {
             <UFormField name="global-limit" :label="t('adminCoupons.globalLimit')"><UInput v-model="draft.globalLimit" class="w-full" inputmode="numeric" pattern="[0-9]*" /></UFormField>
             <UFormField name="user-limit" :label="t('adminCoupons.userLimit')"><UInput v-model="draft.perUserLimit" class="w-full" inputmode="numeric" pattern="[0-9]*" /></UFormField>
             <SwitchField id="coupon-active" v-model="draft.active" :label="t('common.active')" />
-            <div class="button-row"><UButton color="neutral" variant="outline" :label="t('common.cancel')" :disabled="busy" @click="close" /><UButton type="submit" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : editingId ? t('adminCoupons.save') : t('adminCoupons.create')" /></div>
           </fieldset>
         </form>
+      </template>
+      <template #footer>
+        <UButton color="neutral" variant="outline" :label="t('common.cancel')" :disabled="busy" @click="close" />
+        <UButton type="submit" :form="formId" icon="i-ph-floppy-disk" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : editingId ? t('adminCoupons.save') : t('adminCoupons.create')" />
       </template>
     </USlideover>
     <UAlert v-if="error" role="alert" class="admin-error" color="warning" variant="soft" icon="i-ph-warning" :description="error" />

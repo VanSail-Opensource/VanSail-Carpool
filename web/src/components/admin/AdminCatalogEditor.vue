@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, useId, watch } from 'vue'
 import { z } from 'zod'
 import { AnimatePresence, motion } from 'motion-v'
 
@@ -17,6 +17,7 @@ import ProductPricingSettings from './pricing/ProductPricingSettings.vue'
 const props = defineProps<{ combo?: Combo; squads: readonly SquadProduct[]; busy: boolean; error?: string | null }>()
 const emit = defineEmits<{ cancel: []; save: [payload: Record<string, unknown>] }>()
 const { t } = useI18n()
+const formId = useId()
 const resetCadences: ResetCadence[] = ['DAY', 'WEEK', 'MONTH_ROLLING']
 const resetItems = computed(() => resetCadences.map((value) => ({ value, label: t(`adminCatalogEditor.reset.${value}`) })))
 const draft = reactive({
@@ -89,7 +90,7 @@ function setSquad(id: string, selected: boolean): void {
   <USlideover :open="true" :title="combo ? t('adminCatalogEditor.edit', { name: combo.name }) : t('adminCatalogEditor.new')" :description="t('adminCatalog.copy')" :dismissible="!busy" @update:open="!$event && emit('cancel')">
     <template #body>
       <InlineNotice v-if="error || invalid" tone="warning">{{ error ?? t('adminCatalogEditor.invalidFields') }}</InlineNotice>
-      <form @submit.prevent="submit">
+      <form :id="formId" @submit.prevent="submit">
         <fieldset class="admin-editor-form catalog-editor__fields" :disabled="busy">
           <UFormField name="combo-name" :label="t('adminCatalogEditor.name')" required><UInput v-model.trim="draft.name" class="w-full" :maxlength="80" required /></UFormField>
           <UFormField name="description" class="catalog-editor__wide" :label="t('adminCatalogEditor.description')"><UTextarea v-model="draft.description" class="w-full" :placeholder="t('adminCatalogEditor.descriptionPlaceholder')" :maxlength="1000" autoresize /></UFormField>
@@ -113,9 +114,12 @@ function setSquad(id: string, selected: boolean): void {
           <AdminSquadFeaturesEditor v-model="draft.features" class="catalog-editor__wide" :busy="busy" :show-validation="invalid" @update:model-value="featuresTouched = true" />
           <SwitchField id="combo-active" v-model="draft.active" class="catalog-editor__wide" :label="t('adminCatalogEditor.available')" :help="t('adminCatalogEditor.liveTermsHint')" />
           <ProductPricingSettings v-if="combo" class="catalog-editor__wide" kind="combo" :product-id="combo.id" />
-          <UButton class="catalog-editor__wide" type="submit" icon="i-ph-floppy-disk" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : t('adminCatalogEditor.save')" />
         </fieldset>
       </form>
+    </template>
+    <template #footer>
+      <UButton color="neutral" variant="outline" :label="t('common.cancel')" :disabled="busy" @click="emit('cancel')" />
+      <UButton type="submit" :form="formId" icon="i-ph-floppy-disk" :loading="busy" :disabled="busy" :label="busy ? t('common.saving') : t('adminCatalogEditor.save')" />
     </template>
   </USlideover>
 </template>

@@ -28,7 +28,7 @@ const providerItems = computed(() => (['ezpay', 'bepusdt'] as const).map((provid
 })))
 const selectedId = shallowRef('')
 const selected = computed(() => profiles.value.find(profile => profile.id === selectedId.value))
-const columns = computed(() => [{ id: 'name', header: t('adminPaymentProfiles.providerName') }, { id: 'provider', header: t('adminPaymentProfiles.provider') }, { id: 'endpoint', header: t('adminPaymentProfiles.endpoint') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions') }])
+const columns = computed(() => [{ id: 'name', header: t('adminPaymentProfiles.providerName') }, { id: 'provider', header: t('adminPaymentProfiles.provider') }, { id: 'endpoint', header: t('adminPaymentProfiles.endpoint') }, { id: 'status', header: t('adminWorkspace.status') }, { id: 'actions', header: t('adminWorkspace.actions'), meta: { class: { th: 'text-end', td: 'text-end' } } }])
 
 function channelItems(): { label: string; value: string }[] {
   return channelIds.map((channel) => ({
@@ -156,15 +156,15 @@ onScopeDispose(() => { disposed = true; latest.dispose() })
       <template #body>
         <fieldset v-if="selected && drafts[selected.id]" class="admin-editor-form" :disabled="Boolean(busy) || loading">
           <SwitchField :id="`payment-profile-${selected.id}`" v-model="drafts[selected.id].enabled" :label="t('common.enabled')" />
-          <div v-if="selected.id.startsWith('draft-')"><UFormField :label="t('adminPaymentProfiles.provider')"><USelect v-model="drafts[selected.id].provider" :items="providerItems" @update:model-value="providerChanged(selected)" /></UFormField></div>
-          <UFormField :label="t('adminPaymentProfiles.providerName')"><UInput v-model="drafts[selected.id].providerName" /></UFormField>
+          <div v-if="selected.id.startsWith('draft-')"><UFormField :label="t('adminPaymentProfiles.provider')"><USelect v-model="drafts[selected.id].provider" class="w-full" :items="providerItems" @update:model-value="providerChanged(selected)" /></UFormField></div>
+          <UFormField :label="t('adminPaymentProfiles.providerName')"><UInput v-model="drafts[selected.id].providerName" class="w-full" /></UFormField>
           <div v-if="drafts[selected.id].provider === 'ezpay'"><UFormField :label="t('adminPaymentProfiles.channels')" :description="t('adminPaymentProfiles.channelHint')"><UCheckboxGroup v-model="drafts[selected.id].enabledChannels" :items="channelItems()" orientation="vertical" variant="list" /></UFormField></div>
           <UAlert v-if="drafts[selected.id].provider === 'ezpay' && !drafts[selected.id].enabledChannels.length" color="warning" variant="soft" :description="t('adminPaymentProfiles.noChannels')" />
           <UAlert v-else-if="drafts[selected.id].provider === 'bepusdt'" color="neutral" variant="soft" icon="i-ph-arrows-clockwise" :description="t('adminPaymentProfiles.discoveryHint')" />
-          <UFormField :label="t('adminPaymentProfiles.endpoint')"><UInput v-model="drafts[selected.id].endpoint" type="url" /></UFormField>
-          <div v-if="drafts[selected.id].provider === 'ezpay'"><UFormField :label="t('adminPaymentProfiles.merchantId')"><UInput v-model="drafts[selected.id].merchantId" /></UFormField></div>
-          <UFormField :label="t('adminPaymentProfiles.credential')"><UInput v-model="drafts[selected.id].credential" type="password" :placeholder="selected.configured ? t('adminPaymentProfiles.keepCredential') : ''" autocomplete="new-password" /></UFormField>
-          <UFormField :label="t('adminPaymentProfiles.acknowledgement')"><UInput v-model="drafts[selected.id].acknowledgement" /></UFormField>
+          <UFormField :label="t('adminPaymentProfiles.endpoint')"><UInput v-model="drafts[selected.id].endpoint" class="w-full" type="url" /></UFormField>
+          <div v-if="drafts[selected.id].provider === 'ezpay'"><UFormField :label="t('adminPaymentProfiles.merchantId')"><UInput v-model="drafts[selected.id].merchantId" class="w-full" /></UFormField></div>
+          <UFormField :label="t('adminPaymentProfiles.credential')"><UInput v-model="drafts[selected.id].credential" class="w-full" type="password" :placeholder="selected.configured ? t('adminPaymentProfiles.keepCredential') : ''" autocomplete="new-password" /></UFormField>
+          <UFormField :label="t('adminPaymentProfiles.acknowledgement')"><UInput v-model="drafts[selected.id].acknowledgement" class="w-full" /></UFormField>
         </fieldset>
         <InlineNotice v-if="error" tone="warning">{{ error }}</InlineNotice>
       </template><template #footer><UButton color="neutral" variant="outline" :label="t('common.close')" :disabled="Boolean(busy) || loading" @click="selectedId = ''" /><UButton v-if="selected" icon="i-ph-floppy-disk" :loading="busy === selected.id" :disabled="Boolean(busy) || loading" :label="t('common.save')" @click="save(selected)" /></template>

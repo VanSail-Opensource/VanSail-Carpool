@@ -6,6 +6,7 @@ import { useSessionStore } from '@/stores/session'
 import { useBrowserSession } from './session'
 import { adminGroups } from './navigation'
 import BrowserPreferences from './BrowserPreferences.vue'
+import ConsoleCommandPalette from './ConsoleCommandPalette.vue'
 import ConsoleNavigation from './ConsoleNavigation.vue'
 import { installWorkspaceMotion } from './workspaceMotion'
 
@@ -15,6 +16,7 @@ const { t } = useI18n()
 const identity = useSessionStore()
 const session = useBrowserSession()
 const drawerOpen = shallowRef(false)
+const commandOpen = shallowRef(false)
 const section = computed(() => String(route.params.section || route.meta.adminSection || 'overview'))
 const group = computed(() => adminGroups.find(value => value.sections.some(item => item.value === section.value)))
 const current = computed(() => group.value?.sections.find(item => item.value === section.value))
@@ -43,7 +45,7 @@ async function logout(): Promise<void> {
   <UDashboardGroup class="browser-console" storage="local" storage-key="txc-admin-workspace" unit="px">
     <a class="console-skip" href="#main-content" @click.prevent="mainContent?.focus()">{{ t('nav.skip') }}</a>
     <UDashboardSidebar
-      id="admin-navigation" v-model:open="drawerOpen" :default-size="256" :min-size="224" :max-size="320" :collapsed-size="68" collapsible resizable
+      id="admin-navigation" v-model:open="drawerOpen" :default-size="252" :min-size="220" :max-size="312" :collapsed-size="68" collapsible resizable
       :ui="{ root: 'console-rail', content: 'console-rail console-rail--mobile', header: 'browser-sidebar-header', body: 'browser-sidebar-body', footer: 'browser-sidebar-footer' }"
     >
       <template #header="{ collapsed }">
@@ -72,11 +74,29 @@ async function logout(): Promise<void> {
             <UDashboardSidebarCollapse />
             <div class="console-location">
               <span v-if="group" class="console-location__group">{{ t(group.labelKey) }}</span>
+              <UIcon v-if="group" name="i-ph-caret-right" class="console-location__sep" aria-hidden="true" />
               <RouterLink v-if="detailTitle" :to="`/admin/${section}`">{{ sectionTitle }}</RouterLink>
+              <UIcon v-if="detailTitle" name="i-ph-caret-right" class="console-location__sep" aria-hidden="true" />
               <strong>{{ detailTitle || sectionTitle }}</strong>
             </div>
           </template>
-          <template #right><BrowserPreferences /></template>
+          <template #right>
+            <div class="browser-navbar__tools">
+              <UButton
+                class="console-quick-jump"
+                color="neutral"
+                variant="outline"
+                size="sm"
+                icon="i-ph-magnifying-glass"
+                :aria-label="t('browser.commandPalette.shortcutHint')"
+                @click="commandOpen = true"
+              >
+                <span class="console-quick-jump__label">{{ t('browser.commandPalette.open') }}</span>
+                <span class="console-quick-jump__kbd" aria-hidden="true"><UKbd value="meta" /><UKbd value="K" /></span>
+              </UButton>
+              <BrowserPreferences />
+            </div>
+          </template>
         </UDashboardNavbar>
       </template>
       <template #body>
@@ -87,5 +107,6 @@ async function logout(): Promise<void> {
         </main>
       </template>
     </UDashboardPanel>
+    <ConsoleCommandPalette v-model:open="commandOpen" />
   </UDashboardGroup>
 </template>

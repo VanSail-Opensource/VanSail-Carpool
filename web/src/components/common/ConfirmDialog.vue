@@ -48,12 +48,9 @@ useTelegramProtection(computed(() => open.value && (props.danger || props.busy))
     <template #title>
       <AnimatePresence mode="wait" :initial="false">
         <motion.span :key="workflowState" class="dialog-title" :initial="{ opacity: 0 }" :animate="{ opacity: 1 }" :exit="{ opacity: 0 }" :transition="{ duration: reducedMotion ? 0.08 : 0.16, ease: 'easeOut' }">
-          <UIcon
-            name="i-ph-warning-fill"
-            class="dialog-icon"
-            :class="{ 'dialog-icon--danger': danger }"
-            aria-hidden="true"
-          />
+          <span class="dialog-badge" :class="{ 'dialog-badge--danger': danger }" aria-hidden="true">
+            <UIcon name="i-ph-warning-fill" class="dialog-icon" :class="{ 'dialog-icon--danger': danger }" />
+          </span>
           <span>{{ title }}</span>
         </motion.span>
       </AnimatePresence>
@@ -80,6 +77,8 @@ useTelegramProtection(computed(() => open.value && (props.danger || props.busy))
 </template>
 
 <style scoped>
-.dialog-title { display: inline-flex; align-items: center; gap: 0.55rem; }
-.dialog-title .dialog-icon { width: 1.35rem; height: 1.35rem; margin: 0; font-size: 1.35rem; }
+.dialog-title { display: inline-flex; align-items: center; gap: 0.65rem; }
+.dialog-badge { display: inline-grid; place-items: center; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 9999px; background: var(--warning-soft); color: var(--warning); }
+.dialog-badge--danger { background: var(--danger-soft); color: var(--danger); }
+.dialog-title .dialog-icon { width: 1.15rem; height: 1.15rem; margin: 0; font-size: 1.15rem; }
 </style>

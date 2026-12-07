@@ -25,7 +25,7 @@ const periods = [
     <p>{{ t('pricing.financeScope') }}</p>
     <p v-if="typeof value.costNodes === 'number' && typeof value.totalNodes === 'number' && value.costNodes < value.totalNodes">
       {{ t('pricing.costCoverage', { configured: value.costNodes, total: value.totalNodes }) }}
-      <UButton to="/admin/xnode" variant="link" color="neutral" :label="t('pricing.configureCosts')" />
+      <UButton to="/admin/xnode" variant="link" color="primary" :label="t('pricing.configureCosts')" />
     </p>
     <p v-if="value.providerPaymentRecords === 0">{{ t('pricing.noProviderPayments') }}</p>
     <p>{{ t('pricing.workerSummary', { pending: String(value.pendingJobs ?? 0), failed: String(value.failedJobs ?? 0), changes: String(value.interventions30 ?? 0), dynamic: String(value.dynamicProducts ?? 0) }) }}</p>
