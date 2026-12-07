@@ -1,6 +1,6 @@
 import { cloneForEditing } from '@/utils/browserCompatibility'
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { xnodeMemberApi, type RoutingChoice, type RoutingPath, type RoutingView } from '@/api/xnodeMember'
+import { xnodeMemberApi, type MemberRoutingTemplateResult, type RoutingChoice, type RoutingPath, type RoutingView } from '@/api/xnodeMember'
 import { memberOperationsApi } from '@/api/memberOperations'
 import { ApiError } from '@/api/http'
 import { useDurableCommand } from '@/composables/useDurableCommand'
@@ -38,7 +38,10 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   }
   const traceNodes = computed(() => nodes.value.filter(node => choices.value.some(choice => choice.inboundNodeId === node.value)))
   const traceEndpoints = computed(() => endpointItems.value.filter(endpoint => choices.value.some(choice => choice.inboundNodeId === start.value && choice.inboundEndpointId === endpoint.value)))
-  const templates = computed(() => current.value?.templates.map(item => ({ value: item.id, label: item.name })) ?? [])
+  const templates = computed(() => current.value?.templates.map(item => ({
+    value: item.id,
+    label: item.scope === 'member' ? t('managedRouting.myTemplates.selectLabel', { name: item.name }) : item.name,
+  })) ?? [])
   const locked = computed(() => busy.value || !!current.value && !['active', 'disabled'].includes(current.value.plan.phase))
   const routeStatus = computed(() => previewError.value ? 'error' : previewing.value ? 'checking' : locked.value ? 'deploying' : JSON.stringify(choices.value) !== savedChoices ? 'draft' : current.value?.plan.phase === 'disabled' || current.value?.plan.reason ? 'disabled' : 'active')
   const canSave = computed(() => !!current.value && !loading.value && !locked.value && !previewing.value && !previewError.value && !error.value && choices.value.every(c => c.inboundEndpointId && c.outboundEndpointId && c.inboundNodeId && c.outboundNodeId && c.templateId && c.inboundNodeId !== c.outboundNodeId))
@@ -99,6 +102,16 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   }
   function selectNode(id: string) { filterNode.value = filterNode.value === id ? '' : id; if (filterNode.value && traceNodes.value.some(node => node.value === id)) start.value = id }
   function move(index: number, delta: number) { const next = [...choices.value], target = index + delta; if (target < 0 || target >= next.length) return; [next[index], next[target]] = [next[target]!, next[index]!]; choices.value = next }
+  function applyTemplatesChange(result: MemberRoutingTemplateResult) {
+    if (!current.value) return
+    const globals = current.value.templates.filter(item => item.scope !== 'member')
+    current.value = {
+      ...current.value,
+      templateRevision: result.revision,
+      templates: [...globals, ...result.templates],
+    }
+    schedulePreview()
+  }
   async function save() {
     if (!canSave.value || !current.value) return
     const body = { revision: current.value.plan.revision, choices: choices.value.map(choice => ({ ...choice })) }
@@ -115,5 +128,5 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   }
   onMounted(load)
   onScopeDispose(() => { disposed = true; generation++; previewGeneration++; reader?.abort(); previewReader?.abort(); if (timer) clearTimeout(timer); paths.value = []; trace.value = null })
-  return { current, choices, routeStatus, paths, trace, nodes, traceNodes, traceEndpoints, endpoints, endpointItems, templates, loading, previewing, error, previewError, destination, start, startEndpoint, filterNode, command, locked, canSave, canSpeedtest, load, add, move, save, setEndpoint, selectNode }
+  return { current, choices, routeStatus, paths, trace, nodes, traceNodes, traceEndpoints, endpoints, endpointItems, templates, loading, previewing, error, previewError, destination, start, startEndpoint, filterNode, command, locked, canSave, canSpeedtest, load, add, move, save, setEndpoint, selectNode, applyTemplatesChange }
 }

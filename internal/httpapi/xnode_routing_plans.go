@@ -87,6 +87,11 @@ func (s *Server) xnodeRoutingError(w http.ResponseWriter, r *http.Request, err e
 		s.aiAssistedFailure(w, r, err)
 		return
 	}
+	var inUse *xnode.RoutingTemplateInUseError
+	if errors.As(err, &inUse) {
+		writeJSON(w, http.StatusConflict, apiError{Code: "ROUTING_TEMPLATE_IN_USE", Message: "This routing template is still referenced by active routing rules.", Details: map[string]string{"rules": strings.Join(inUse.Rules, ",")}, RequestID: middleware.GetReqID(r.Context())})
+		return
+	}
 	var d *routingmatch.Diagnostic
 	if errors.As(err, &d) {
 		writeJSON(w, http.StatusUnprocessableEntity, apiError{Code: d.Code, Message: "The routing conditions could not be accepted.", Details: map[string]string{"rules": strings.Join(d.Rules, ",")}, RequestID: middleware.GetReqID(r.Context())})

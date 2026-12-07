@@ -67,6 +67,10 @@ func (s *Server) mountAIAssisted(router chi.Router) {
 				member.Get("/routing", s.xnodeRoutingPlan)
 				member.Post("/routing/preview", s.xnodePreviewRoutingPlan)
 				member.Put("/routing", s.xnodeSaveRoutingPlan)
+				member.Get("/routing/templates", s.xnodeMemberRoutingTemplates)
+				member.Post("/routing/templates", s.xnodeCreateMemberRoutingTemplate)
+				member.Put("/routing/templates/{id}", s.xnodeUpdateMemberRoutingTemplate)
+				member.Delete("/routing/templates/{id}", s.xnodeDeleteMemberRoutingTemplate)
 			}
 		})
 	})

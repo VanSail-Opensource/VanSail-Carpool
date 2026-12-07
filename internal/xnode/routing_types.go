@@ -14,6 +14,7 @@ const RoutingOperationKind = "xnode_routing"
 type RoutingTemplate struct {
 	ID    string             `json:"id"`
 	Name  string             `json:"name"`
+	Scope string             `json:"scope,omitempty"`
 	Match routingmatch.Match `json:"match"`
 }
 type RoutingTemplateConfig struct {
@@ -46,11 +47,12 @@ type RoutingPlan struct {
 	LegacyCipher   string          `json:"-"`
 }
 type RoutingView struct {
-	Plan      RoutingPlan         `json:"plan"`
-	Templates []RoutingTemplate   `json:"templates"`
-	Nodes     []RoutingNode       `json:"nodes"`
-	Paths     []routingmatch.Path `json:"paths"`
-	Endpoints []RoutingEndpoint   `json:"endpoints"`
+	Plan             RoutingPlan         `json:"plan"`
+	Templates        []RoutingTemplate   `json:"templates"`
+	TemplateRevision int64               `json:"templateRevision,omitempty"`
+	Nodes            []RoutingNode       `json:"nodes"`
+	Paths            []routingmatch.Path `json:"paths"`
+	Endpoints        []RoutingEndpoint   `json:"endpoints"`
 }
 type RoutingNode struct {
 	ID   string `json:"id"`

@@ -62,6 +62,9 @@ func (s *Service) SaveRoutingTemplates(ctx context.Context, actor string, config
 	if current.Revision != config.Revision {
 		return current, ErrConflict
 	}
+	for i := range config.Templates {
+		config.Templates[i].Scope = ""
+	}
 	raw, err := json.Marshal(config)
 	if err != nil {
 		return config, err

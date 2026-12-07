@@ -40,11 +40,12 @@ func (s *Service) OwnedRoutingPlan(ctx context.Context, user string) (RoutingVie
 		}
 		view.Plan = plan
 	}
-	catalog, err := s.RoutingTemplateConfig(ctx)
+	mergedTemplates, templateRev, err := s.effectiveRoutingTemplates(ctx, user)
 	if err != nil {
 		return view, err
 	}
-	view.Templates = catalog.Templates
+	view.Templates = mergedTemplates
+	view.TemplateRevision = templateRev
 	in, err := s.routingInput(ctx, identity, nil)
 	if err != nil {
 		return view, err

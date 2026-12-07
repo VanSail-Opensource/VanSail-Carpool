@@ -5,12 +5,13 @@ import { useI18n } from '@/i18n'
 import OperationStatusNotice from '@/components/common/OperationStatusNotice.vue'
 import { operationIsActive } from '@/composables/useOperationReceipt'
 import MemberRoutingGraph from './MemberRoutingGraph.vue'
+import MemberRoutingTemplatesPanel from './MemberRoutingTemplatesPanel.vue'
 import RouteSpeedtestPanel from './RouteSpeedtestPanel.vue'
 import { useMemberRouting } from './useMemberRouting'
-import type { RoutingChoice, RoutingView } from '@/api/xnodeMember'
+import type { MemberRoutingTemplateResult, RoutingChoice, RoutingView } from '@/api/xnodeMember'
 
 const props = defineProps<{ external?: boolean; initial?: RoutingView; disabled?: boolean; previewPaused?: boolean; saving?: boolean; pending?: boolean }>()
-const emit = defineEmits<{ draft: [value: RoutingChoice[]]; refresh: []; save: [] }>()
+const emit = defineEmits<{ draft: [value: RoutingChoice[]]; refresh: []; save: []; templatesChanged: [result: MemberRoutingTemplateResult] }>()
 
 const { t } = useI18n()
 const state = useMemberRouting(props.external ? { initial: () => props.initial, onDraft: value => emit('draft', value), onRefresh: () => emit('refresh'), paused: () => !!props.previewPaused } : undefined)
@@ -31,6 +32,10 @@ const routingBusy = computed(() => {
   return Boolean(state.locked.value && state.current.value && !state.command.error.value)
 })
 const canAdd = computed(() => !props.disabled && !state.locked.value && state.nodes.value.length >= 2 && state.templates.value.length > 0 && state.choices.value.length < 64)
+function onTemplatesChanged(result: MemberRoutingTemplateResult) {
+  state.applyTemplatesChange(result)
+  emit('templatesChanged', result)
+}
 </script>
 
 <template>
@@ -42,7 +47,8 @@ const canAdd = computed(() => !props.disabled && !state.locked.value && state.no
     <LoadingPlaceholder v-if="state.loading.value" :variant="state.current.value ? 'compact' : 'form'" />
     <UButton :data-haptic="external ? 'action' : undefined" v-if="state.error.value" variant="outline" :label="t('common.tryAgain')" @click="state.load" />
     <template v-else-if="state.current.value">
-      <UAlert v-if="state.current.value.plan.reason" color="warning" :title="t('managedRouting.disabled')" />
+      <UAlert v-if="state.current.value.plan.reason" color="warning" variant="soft" :title="t('managedRouting.disabled')" />
+      <MemberRoutingTemplatesPanel :templates="state.current.value.templates" :choices="state.choices.value" :revision="state.current.value.templateRevision ?? 0" :disabled="disabled || state.locked.value" @changed="onTemplatesChanged" />
       <p v-if="!state.nodes.value.length" class="text-muted">{{ t('memberNodes.noNodes') }}</p>
       <template v-else>
         <div v-if="state.traceNodes.value.length" class="route-trace-controls grid grid-cols-1 gap-3 sm:grid-cols-3"><UFormField class="min-w-0" :label="t('managedRouting.previewFrom')"><USelect v-model="state.start.value" :items="state.traceNodes.value" icon="i-ph-computer-tower" class="w-full min-w-0" /></UFormField><UFormField class="min-w-0" :label="t('managedRouting.traceHost')"><USelect v-model="state.startEndpoint.value" :items="state.traceEndpoints.value" icon="i-ph-sign-in" :ui="{ value: 'whitespace-normal break-words', itemLabel: 'whitespace-normal break-words' }" class="w-full min-w-0" /></UFormField><UFormField class="min-w-0" :label="t('managedRouting.destination')"><UInput v-model="state.destination.value" icon="i-ph-globe" :placeholder="t('managedRouting.destinationHint')" class="w-full" /></UFormField></div>

@@ -42,10 +42,14 @@ applied-state write and prevents an older ACK from erasing a later state error.
 
 Member subscription rotation resolves the authenticated owner's native identity
 and commits through `RotateXNodeMemberSubscription`, which locks the exact
-account generation and compares the original token and credential material.
+account generation, compares the original token and credential material, and
+rotates both the bearer token and proxy credentials (owner plus owned PAYG and
+hourly child principals) via `credential_rotation.go` before waking node sync
+and sending best-effort `connections.close` commands to connected agents.
 `member_subscription_rotation.go` never uses a mutable legacy proxy pointer;
 `member_subscription_rotation_test.go` covers missing/stale links, lifecycle changes, and foreign/service
-identity rejection. Administrative standalone rotation remains separate.
+identity rejection. Administrative standalone rotation likewise rotates both
+token and credentials while preserving `ServiceAccess`.
 
 `credentials.go` supports administrator-authored VLESS reverse portals without a
 separate panel surface: an inbound document may carry `"reverseTag": "<tag>"`.
@@ -558,6 +562,11 @@ metadata. `validation_cache_test.go` covers incremental validation-cache reuse.
 rules and their exact source endpoints. Accessible outbound-only/unused nodes or
 another host on the same node cannot start a trace. Existing preview/save APIs
 remain compatible, including deterministic entry selection when omitted.
+`routing_member_templates.go`, `routing_member_templates_mutations.go`,
+`routing_member_template_validate.go` and `routing_member_template_matchers.go`
+own member-defined routing template CRUD stored encrypted inside
+`xnode_member_diy` under revision and active-plan safety checks
+(`routing_member_templates_test.go`).
 
 ## Incremental native configuration
 

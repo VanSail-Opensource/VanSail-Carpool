@@ -37,7 +37,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
       </div>
     </header>
     <LoadingPlaceholder v-if="state.loading.value || state.view.value?.inventoryPending" :variant="state.view.value ? 'compact' : 'form'" :rows="6" />
-    <UAlert v-if="state.error.value" color="warning" :title="state.error.value" />
+    <UAlert v-if="state.error.value" color="warning" variant="soft" :title="state.error.value" />
     <UButton v-if="state.error.value && !state.view.value" class="justify-self-start" variant="outline" :label="t('common.tryAgain')" @click="state.load(true)" />
     <template v-if="state.view.value">
       <div ref="tabRoot" class="diy-categories">
@@ -46,12 +46,12 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
             <div v-if="['connection', 'xhttp'].includes(item.value)" class="grid gap-4 min-w-0">
               <DIYSplitProfiles v-if="item.value === 'xhttp'" v-model="state.splitProfiles.value" :hosts="state.view.value.splitHosts ?? []" :disabled="state.submitting.value" :error="state.errors.value.splitProfiles ? t(`diy.errors.${state.errors.value.splitProfiles}`) : undefined" />
               <DIYTuningPanel v-model="state.overrides.value" :fields="state.view.value.fields" :groups="item.value === 'connection' ? ['tls', 'shadowsocks', 'mux', 'singboxMux', 'mihomoMux'] : ['xhttp', 'xmux']" :errors="state.errors.value" :disabled="state.submitting.value" />
-              <UAlert v-if="state.errors.value.overrides" color="warning" :title="t(`diy.errors.${state.errors.value.overrides}`)" />
+              <UAlert v-if="state.errors.value.overrides" color="warning" variant="soft" :title="t(`diy.errors.${state.errors.value.overrides}`)" />
             </div>
             <div v-else-if="item.value === 'routing'" class="grid gap-4 min-w-0">
               <div class="diy-routing-toolbar"><span class="diy-routing-label"><UIcon name="i-ph-path" aria-hidden="true" />{{ t('diy.routing') }}</span><RoutingDemoButton /></div>
-              <MemberRoutingEditor external :initial="state.view.value.routing" :disabled="state.submitting.value" :saving="routingSaving" :pending="activeTab === 'routing' && routePending" :preview-paused="state.loading.value || !state.confirmed.value" @draft="state.routeDraft" @refresh="state.load(true)" @save="state.save" />
-              <UAlert v-if="routingError" color="warning" :title="routingError" />
+              <MemberRoutingEditor external :initial="state.view.value.routing" :disabled="state.submitting.value" :saving="routingSaving" :pending="activeTab === 'routing' && routePending" :preview-paused="state.loading.value || !state.confirmed.value" @draft="state.routeDraft" @refresh="state.load(true)" @save="state.save" @templates-changed="state.templatesChanged" />
+              <UAlert v-if="routingError" color="warning" variant="soft" :title="routingError" />
             </div>
             <DIYCompatibility v-else-if="item.value === 'compatibility'" :items="state.compatibility.value" />
           </template>
@@ -60,7 +60,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
         <span v-if="scrolling.after.value" class="diy-overflow diy-overflow--after" aria-hidden="true"><UIcon name="i-ph-caret-right-bold" /></span>
       </div>
       <LoadingPlaceholder v-if="state.autoPreview.pending.value" variant="compact" />
-      <UAlert v-if="state.autoPreview.error.value" color="warning" :title="state.autoPreview.error.value" />
+      <UAlert v-if="state.autoPreview.error.value" color="warning" variant="soft" :title="state.autoPreview.error.value" />
       <OperationStatusNotice :receipt="state.tracker.receipt.value" :error="state.tracker.error.value" :checking="state.tracker.checking.value" @refresh="state.tracker.refresh" />
       <Transition name="diy-feedback"><p v-if="state.saved.value && !state.tracker.receipt.value && !state.tracker.error.value" role="status" class="diy-saved text-sm text-success"><UIcon name="i-ph-check-circle" aria-hidden="true" />{{ t('diy.saved') }}</p></Transition>
       <div class="diy-save">
@@ -71,7 +71,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
 </template>
 
 <style scoped>
-.diy-center { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 1000px; margin-inline: auto; padding-bottom: var(--mobile-nav-clearance, 2rem); min-width: 0; }
+.diy-center { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: var(--page-width-standard); margin-inline: auto; padding-bottom: var(--mobile-nav-clearance, 2rem); min-width: 0; }
 .diy-header, .diy-header-actions, .diy-routing-toolbar, .diy-routing-label, .diy-saved { display: flex; align-items: center; gap: .6rem; }
 .diy-header, .diy-routing-toolbar { justify-content: space-between; }
 .diy-header-actions { gap: .25rem; }
@@ -90,7 +90,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
 @media (prefers-reduced-motion: no-preference) {
   .diy-tabs :deep([role="tabpanel"][data-state="active"]) { animation: diy-enter .16s ease-out; }
   .diy-center :deep(button) { transition: color .14s, background-color .14s, opacity .14s, transform .14s; }
-  .diy-center :deep(button:not(:disabled):not([aria-disabled="true"]):active) { transform: scale(.98); }
+  .diy-center :deep(button:not(:disabled):not([aria-disabled="true"]):active) { transform: scale(var(--press-scale, 0.96)); }
   .diy-feedback-enter-active, .diy-feedback-leave-active { transition: opacity .16s, transform .16s; }
   .diy-feedback-enter-from, .diy-feedback-leave-to { opacity: 0; transform: translateY(3px); }
 }

@@ -7,6 +7,11 @@ type Schema = components['schemas']
 export type XNodeSubscription = Schema['XNodeSubscription']
 export type XNodeUserMetrics = Schema['XNodeUserMetrics']
 export type RoutingChoice = Schema['XNodeRoutingChoice']
+export type RoutingTemplate = Schema['XNodeRoutingTemplate']
+export type MemberRoutingTemplatesView = Schema['XNodeMemberRoutingTemplatesView']
+export type MemberRoutingTemplateCreate = Schema['XNodeMemberRoutingTemplateCreate']
+export type MemberRoutingTemplateUpdate = Schema['XNodeMemberRoutingTemplateUpdate']
+export type MemberRoutingTemplateResult = Schema['XNodeMemberRoutingTemplateResult']
 export type RoutingView = Schema['XNodeRoutingView']
 export type RoutingPath = Schema['XNodeRoutingPath']
 export type RouteSpeedtestWrite = Schema['XNodeRouteSpeedtestWrite']
@@ -31,6 +36,10 @@ export const xnodeMemberApi = {
   routing: (signal?: AbortSignal) => request<RoutingView>(`${root}/routing`, { cache: 'no-store', signal, timeoutMilliseconds: 30_000 }),
   previewRouting: (body: Schema['XNodeRoutingPreviewWrite'], signal?: AbortSignal) => request<Schema['XNodeRoutingPreview']>(`${root}/routing/preview`, { method: 'POST', body, cache: 'no-store', signal, timeoutMilliseconds: 30_000 }),
   saveRouting: (body: Schema['XNodeRoutingWrite'], key: string) => request<Schema['OperationReceipt']>(`${root}/routing`, { method: 'PUT', body, headers: { 'Idempotency-Key': key }, cache: 'no-store', timeoutMilliseconds: 60_000 }),
+  listRoutingTemplates: (signal?: AbortSignal) => request<MemberRoutingTemplatesView>(`${root}/routing/templates`, { cache: 'no-store', signal, timeoutMilliseconds: 30_000 }),
+  createRoutingTemplate: (body: MemberRoutingTemplateCreate) => request<MemberRoutingTemplateResult>(`${root}/routing/templates`, { method: 'POST', body, cache: 'no-store', timeoutMilliseconds: 30_000 }),
+  updateRoutingTemplate: (id: string, body: MemberRoutingTemplateUpdate) => request<MemberRoutingTemplateResult>(`${root}/routing/templates/${encodeURIComponent(id)}`, { method: 'PUT', body, cache: 'no-store', timeoutMilliseconds: 30_000 }),
+  deleteRoutingTemplate: (id: string, revision: number) => request<MemberRoutingTemplateResult>(`${root}/routing/templates/${encodeURIComponent(id)}?revision=${encodeURIComponent(String(revision))}`, { method: 'DELETE', cache: 'no-store', timeoutMilliseconds: 30_000 }),
 }
 
 // Public bearer pages do not send a browser/Mini App session or request signature.

@@ -16,10 +16,10 @@ type SplitProfile struct {
 
 // DIYSettings persists references and desired policy, never generated secrets.
 type DIYSettings struct {
-	Version   int                              `json:"version"`
-	Overrides subscription.ConnectionOverrides `json:"overrides"`
-
-	SplitProfiles []SplitProfile `json:"splitProfiles"`
+	Version          int                              `json:"version"`
+	Overrides        subscription.ConnectionOverrides `json:"overrides"`
+	SplitProfiles    []SplitProfile                   `json:"splitProfiles"`
+	RoutingTemplates []RoutingTemplate                `json:"routingTemplates,omitempty"`
 }
 
 type diyReader interface {
@@ -27,7 +27,7 @@ type diyReader interface {
 }
 
 func (s *Service) readDIYSettings(ctx context.Context, user string) (DIYDocument, DIYSettings, error) {
-	settings := DIYSettings{Version: 3, SplitProfiles: []SplitProfile{}}
+	settings := DIYSettings{Version: 3, SplitProfiles: []SplitProfile{}, RoutingTemplates: []RoutingTemplate{}}
 	doc := DIYDocument{UserID: user}
 	repo, ok := s.repo.(diyReader)
 	if !ok {
@@ -44,6 +44,9 @@ func (s *Service) readDIYSettings(ctx context.Context, user string) (DIYDocument
 	settings, _, err = decodeDIYSettings(raw)
 	if settings.SplitProfiles == nil {
 		settings.SplitProfiles = []SplitProfile{}
+	}
+	if settings.RoutingTemplates == nil {
+		settings.RoutingTemplates = []RoutingTemplate{}
 	}
 	return doc, settings, err
 }

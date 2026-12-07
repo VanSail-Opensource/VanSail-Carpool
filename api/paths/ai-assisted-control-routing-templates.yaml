@@ -1,0 +1,56 @@
+collection:
+  get:
+    tags: [AI assisted control]
+    operationId: aiAssistedListRoutingTemplates
+    summary: Read custom member routing templates and shared global templates
+    security: [{ aiAssistedToken: [] }]
+    responses:
+      '200': { $ref: './api-v1-xnode-routing-templates.yaml#/get/responses/200' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+  post:
+    tags: [AI assisted control]
+    operationId: aiAssistedCreateRoutingTemplate
+    summary: Create a custom member routing template under revision fencing
+    security: [{ aiAssistedToken: [] }]
+    requestBody: { $ref: './api-v1-xnode-routing-templates.yaml#/post/requestBody' }
+    responses:
+      '201': { $ref: './api-v1-xnode-routing-templates.yaml#/post/responses/201' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+
+item:
+  put:
+    tags: [AI assisted control]
+    operationId: aiAssistedUpdateRoutingTemplate
+    summary: Update a custom member routing template
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 48 } }
+    requestBody: { $ref: './api-v1-xnode-routing-templates-id.yaml#/put/requestBody' }
+    responses:
+      '200': { $ref: './api-v1-xnode-routing-templates-id.yaml#/put/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
+  delete:
+    tags: [AI assisted control]
+    operationId: aiAssistedDeleteRoutingTemplate
+    summary: Delete an unused custom member routing template
+    security: [{ aiAssistedToken: [] }]
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 48 } }
+      - { name: revision, in: query, required: true, schema: { type: integer, minimum: 0 } }
+    responses:
+      '200': { $ref: './api-v1-xnode-routing-templates-id.yaml#/delete/responses/200' }
+      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+      '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
+      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }

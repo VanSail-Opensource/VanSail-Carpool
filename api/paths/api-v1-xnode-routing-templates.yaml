@@ -1,0 +1,30 @@
+get:
+  operationId: listMemberRoutingTemplates
+  tags: [Members]
+  responses:
+    '200':
+      description: Member-owned and global routing templates.
+      content:
+        application/json:
+          schema: { $ref: '../openapi.yaml#/components/schemas/XNodeMemberRoutingTemplatesView' }
+    '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+    '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+post:
+  operationId: createMemberRoutingTemplate
+  tags: [Members]
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: '../openapi.yaml#/components/schemas/XNodeMemberRoutingTemplateCreate' }
+  responses:
+    '201':
+      description: Created member routing template.
+      content:
+        application/json:
+          schema: { $ref: '../openapi.yaml#/components/schemas/XNodeMemberRoutingTemplateResult' }
+    '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
+    '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
+    '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
+    '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
+    '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }

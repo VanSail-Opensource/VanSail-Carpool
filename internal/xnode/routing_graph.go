@@ -28,20 +28,29 @@ type routingInput struct {
 }
 
 func (s *Service) routingInput(ctx context.Context, identity Identity, choices []RoutingChoice) (routingInput, error) {
+	return s.routingInputWithTemplates(ctx, identity, choices, nil)
+}
+
+func (s *Service) routingInputWithTemplates(ctx context.Context, identity Identity, choices []RoutingChoice, overrideTemplates []RoutingTemplate) (routingInput, error) {
 	in := routingInput{endpoints: map[string]Endpoint{}, nodes: []RoutingNode{}}
 	if identity.UserID == "" || len(choices) > 64 {
 		return in, ErrInvalid
 	}
-	catalog, err := s.RoutingTemplateConfig(ctx)
-	if err != nil {
-		return in, err
+	templateList := overrideTemplates
+	if templateList == nil {
+		var err error
+		templateList, _, err = s.effectiveRoutingTemplates(ctx, identity.UserID)
+		if err != nil {
+			return in, err
+		}
 	}
 	global, err := s.Global(ctx)
 	if err != nil {
 		return in, err
 	}
 	templates := map[string]RoutingTemplate{}
-	for _, t := range catalog.Templates {
+	for _, t := range templateList {
+		t.Scope = ""
 		templates[t.ID] = t
 	}
 	if err := s.loadRoutingEndpoints(ctx, identity, &in, choices); err != nil {

@@ -1248,6 +1248,7 @@ Provider requests remain outside every transaction.
 - `xnode_ddns_changes_retry_generated.go` wraps the transactional methods in `xnode_ddns_changes.go`.
 - `xnode_diy_reconcile_retry_generated.go` wraps the transactional methods in `xnode_diy_reconcile.go`.
 - `xnode_diy_retry_generated.go` wraps the transactional methods in `xnode_diy.go`.
+- `xnode_diy_templates_retry_generated.go` wraps the transactional methods in `xnode_diy_templates.go`.
 - `xnode_firewall_policy_retry_generated.go` wraps the transactional methods in `xnode_firewall_policy.go`.
 - `xnode_firewall_tx_retry_generated.go` wraps the transactional methods in `xnode_firewall_tx.go`.
 - `xnode_first_sync_retry_generated.go` wraps the transactional methods in `xnode_first_sync.go`.
@@ -2259,3 +2260,5 @@ fetches only the current period for each owner. Other period lookups can
 still use the ordinary authoritative reader, and retained accounting stays
 unchanged. `XNodePAYGFunding` returns fresh, unordered authorization inputs;
 the controller selects candidates in compiled user order.
+
+- `xnode_diy_templates.go` and `xnode_diy_templates_retry_generated.go` commit encrypted member-owned routing templates into `xnode_member_diy` with optimistic revision checks and `checkAIAssistedWrite` enforcement.

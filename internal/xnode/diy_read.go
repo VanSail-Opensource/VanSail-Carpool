@@ -16,8 +16,8 @@ func (s *Service) diyRouting(ctx context.Context, user string) (RoutingView, err
 	if !isMissing(err) {
 		return view, err
 	}
-	catalog, err := s.RoutingTemplateConfig(ctx)
-	return RoutingView{Plan: RoutingPlan{Phase: "active", Choices: []RoutingChoice{}}, Templates: catalog.Templates, Nodes: []RoutingNode{}, Paths: view.Paths, Endpoints: []RoutingEndpoint{}}, err
+	mergedTemplates, templateRev, err := s.effectiveRoutingTemplates(ctx, user)
+	return RoutingView{Plan: RoutingPlan{Phase: "active", Choices: []RoutingChoice{}}, Templates: mergedTemplates, TemplateRevision: templateRev, Nodes: []RoutingNode{}, Paths: view.Paths, Endpoints: []RoutingEndpoint{}}, err
 }
 
 func (s *Service) diyProxies(ctx context.Context, user string) ([]subscription.Proxy, error) {

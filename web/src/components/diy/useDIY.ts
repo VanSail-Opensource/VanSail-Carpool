@@ -1,6 +1,6 @@
 import { cloneForEditing } from '@/utils/browserCompatibility'
 import { computed, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { xnodeMemberApi, type DIYView, type DIYSplitProfile, type DIYOverrides, type DIYWrite, type DIYPreview, type RoutingChoice } from '@/api/xnodeMember'
+import { xnodeMemberApi, type DIYView, type DIYSplitProfile, type DIYOverrides, type DIYWrite, type DIYPreview, type MemberRoutingTemplateResult, type RoutingChoice } from '@/api/xnodeMember'
 import { ApiError } from '@/api/http'
 import { restoreCached } from '@/api/cache/restore'
 import { notifyHaptic } from '@/utils/telegramHaptics'
@@ -68,6 +68,15 @@ export function useDIY() {
     finally { if (latest.isCurrent(ticket)) loading.value = false }
   }
   function routeDraft(value: RoutingChoice[]) { if (JSON.stringify(choices.value) !== JSON.stringify(value)) saved.value = false; choices.value = value }
+  function templatesChanged(result: MemberRoutingTemplateResult) {
+    if (!view.value) return
+    const globals = view.value.routing.templates.filter(item => item.scope !== 'member')
+    view.value = {
+      ...view.value,
+      settingsRevision: result.revision,
+      routing: { ...view.value.routing, templateRevision: result.revision, templates: [...globals, ...result.templates] },
+    }
+  }
   function reset() { overrides.value = {}; fieldErrors.value = {}; preview.value = null; saved.value = false }
   async function save() {
     if (!view.value || submitting.value || loading.value || !confirmed.value) return
@@ -114,5 +123,5 @@ export function useDIY() {
   onMounted(() => void load())
   watch([overrides, splitProfiles], () => { saved.value = false; preview.value = null; fieldErrors.value = {} }, { deep: true })
   onScopeDispose(() => { disposed = true; latest.dispose(); controller?.abort(); validator?.abort(); if (inventoryTimer) globalThis.clearTimeout(inventoryTimer); keys.clear() })
-  return { invalid, view, overrides, splitProfiles, choices, loading, confirmed, submitting, saved, error, errors, compatibility, tracker, autoPreview, load, save, reset, routeDraft }
+  return { invalid, view, overrides, splitProfiles, choices, loading, confirmed, submitting, saved, error, errors, compatibility, tracker, autoPreview, load, save, reset, routeDraft, templatesChanged }
 }

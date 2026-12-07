@@ -132,3 +132,5 @@ draft is open. Busy name edits cannot be dismissed or resubmitted.
 
 `useClientTemplate.ts` remembers the selected published template for each
 client format on the current device.
+
+`MemberRoutingTemplatesPanel.vue`, `MemberRoutingTemplateModal.vue`, and `routingTemplateValidation.ts` let members create, edit, and delete up to 32 personal routing templates under revision fencing and strict Zod/backend validation, syncing revisions back into DIY Center and the routing selector.
