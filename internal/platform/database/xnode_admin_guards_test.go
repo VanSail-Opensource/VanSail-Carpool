@@ -24,10 +24,10 @@ func TestNativeAdminPreservesLifecycleAndMaterialGuards(t *testing.T) {
 		t.Fatal("administrator bypassed group compile revision", err)
 	}
 	hash := sha256.Sum256([]byte("rotated"))
-	if _, err = f.store.RotateAdminXNodeSubscription(ctx, f.actor, f.identity, hash[:], "rotated-cipher"); err != nil {
+	if _, err = f.store.RotateAdminXNodeSubscription(ctx, f.actor, f.identity, hash[:], "rotated-cipher", "rotated-creds", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.store.RotateAdminXNodeSubscription(ctx, f.actor, f.identity, hash[:], "stale-replacement"); !errors.Is(err, xnode.ErrConflict) {
+	if _, err = f.store.RotateAdminXNodeSubscription(ctx, f.actor, f.identity, hash[:], "stale-replacement", "stale-creds", nil); !errors.Is(err, xnode.ErrConflict) {
 		t.Fatal("administrator bypassed subscription material comparison", err)
 	}
 	if _, err = f.store.DB().ExecContext(ctx, `UPDATE xnode_nodes SET enabled=0,removing_at=$1 WHERE id=$2`, stamp(time.Now()), f.node.ID); err != nil {

@@ -35,17 +35,19 @@ func TestMemberSubscriptionRotationUsesOwnerAndExactGeneration(t *testing.T) {
 			t.Fatal(err)
 		}
 		old := repo.identity.SubscriptionCipher
+		oldCreds := repo.identity.CredentialsCipher
 		link, err := service.RevokeSubscriptionForMember(ctx, user)
 		if err != nil || !strings.HasPrefix(link, "https://panel.example/subscription/") || repo.lookedUp != user.ID ||
 			repo.rotations != 1 || repo.generation != user.AccountGeneration || repo.identity.SubscriptionCipher == old ||
-			repo.identity.ProxyUserID != 42 || repo.identity.CredentialsCipher != "credentials" {
-			t.Fatalf("rotation lost owner, generation or retained material: link=%q rotations=%d generation=%d err=%v", link, repo.rotations, repo.generation, err)
+			repo.identity.ProxyUserID != 42 || repo.identity.CredentialsCipher == oldCreds || repo.identity.CredentialsCipher == "" {
+			t.Fatalf("rotation lost owner, generation or rotated credentials: link=%q rotations=%d generation=%d err=%v", link, repo.rotations, repo.generation, err)
 		}
 		// A lifecycle change between lookup and mutation must reach the atomic
 		// generation-aware repository path, never the raw identity rotation.
 		repo.owner.AccountGeneration++
 		old = repo.identity.SubscriptionCipher
-		if _, err = service.RevokeSubscriptionForMember(ctx, user); !errors.Is(err, ErrConflict) || repo.identity.SubscriptionCipher != old || repo.rotations != 1 {
+		oldCreds = repo.identity.CredentialsCipher
+		if _, err = service.RevokeSubscriptionForMember(ctx, user); !errors.Is(err, ErrConflict) || repo.identity.SubscriptionCipher != old || repo.identity.CredentialsCipher != oldCreds || repo.rotations != 1 {
 			t.Fatal("retired generation rotated current credentials", err)
 		}
 	}
@@ -73,7 +75,7 @@ func (r *memberRotationRepository) XNodeIdentityByUser(_ context.Context, owner 
 	return r.identity, nil
 }
 
-func (r *memberRotationRepository) RotateXNodeMemberSubscription(_ context.Context, expected Identity, generation int64, hash []byte, cipher string) (Identity, error) {
+func (r *memberRotationRepository) RotateXNodeMemberSubscription(_ context.Context, expected Identity, generation int64, hash []byte, cipher, nextCreds string, _ []CredentialRotation) (Identity, error) {
 	r.generation = generation
 	if expected.UserID != r.owner.ID || generation != r.owner.AccountGeneration {
 		return Identity{}, ErrConflict
@@ -81,5 +83,6 @@ func (r *memberRotationRepository) RotateXNodeMemberSubscription(_ context.Conte
 	r.rotations++
 	r.identity.SubscriptionHash = append([]byte(nil), hash...)
 	r.identity.SubscriptionCipher = cipher
+	r.identity.CredentialsCipher = nextCreds
 	return r.identity, nil
 }

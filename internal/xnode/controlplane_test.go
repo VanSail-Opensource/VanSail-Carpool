@@ -99,7 +99,7 @@ func TestPaidAccountsOwnRoutingTagsAndMatchers(t *testing.T) {
 		t.Fatal("proxy cycle accepted")
 	}
 }
-func TestSubscriptionRevocationPreservesProxyCredentials(t *testing.T) {
+func TestSubscriptionRevocationRotatesProxyCredentials(t *testing.T) {
 	f := controlFixture(t, true)
 	ctx := context.Background()
 	before, err := f.service.Compile(ctx, f.node.ID)
@@ -126,7 +126,10 @@ func TestSubscriptionRevocationPreservesProxyCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if before.Users[0].UUID != after.Users[0].UUID {
-		t.Fatal("subscription revocation rotated proxy UUID")
+	if before.Users[0].UUID == after.Users[0].UUID {
+		t.Fatal("subscription revocation did not rotate proxy UUID")
+	}
+	if before.Users[0].AccountingPeriod != after.Users[0].AccountingPeriod {
+		t.Fatal("subscription revocation changed accounting period")
 	}
 }

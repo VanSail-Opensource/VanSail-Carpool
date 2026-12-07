@@ -6,18 +6,18 @@ import (
 	xnode "github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
-func (s *Store) RotateXNodeSubscription(ctx context.Context, expected xnode.Identity, hash []byte, cipher string) (xnode.Identity, error) {
+func (s *Store) RotateXNodeSubscription(ctx context.Context, expected xnode.Identity, hash []byte, cipher, nextCreds string, children []xnode.CredentialRotation) (xnode.Identity, error) {
 	for retryIndex := 0; ; retryIndex++ {
-		r0, r1 := s.retryAttempt_RotateXNodeSubscription(ctx, expected, hash, cipher)
+		r0, r1 := s.retryAttempt_RotateXNodeSubscription(ctx, expected, hash, cipher, nextCreds, children)
 		if !s.retryTransaction(ctx, r1, retryIndex) {
 			return r0, r1
 		}
 	}
 }
 
-func (s *Store) RotateXNodeMemberSubscription(ctx context.Context, expected xnode.Identity, generation int64, hash []byte, cipher string) (xnode.Identity, error) {
+func (s *Store) RotateXNodeMemberSubscription(ctx context.Context, expected xnode.Identity, generation int64, hash []byte, cipher, nextCreds string, children []xnode.CredentialRotation) (xnode.Identity, error) {
 	for retryIndex := 0; ; retryIndex++ {
-		r0, r1 := s.retryAttempt_RotateXNodeMemberSubscription(ctx, expected, generation, hash, cipher)
+		r0, r1 := s.retryAttempt_RotateXNodeMemberSubscription(ctx, expected, generation, hash, cipher, nextCreds, children)
 		if !s.retryTransaction(ctx, r1, retryIndex) {
 			return r0, r1
 		}

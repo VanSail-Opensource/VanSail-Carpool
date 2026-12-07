@@ -116,23 +116,44 @@ func (s *Service) RevokeSubscription(ctx context.Context, id string) (string, er
 }
 
 func (s *Service) revokeSubscription(ctx context.Context, id, actor string) (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	identity, err := s.Identity(ctx, id)
-	if err != nil {
+	var identity Identity
+	var principalIDs []int64
+	if err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		current, err := s.Identity(ctx, id)
+		if err != nil {
+			return err
+		}
+		if isPAYGIdentity(current) || isHourlyIdentity(current) {
+			return ErrInvalid
+		}
+		next := current
+		if err = s.newSubscription(&next); err != nil {
+			return err
+		}
+		nextCreds, err := rotatedCredentialsCipher(s.vault, current)
+		if err != nil {
+			return err
+		}
+		children, err := s.collectMemberChildRotations(ctx, current)
+		if err != nil {
+			return err
+		}
+		identity, err = s.persistSubscriptionRotation(ctx, actor, current, next.SubscriptionHash, next.SubscriptionCipher, nextCreds, children)
+		if err != nil {
+			return err
+		}
+		principalIDs = make([]int64, 0, 1+len(children))
+		principalIDs = append(principalIDs, identity.ProxyUserID)
+		for _, child := range children {
+			principalIDs = append(principalIDs, child.ProxyUserID)
+		}
+		return nil
+	}(); err != nil {
 		return "", err
 	}
-	if isPAYGIdentity(identity) || isHourlyIdentity(identity) {
-		return "", ErrInvalid
-	}
-	next := identity
-	if err = s.newSubscription(&next); err != nil {
-		return "", err
-	}
-	identity, err = s.persistSubscriptionRotation(ctx, actor, identity, next.SubscriptionHash, next.SubscriptionCipher)
-	if err != nil {
-		return "", err
-	}
+	s.notifyCredentialRevocation(ctx, principalIDs)
 	return ReadSubscription(ctx, s, identity, func(current Identity) (string, error) {
 		return s.SubscriptionURL(current)
 	})

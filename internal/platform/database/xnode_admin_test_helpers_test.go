@@ -123,7 +123,7 @@ func (f xnodeAdminFixture) attempts() []xnodeAdminAttempt {
 			if err != nil {
 				return err
 			}
-			_, err = s.RotateAdminXNodeSubscription(ctx, actor, current, hash[:], "secret-new-subscription")
+			_, err = s.RotateAdminXNodeSubscription(ctx, actor, current, hash[:], "secret-new-subscription", "secret-new-credentials", nil)
 			return err
 		}},
 	}

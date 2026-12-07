@@ -6,9 +6,9 @@ import (
 	xnode "github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
 )
 
-func (s *Store) RotateAdminXNodeSubscription(ctx context.Context, actor string, expected xnode.Identity, hash []byte, cipher string) (xnode.Identity, error) {
+func (s *Store) RotateAdminXNodeSubscription(ctx context.Context, actor string, expected xnode.Identity, hash []byte, cipher, nextCreds string, children []xnode.CredentialRotation) (xnode.Identity, error) {
 	for retryIndex := 0; ; retryIndex++ {
-		r0, r1 := s.retryAttempt_RotateAdminXNodeSubscription(ctx, actor, expected, hash, cipher)
+		r0, r1 := s.retryAttempt_RotateAdminXNodeSubscription(ctx, actor, expected, hash, cipher, nextCreds, children)
 		if !s.retryTransaction(ctx, r1, retryIndex) {
 			return r0, r1
 		}

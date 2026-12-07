@@ -13,29 +13,50 @@ func (s *Service) RevokeSubscriptionForMember(ctx context.Context, user model.Us
 	if user.ID == "" || user.AccountGeneration < 0 {
 		return "", ErrInvalid
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	identity, err := s.IdentityForUser(ctx, user.ID)
-	if err != nil {
+	var identity Identity
+	var principalIDs []int64
+	if err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		current, err := s.IdentityForUser(ctx, user.ID)
+		if err != nil {
+			return err
+		}
+		if current.UserID != user.ID || current.ServiceName != "" {
+			return ErrConflict
+		}
+		repo, ok := s.repo.(interface {
+			RotateXNodeMemberSubscription(context.Context, Identity, int64, []byte, string, string, []CredentialRotation) (Identity, error)
+		})
+		if !ok {
+			return ErrUnavailable
+		}
+		next := current
+		if err = s.newSubscription(&next); err != nil {
+			return err
+		}
+		nextCreds, err := rotatedCredentialsCipher(s.vault, current)
+		if err != nil {
+			return err
+		}
+		children, err := s.collectMemberChildRotations(ctx, current)
+		if err != nil {
+			return err
+		}
+		identity, err = repo.RotateXNodeMemberSubscription(ctx, current, user.AccountGeneration, next.SubscriptionHash, next.SubscriptionCipher, nextCreds, children)
+		if err != nil {
+			return err
+		}
+		principalIDs = make([]int64, 0, 1+len(children))
+		principalIDs = append(principalIDs, identity.ProxyUserID)
+		for _, child := range children {
+			principalIDs = append(principalIDs, child.ProxyUserID)
+		}
+		return nil
+	}(); err != nil {
 		return "", err
 	}
-	if identity.UserID != user.ID || identity.ServiceName != "" {
-		return "", ErrConflict
-	}
-	repo, ok := s.repo.(interface {
-		RotateXNodeMemberSubscription(context.Context, Identity, int64, []byte, string) (Identity, error)
-	})
-	if !ok {
-		return "", ErrUnavailable
-	}
-	next := identity
-	if err = s.newSubscription(&next); err != nil {
-		return "", err
-	}
-	identity, err = repo.RotateXNodeMemberSubscription(ctx, identity, user.AccountGeneration, next.SubscriptionHash, next.SubscriptionCipher)
-	if err != nil {
-		return "", err
-	}
+	s.notifyCredentialRevocation(ctx, principalIDs)
 	return ReadSubscription(ctx, s, identity, func(current Identity) (string, error) {
 		return s.SubscriptionURL(current)
 	})

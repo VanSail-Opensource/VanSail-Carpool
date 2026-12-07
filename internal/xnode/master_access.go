@@ -71,6 +71,19 @@ func (m *Master) Connected(id string) bool {
 	return m.peers[id] != nil
 }
 
+func (m *Master) connectedNodeIDs() []string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if len(m.peers) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(m.peers))
+	for id := range m.peers {
+		ids = append(ids, id)
+	}
+	return ids
+}
+
 // Version returns the release reported by the connected agent handshake.
 func (m *Master) Version(id string) string {
 	m.mu.RLock()

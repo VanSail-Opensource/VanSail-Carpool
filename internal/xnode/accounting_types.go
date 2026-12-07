@@ -15,6 +15,12 @@ type Credentials struct {
 	ServiceAccess *ServiceAccess             `json:"serviceAccess,omitempty"`
 }
 
+type CredentialRotation struct {
+	ProxyUserID    int64
+	ExpectedCipher string
+	NextCipher     string
+}
+
 type Identity struct {
 	FirstSyncedAt      *time.Time `json:"firstSyncedAt"`
 	PAYGOwnerID        string     `json:"-"`

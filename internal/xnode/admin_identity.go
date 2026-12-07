@@ -52,21 +52,21 @@ func (s *Service) persistNodeDeletion(ctx context.Context, actor, id string) err
 	return s.repo.DeleteXNodeNode(ctx, id)
 }
 
-func (s *Service) persistSubscriptionRotation(ctx context.Context, actor string, identity Identity, hash []byte, cipher string) (Identity, error) {
+func (s *Service) persistSubscriptionRotation(ctx context.Context, actor string, identity Identity, hash []byte, cipher, nextCreds string, children []CredentialRotation) (Identity, error) {
 	if actor != "" {
 		writer, ok := s.repo.(interface {
-			RotateAdminXNodeSubscription(context.Context, string, Identity, []byte, string) (Identity, error)
+			RotateAdminXNodeSubscription(context.Context, string, Identity, []byte, string, string, []CredentialRotation) (Identity, error)
 		})
 		if !ok {
 			return identity, ErrUnavailable
 		}
-		return writer.RotateAdminXNodeSubscription(ctx, actor, identity, hash, cipher)
+		return writer.RotateAdminXNodeSubscription(ctx, actor, identity, hash, cipher, nextCreds, children)
 	}
 	writer, ok := s.repo.(interface {
-		RotateXNodeSubscription(context.Context, Identity, []byte, string) (Identity, error)
+		RotateXNodeSubscription(context.Context, Identity, []byte, string, string, []CredentialRotation) (Identity, error)
 	})
 	if !ok {
 		return identity, ErrUnavailable
 	}
-	return writer.RotateXNodeSubscription(ctx, identity, hash, cipher)
+	return writer.RotateXNodeSubscription(ctx, identity, hash, cipher, nextCreds, children)
 }
