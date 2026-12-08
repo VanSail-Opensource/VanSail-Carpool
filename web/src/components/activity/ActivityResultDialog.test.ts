@@ -55,10 +55,10 @@ describe('ActivityResultDialog', () => {
       checkingIn: false,
       result: result('check_in', 'complete', { kind: 'txb_delta', txbDeltaMinor: '300' }, { baseRewardTxbMinor: '200', boostCount: 3 }),
     })
-    await vi.advanceTimersByTimeAsync(1300)
+    await vi.advanceTimersByTimeAsync(150)
     expect(wrapper.find('.multiplier-stage').exists()).toBe(true)
     expect(wrapper.text()).toContain('1.5×')
-    await vi.advanceTimersByTimeAsync(1300)
+    await vi.advanceTimersByTimeAsync(300)
     expect(wrapper.find('.multiplier-stage').exists()).toBe(false)
     expect(wrapper.text()).toContain('Added today: 3.00 TXB')
     expect(wrapper.text()).toContain('2.00 TXB')

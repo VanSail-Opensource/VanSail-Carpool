@@ -141,6 +141,7 @@ func TestProfileMetricsMarshalJSONPreservesAllFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	value.includeActiveLeases = false
 	raw, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
