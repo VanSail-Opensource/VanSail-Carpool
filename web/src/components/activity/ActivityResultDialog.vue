@@ -8,7 +8,10 @@ import { useI18n } from '@/i18n'
 import { haptic, notifyHaptic } from '@/utils/telegramHaptics'
 import ActivityResultContent from './ActivityResultContent.vue'
 import CheckInDice, { type DicePhase } from './CheckInDice.vue'
+import CheckInMultiplierStage from './CheckInMultiplierStage.vue'
 import { rewardToDiceFace, type DiceFace } from './checkInDice'
+
+type CheckInStage = DicePhase | 'multiplying'
 
 const props = withDefaults(defineProps<{
   result: ActivityResult | null
@@ -24,15 +27,31 @@ const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const { reducedMotion } = useMotionPreferences()
 
-const dicePhase = shallowRef<DicePhase>(props.result?.kind === 'check_in' ? 'revealed' : 'idle')
+const stage = shallowRef<CheckInStage>(
+  props.checkingIn ? 'rolling' : (props.result?.kind === 'check_in' ? 'revealed' : 'idle'),
+)
 const diceFace = shallowRef<DiceFace>(resolveFace(props.result))
-let rollStartedAt = 0
+let rollStartedAt = props.checkingIn ? Date.now() : 0
 let rollTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 let landTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+let multTimer: ReturnType<typeof globalThis.setTimeout> | undefined
+let multPulseTimer: ReturnType<typeof globalThis.setTimeout> | undefined
 
 function clearTimers(): void {
   if (rollTimer !== undefined) { globalThis.clearTimeout(rollTimer); rollTimer = undefined }
   if (landTimer !== undefined) { globalThis.clearTimeout(landTimer); landTimer = undefined }
+  if (multTimer !== undefined) { globalThis.clearTimeout(multTimer); multTimer = undefined }
+  if (multPulseTimer !== undefined) { globalThis.clearTimeout(multPulseTimer); multPulseTimer = undefined }
+}
+
+function hasMultiplierBoost(result: ActivityResult | null): boolean {
+  return Boolean(
+    result
+    && result.kind === 'check_in'
+    && result.reward.kind === 'txb_delta'
+    && (result.boostCount ?? 0) >= 3
+    && result.baseRewardTxbMinor,
+  )
 }
 
 function resolveFace(result: ActivityResult | null): DiceFace {
@@ -49,12 +68,29 @@ function beginLanding(result: ActivityResult): void {
   const remainingRoll = reducedMotion.value ? 0 : Math.max(0, 620 - (Date.now() - rollStartedAt))
   rollTimer = globalThis.setTimeout(() => {
     rollTimer = undefined
-    dicePhase.value = 'landing'
+    stage.value = 'landing'
     haptic('action')
     const landDuration = reducedMotion.value ? 120 : 620
     landTimer = globalThis.setTimeout(() => {
       landTimer = undefined
-      dicePhase.value = 'revealed'
+      if (hasMultiplierBoost(result)) {
+        stage.value = 'multiplying'
+        haptic('action')
+        if (!reducedMotion.value) {
+          multPulseTimer = globalThis.setTimeout(() => {
+            multPulseTimer = undefined
+            haptic('confirm')
+          }, 340)
+        }
+        const multDuration = reducedMotion.value ? 280 : 1200
+        multTimer = globalThis.setTimeout(() => {
+          multTimer = undefined
+          stage.value = 'revealed'
+          notifyHaptic('success')
+        }, multDuration)
+        return
+      }
+      stage.value = 'revealed'
       notifyHaptic('success')
     }, landDuration)
   }, remainingRoll)
@@ -64,12 +100,12 @@ watch(() => props.checkingIn, (active, previous) => {
   if (active) {
     clearTimers()
     rollStartedAt = Date.now()
-    dicePhase.value = 'rolling'
+    stage.value = 'rolling'
     return
   }
   if (previous && !props.result) {
     clearTimers()
-    dicePhase.value = 'idle'
+    stage.value = 'idle'
   }
 })
 
@@ -77,25 +113,28 @@ watch(() => props.result, (next) => {
   if (!next) {
     if (!props.checkingIn) {
       clearTimers()
-      dicePhase.value = 'idle'
+      stage.value = 'idle'
     }
     return
   }
   if (next.kind === 'check_in') {
     diceFace.value = resolveFace(next)
-    if (dicePhase.value === 'rolling') beginLanding(next)
-    else dicePhase.value = 'revealed'
+    if (stage.value === 'rolling') beginLanding(next)
+    else stage.value = 'revealed'
   } else {
     clearTimers()
-    dicePhase.value = 'idle'
+    stage.value = 'idle'
   }
 })
 
 onScopeDispose(clearTimers)
 
-const isCheckInAnimating = computed(() => dicePhase.value === 'rolling' || dicePhase.value === 'landing')
+const isCheckInAnimating = computed(() => stage.value === 'rolling' || stage.value === 'landing' || stage.value === 'multiplying')
 const isOpen = computed(() => Boolean(props.result) || props.checkingIn || isCheckInAnimating.value)
 const canDismiss = computed(() => !props.checkingIn && !isCheckInAnimating.value)
+const finalRewardMinor = computed(() => props.result?.reward.kind === 'txb_delta'
+  ? (props.result.reward.txbDeltaMinor ?? String(props.result.reward.resolvedValue ?? 0))
+  : '0')
 
 function requestClose(): void {
   if (!canDismiss.value) return
@@ -105,13 +144,19 @@ function requestClose(): void {
 useTelegramBackButton(computed(() => isOpen.value && canDismiss.value), requestClose)
 
 const title = computed(() => {
+  if (stage.value === 'multiplying') return t('activity.dice.multiplyingTitle')
   if (isCheckInAnimating.value || (props.checkingIn && !props.result)) return t('activity.dice.rollingTitle')
   return props.result ? t('activity.result.' + props.result.outcome + '.title') : ''
 })
 
 const description = computed(() => {
+  if (stage.value === 'multiplying') {
+    const count = props.result?.boostCount ?? 3
+    const multiplier = count % 2 === 0 ? String(count / 2) : `${Math.floor(count / 2)}.5`
+    return t('activity.dice.multiplyingHint', { multiplier })
+  }
   if (isCheckInAnimating.value || (props.checkingIn && !props.result)) {
-    return t(dicePhase.value === 'landing' ? 'activity.dice.landingHint' : 'activity.dice.rollingHint')
+    return t(stage.value === 'landing' ? 'activity.dice.landingHint' : 'activity.dice.rollingHint')
   }
   const result = props.result
   if (!result) return ''
@@ -147,15 +192,23 @@ const modalUi = computed(() => {
     @update:open="!$event && requestClose()"
   >
     <template #body>
-      <div v-if="isCheckInAnimating || (checkingIn && !result)" class="dice-stage" role="status" aria-live="polite">
+      <CheckInMultiplierStage
+        v-if="stage === 'multiplying' && result?.baseRewardTxbMinor && result.boostCount"
+        :face="diceFace"
+        :base-minor="result.baseRewardTxbMinor"
+        :final-minor="finalRewardMinor"
+        :boost-count="result.boostCount"
+        :reduced-motion="reducedMotion"
+      />
+      <div v-else-if="isCheckInAnimating || (checkingIn && !result)" class="dice-stage" role="status" aria-live="polite">
         <CheckInDice
-          :phase="dicePhase === 'idle' ? 'rolling' : dicePhase"
+          :phase="stage === 'landing' ? 'landing' : 'rolling'"
           :face="diceFace"
           :reduced-motion="reducedMotion"
           :label="t('activity.dice.ariaRolling')"
         />
         <p class="dice-stage__label">
-          {{ t(dicePhase === 'landing' ? 'activity.dice.landingHint' : 'activity.dice.rollingHint') }}
+          {{ t(stage === 'landing' ? 'activity.dice.landingHint' : 'activity.dice.rollingHint') }}
         </p>
       </div>
       <ActivityResultContent

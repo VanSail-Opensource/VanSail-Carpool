@@ -133,3 +133,29 @@ func TestStaticBundleNegotiatesPrecompressedRepresentation(t *testing.T) {
 		})
 	}
 }
+
+func TestStaticBundlePrefersBrotliWhenAvailable(t *testing.T) {
+	handler := spaHandler(fstest.MapFS{
+		"assets/app-ABC12345.js":    {Data: []byte("original")},
+		"assets/app-ABC12345.js.gz": {Data: []byte("gzipped")},
+		"assets/app-ABC12345.js.br": {Data: []byte("brotli")},
+	})
+	for _, tt := range []struct{ accept, body, encoding string }{
+		{"gzip, deflate, br", "brotli", "br"},
+		{"br;q=0.5, gzip;q=1.0", "gzipped", "gzip"},
+		{"br;q=0, gzip", "gzipped", "gzip"},
+		{"*", "brotli", "br"},
+		{"*, br;q=0", "gzipped", "gzip"},
+	} {
+		t.Run(tt.accept, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/assets/app-ABC12345.js", nil)
+			req.Header.Set("Accept-Encoding", tt.accept)
+			res := httptest.NewRecorder()
+			handler.ServeHTTP(res, req)
+			if res.Code != 200 || res.Header().Get("Vary") != "Accept-Encoding" || res.Header().Get("Content-Encoding") != tt.encoding ||
+				!strings.Contains(res.Header().Get("Content-Type"), "javascript") || res.Body.String() != tt.body {
+				t.Fatalf("brotli negotiation: %d %v %q", res.Code, res.Header(), res.Body.String())
+			}
+		})
+	}
+}

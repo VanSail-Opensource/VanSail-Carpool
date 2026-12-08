@@ -139,6 +139,8 @@ export interface ActivityResult {
   outcome: 'win' | 'loss' | 'complete'
   message: string
   reward: Reward
+  baseRewardTxbMinor?: string
+  boostCount?: number
   stakeTxbMinor?: string
   drawId?: string
   prizeId?: string

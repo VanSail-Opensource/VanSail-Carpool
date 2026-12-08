@@ -53,18 +53,35 @@ func insertLedgerTx(ctx context.Context, tx *sql.Tx, userID string, delta, balan
 	if err != nil {
 		return "", fmt.Errorf("append ledger: %w", err)
 	}
-	if delta < 0 && memberCommerceKind(kind) {
-		if _, err = tx.ExecContext(ctx, `INSERT INTO user_preferences(user_id,show_around_tx) VALUES($1,1)
-			ON CONFLICT(user_id) DO UPDATE SET show_around_tx=1`, userID); err != nil {
-			return "", fmt.Errorf("enable member community entrance: %w", err)
+	if delta < 0 && memberConsumptionKind(kind) {
+		var priorConsumption bool
+		if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ledger_entries WHERE user_id=$1 AND id<>$2 AND delta_txb_minor<0 AND kind IN(`+memberConsumptionKindsSQL+`))`, userID, id).Scan(&priorConsumption); err != nil {
+			return "", fmt.Errorf("check prior TXB consumption: %w", err)
+		}
+		if priorConsumption {
+			if _, err = tx.ExecContext(ctx, `INSERT INTO user_preferences(user_id,show_around_tx,show_activity) VALUES($1,1,1)
+				ON CONFLICT(user_id) DO UPDATE SET show_around_tx=1`, userID); err != nil {
+				return "", fmt.Errorf("enable member community entrance: %w", err)
+			}
+		} else {
+			if _, err = tx.ExecContext(ctx, `INSERT INTO user_preferences(user_id,show_around_tx,show_activity) VALUES($1,1,1)
+				ON CONFLICT(user_id) DO UPDATE SET show_around_tx=1,show_activity=1`, userID); err != nil {
+				return "", fmt.Errorf("enable member full feature access: %w", err)
+			}
 		}
 	}
 	return id, nil
 }
 
-func memberCommerceKind(kind string) bool {
+const memberConsumptionKindsSQL = `'purchase_debit','purchase_addon_debit','automatic_renewal','payg_gb','hourly_charge','hourly_extra_gb','traffic_reset_debit','emby_setup_debit','ip_lookup','ip_lookup_refresh','activity_bet_stake','activity_draw_fee','activity_raffle_fee'`
+
+func memberConsumptionKind(kind string) bool {
 	switch kind {
-	case "purchase_debit", "purchase_addon_debit", "automatic_renewal", "payg_gb", "hourly_charge", "hourly_extra_gb":
+	case "purchase_debit", "purchase_addon_debit", "automatic_renewal",
+		"payg_gb", "hourly_charge", "hourly_extra_gb",
+		"traffic_reset_debit", "emby_setup_debit",
+		"ip_lookup", "ip_lookup_refresh",
+		"activity_bet_stake", "activity_draw_fee", "activity_raffle_fee":
 		return true
 	}
 	return false

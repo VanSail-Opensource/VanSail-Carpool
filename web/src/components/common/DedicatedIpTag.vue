@@ -31,7 +31,7 @@ function inspect(event: globalThis.MouseEvent): void {
         size="xs"
         variant="soft"
         color="neutral"
-        icon="i-ph-shield-star-fill"
+        icon="i-ph-sketch-logo-duotone"
         class="dedicated-ip-tag"
         :class="{ 'dedicated-ip-tag--compact': compact }"
         :aria-label="t('dedicatedIp.inspectLabel')"
@@ -61,6 +61,7 @@ function inspect(event: globalThis.MouseEvent): void {
   transition: transform var(--press-duration, 150ms) var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
 }
 .dedicated-ip-tag::after { content: ''; position: absolute; inset: -0.6rem; }
+.dedicated-ip-tag :deep([data-slot='leadingIcon']) { color: #ffe7a3; font-size: 0.98em; filter: drop-shadow(0 0 6px rgb(246 206 112 / 0.55)); }
 .dedicated-ip-tag--compact { min-width: 1.65rem; padding-inline: 0.42rem; }
 .dedicated-ip-tag:active:not(:disabled) { transform: scale(var(--press-scale, 0.96)); }
 @media (hover: hover) and (pointer: fine) {

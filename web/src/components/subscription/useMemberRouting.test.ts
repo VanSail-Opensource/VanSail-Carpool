@@ -22,7 +22,6 @@ it('labels distinct billing identities and does not report stale active routes a
     await flushPromises()
     await vi.advanceTimersByTimeAsync(400)
     expect(state.routeStatus.value).toBe('disabled')
-    expect(state.canSpeedtest.value).toBe(false)
     expect(state.endpointItems.value[0]?.label).not.toBe(state.endpointItems.value[1]?.label)
     expect(state.endpointItems.value.map(item => item.value)).toEqual(['combo', 'payg'])
   } finally { wrapper.unmount() }

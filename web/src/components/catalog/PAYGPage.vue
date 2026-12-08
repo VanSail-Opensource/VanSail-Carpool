@@ -1,35 +1,28 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { paygApi } from '@/api/payg'
-import type { SquadProfile } from '@/api/types'
 import InlineNotice from '@/components/common/InlineNotice.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
-import { profileTypeMeta } from '@/components/squad-profile/profile'
 import { useSubscriptionData } from '@/components/subscription/useSubscriptionData'
 import { useI18n } from '@/i18n'
 import { usePreferencesStore } from '@/stores/preferences'
-import CatalogFilterBar, { type CatalogFilterOption, type CatalogProfileFilter } from './CatalogFilterBar.vue'
+import { buildCatalogFilterOptions } from './catalogFilter'
+import CatalogFilterBar, { type CatalogProfileFilter } from './CatalogFilterBar.vue'
 import PAYGSquadCard from './PAYGSquadCard.vue'
 import PAYGSummary from './PAYGSummary.vue'
 
-const profileOrder: readonly SquadProfile['type'][] = ['china_optimized', 'international_network', 'broadband']
 const { t } = useI18n()
 const preferences = usePreferencesStore()
 const { value: data, loading, error, refresh } = useSubscriptionData(paygApi.get, 15_000, 'payg.loadFailed', undefined, '/api/v1/payg')
 const squads = computed(() => data.value?.squads.filter(item => item.squad.paygState !== 'hidden') ?? [])
 const activeFilter = shallowRef<CatalogProfileFilter>('all')
+const filterChanged = shallowRef(false)
 const readyCount = computed(() => squads.value.filter(item => item.status === 'available').length)
-const filterOptions = computed<CatalogFilterOption[]>(() => {
-  const present = profileOrder
-    .map(type => ({
-      value: type as CatalogProfileFilter,
-      label: t(profileTypeMeta(type).labelKey),
-      count: squads.value.filter(item => item.squad.profile?.type === type).length,
-      icon: profileTypeMeta(type).icon,
-    }))
-    .filter(option => option.count > 0)
-  return [{ value: 'all', label: t('payg.filterAll'), count: squads.value.length, icon: 'i-ph-squares-four' }, ...present]
+const filterOptions = computed(() => buildCatalogFilterOptions(squads.value.map(item => item.squad.profile), t))
+watch(filterOptions, (options) => {
+  if (activeFilter.value !== 'all' && !options.some(option => option.value === activeFilter.value)) activeFilter.value = 'all'
 })
+watch(activeFilter, () => { filterChanged.value = true })
 const filteredSquads = computed(() => activeFilter.value === 'all'
   ? squads.value
   : squads.value.filter(item => item.squad.profile?.type === activeFilter.value))
@@ -80,19 +73,21 @@ watch(loading, value => emit('ready', !value), { immediate: true })
       <template v-else>
         <PAYGSummary :traffic-bytes="data.trafficBytes" :spent="data.spent" :balance="data.balance" :squad-count="squads.length" :ready-count="readyCount" />
         <CatalogFilterBar v-if="filterOptions.length > 2" v-model="activeFilter" :options="filterOptions" layout-scope="payg" />
-        <div v-if="!filteredSquads.length" class="payg-page__filtered-empty">
-          <p>{{ t('payg.filterEmpty') }}</p>
-          <UButton color="neutral" variant="soft" size="sm" :label="t('payg.filterReset')" @click="activeFilter = 'all'" />
-        </div>
-        <div v-else class="payg-page__grid payg-page__grid--content">
-          <PAYGSquadCard
-            v-for="(item, index) in filteredSquads"
-            :key="item.squad.id"
-            :item="item"
-            :share-ratio="shareRatioFor(item.trafficBytes)"
-            :style="{ '--entry-delay': `${Math.min(index, 5) * 42}ms` }"
-          />
-        </div>
+        <Transition name="catalog-grid-swap" mode="out-in">
+          <div v-if="!filteredSquads.length" key="empty" class="payg-page__filtered-empty">
+            <p>{{ t('payg.filterEmpty') }}</p>
+            <UButton color="neutral" variant="soft" size="sm" :label="t('payg.filterReset')" @click="activeFilter = 'all'" />
+          </div>
+          <div v-else :key="activeFilter" class="payg-page__grid" :class="{ 'payg-page__grid--content': !filterChanged }">
+            <PAYGSquadCard
+              v-for="(item, index) in filteredSquads"
+              :key="item.squad.id"
+              :item="item"
+              :share-ratio="shareRatioFor(item.trafficBytes)"
+              :style="!filterChanged ? { '--entry-delay': `${Math.min(index, 5) * 42}ms` } : undefined"
+            />
+          </div>
+        </Transition>
         <p class="payg-page__terms"><UIcon name="i-ph-info" aria-hidden="true" /><span>{{ t('payg.billingFootnote') }}</span></p>
       </template>
     </template>
@@ -122,10 +117,14 @@ watch(loading, value => emit('ready', !value), { immediate: true })
 .payg-page__terms { display: inline-flex; align-items: flex-start; gap: .4rem; margin: .15rem 0 0; color: var(--text-muted); font-size: .78rem; line-height: 1.5; text-wrap: pretty; }
 .payg-page__terms :deep(.iconify) { flex: 0 0 auto; margin-top: .16rem; color: var(--text-faint); font-size: .9rem; }
 .payg-page__grid--content > * { animation: payg-component 260ms cubic-bezier(.2, 0, 0, 1) both; animation-delay: var(--entry-delay, 0ms); }
+.catalog-grid-swap-enter-active, .catalog-grid-swap-leave-active { transition: opacity 130ms ease-out, transform 130ms ease-out; }
+.catalog-grid-swap-enter-from { opacity: 0; transform: translateY(4px); }
+.catalog-grid-swap-leave-to { opacity: 0; transform: translateY(-4px); }
 @media (min-width: 900px) { .payg-page__grid { gap: .85rem; } }
 @keyframes payg-component { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .payg-page__grid--content > * { animation: payg-fade 120ms ease-out both; animation-delay: 0ms; }
+  .catalog-grid-swap-enter-from, .catalog-grid-swap-leave-to { transform: none; }
 }
 @keyframes payg-fade { from { opacity: 0; } to { opacity: 1; } }
 </style>

@@ -7,19 +7,23 @@ and coupon components below remain in those supported flows.
 
 - `CatalogExperience.vue` lazily selects `PAYGPage.vue` or
   `../hourly/HourlyPage.vue`, defaults to PAYG and emits one selection haptic
-  per actual change. It shows the localized Explore heading, eyebrow, and a
-  mode-reactive subtitle beside a sliding spring mode pill. `CatalogExperience.test.ts` covers mode switching and
-  independent lazy loading. `catalogPages.ts` provides shared import identities
-  for mounting and optional preloading. After mount, one idle callback warms
-  both page chunks; it skips hidden documents, Data Saver and 2G connections,
-  and cancels pending scheduling on disposal. Demo code warms on trigger hover
-  or keyboard focus and is mounted only when requested. The mode selector and
-  demonstration trigger share one non-wrapping row; below 560px the trigger
-  collapses to a 44px icon pill with localized accessible name beside the
-  billing mode labels.
-- `CatalogFilterBar.vue` renders a profile-type filter pill strip with a
-  tab-scoped spring active indicator and per-type counts whenever a catalog
-  pane has two or more distinct network profile types.
+  per actual change. It keeps an accessible `sr-only` heading and pairs the
+  sliding spring mode pill with `ExploreModeHero.vue` (a fixed-height animated
+  hero transition strip with simplified billing copy, highlighting unlimited
+  traffic on Charge by hour). Visited panes stay mounted so filter selection
+  and live operations survive tab switches without skeleton flashes.
+  `CatalogExperience.test.ts` covers mode switching and independent lazy
+  loading. `catalogPages.ts` provides shared import identities for mounting and
+  optional preloading. After mount, one idle callback warms both page chunks;
+  it skips hidden documents, Data Saver and 2G connections, and cancels pending
+  scheduling on disposal. Demo code warms on trigger hover or keyboard focus
+  and is mounted only when requested. The mode selector and demonstration
+  trigger share one non-wrapping row; below 560px the trigger collapses to a
+  44px icon pill with localized accessible name beside the billing mode labels.
+- `CatalogFilterBar.vue` and `catalogFilter.ts` render a scrollable profile-type
+  filter pill strip with dynamic edge overflow fades, a tab-scoped spring active
+  indicator, and per-type counts whenever a catalog pane has two or more
+  distinct network profile types.
 - `CatalogChunkState.vue` loads each selected pane or demonstration independently with a structural summary-plus-grid skeleton. An explicit retry restores failed local styles and requests the same module in the open document. Switching modes discards late responses and leaves the tab bar available.
 - `BillingDemo.vue` opens from the current mode's icon-led demonstration button.
   It composes `TrafficBillingScene.vue` or `HourlyBillingScene.vue` as a persistent

@@ -22,6 +22,9 @@ export function useAdminUserMetrics(userId: MaybeRefOrGetter<string>) {
     try {
       const value = await adminOperationsApi.getUserMetrics(id, controller.signal)
       if (!active || ticket !== generation || id !== toValue(userId)) return
+      if (!Array.isArray(value?.nodes) || !Array.isArray(value?.usage) || !Array.isArray(value?.paygHistory?.nodes)) {
+        throw new Error('invalid_metrics_payload')
+      }
       metrics.value = value
       error.value = null
       samples.append(Date.parse(value.fetchedAt), !value.nodes.some(node => node.available) ? {} : { upload: value.uploadBytesPerSecond, download: value.downloadBytesPerSecond })

@@ -22,10 +22,6 @@ Multiple rules share their ingress node/host before branching by ordered rule
 identity. Separate entry hosts stay separate, and only the traced branch plus
 its shared ingress is highlighted.
 
-`RouteSpeedtestPanel.vue` opens progress, measurements, estimates and failures in
-the existing Nuxt modal. Closing the dialog does not reset the durable command
-or repeat billed probes; View results reopens the same receipt. Retry refreshes
-its status without issuing another probe. Draft changes remain independent.
 `MemberRoutingTemplateDetails.vue` shows read-only original match settings and
 exclusions when a template leaf is selected. Leaf status represents applied,
 draft, checking, unavailable or disabled routing; it never implies measured
@@ -77,12 +73,6 @@ analysis and traces come from the same backend matcher as native compilation.
 
 If preview is unavailable, the tree keeps individual configured edges and template
 leaves inspectable with error/draft status; it never infers a validated full path.
-
-`RouteSpeedtestPanel.vue` presents metered pair progress, retained results and a
-clearly labeled estimate. `useRouteSpeedtest.ts` reuses durable command keys and
-receipt polling with the owner result endpoint. Retry after a status-read error
-only refreshes the result; uncertain/partial operations never auto-repeat traffic.
-Draft changes and untraced/inactive routes cannot start a test.
 
 The automatic link continues to negotiate the client format. `MemberClientLink.vue`
 and the public page share the format and published-template controls in

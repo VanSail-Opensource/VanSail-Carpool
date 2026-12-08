@@ -2,6 +2,8 @@ package xnode
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"math/big"
 	"sort"
 	"time"
@@ -36,9 +38,47 @@ type ProfileMetrics struct {
 	PAYGHistory          PAYGNodeHistory  `json:"paygHistory"`
 }
 
+// MarshalJSON overrides promoted UserMetrics.MarshalJSON so profile fields are preserved.
+func (m ProfileMetrics) MarshalJSON() ([]byte, error) {
+	type userAlias UserMetrics
+	var activeLeases *int
+	if m.UserMetrics.includeActiveLeases {
+		value := m.UserMetrics.ActiveLeases
+		activeLeases = &value
+	}
+	nodes := m.Nodes
+	if nodes == nil {
+		nodes = []UserNodeMetric{}
+	}
+	usage := m.Usage
+	if usage == nil {
+		usage = []ProfileUsage{}
+	}
+	return json.Marshal(struct {
+		userAlias
+		ActiveLeases         *int             `json:"activeLeases,omitempty"`
+		Nodes                []UserNodeMetric `json:"nodes"`
+		Usage                []ProfileUsage   `json:"usage"`
+		UsedTrafficBytes     string           `json:"usedTrafficBytes"`
+		LifetimeTrafficBytes string           `json:"lifetimeTrafficBytes"`
+		PAYGHistory          PAYGNodeHistory  `json:"paygHistory"`
+	}{
+		userAlias:            userAlias(m.UserMetrics),
+		ActiveLeases:         activeLeases,
+		Nodes:                nodes,
+		Usage:                usage,
+		UsedTrafficBytes:     m.UsedTrafficBytes,
+		LifetimeTrafficBytes: m.LifetimeTrafficBytes,
+		PAYGHistory:          m.PAYGHistory,
+	})
+}
+
 // UserNodeMetrics never substitutes source-provider data for unavailable agents.
 func (m *Master) UserNodeMetrics(ctx context.Context, userID string) ([]UserNodeMetric, error) {
 	identity, err := m.service.repo.XNodeIdentityByUser(ctx, userID)
+	if errors.Is(err, ErrNotFound) {
+		return []UserNodeMetric{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +95,7 @@ func (m *Master) UserNodeMetrics(ctx context.Context, userID string) ([]UserNode
 		return nil, err
 	}
 	principals, err := m.service.MemberPrincipals(ctx, userID, "")
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrNotFound) {
 		return nil, err
 	}
 	now := m.service.now()

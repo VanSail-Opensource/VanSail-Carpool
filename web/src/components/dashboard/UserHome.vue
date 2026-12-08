@@ -46,7 +46,7 @@ const hasTrafficLimit = computed(() => {
   }
 })
 const showUsagePanel = computed(() => hasValidCombo.value && hasTrafficLimit.value)
-const showUsageEmptyState = computed(() => hasValidCombo.value && !dashboard.value?.statistics)
+const showUsageEmptyState = computed(() => Boolean(dashboard.value?.activePurchase) && !dashboard.value?.statistics)
 const hasUsageCard = computed(() => (showUsagePanel.value && Boolean(dashboard.value?.statistics)) || showUsageEmptyState.value)
 const hasEntitlementCard = computed(() => Boolean(dashboard.value?.activePurchase || dashboard.value?.queuedPurchase))
 const queuedCancellationNotice = shallowRef(false)

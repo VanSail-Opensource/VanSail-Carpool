@@ -50,17 +50,19 @@ type activityRewardResponse struct {
 }
 
 type activityResultResponse struct {
-	ID            string                 `json:"id"`
-	Kind          string                 `json:"kind"`
-	Outcome       string                 `json:"outcome"`
-	Message       string                 `json:"message"`
-	Reward        activityRewardResponse `json:"reward"`
-	StakeTXBMinor string                 `json:"stakeTxbMinor,omitempty"`
-	DrawID        string                 `json:"drawId,omitempty"`
-	PrizeID       string                 `json:"prizeId,omitempty"`
-	PrizeName     string                 `json:"prizeName,omitempty"`
-	BalanceAfter  model.Money            `json:"balanceAfter"`
-	CreatedAt     time.Time              `json:"createdAt"`
+	ID                 string                 `json:"id"`
+	Kind               string                 `json:"kind"`
+	Outcome            string                 `json:"outcome"`
+	Message            string                 `json:"message"`
+	Reward             activityRewardResponse `json:"reward"`
+	BaseRewardTXBMinor *string                `json:"baseRewardTxbMinor,omitempty"`
+	BoostCount         *int                   `json:"boostCount,omitempty"`
+	StakeTXBMinor      string                 `json:"stakeTxbMinor,omitempty"`
+	DrawID             string                 `json:"drawId,omitempty"`
+	PrizeID            string                 `json:"prizeId,omitempty"`
+	PrizeName          string                 `json:"prizeName,omitempty"`
+	BalanceAfter       model.Money            `json:"balanceAfter"`
+	CreatedAt          time.Time              `json:"createdAt"`
 }
 
 type activityOverviewResponse struct {
@@ -116,8 +118,15 @@ func mapCheckInResult(result activity.DailyCheckIn) activityResultResponse {
 	if result.AlreadyClaimed {
 		message = "Today's reward was already recorded."
 	}
-	return activityResultResponse{ID: result.ID, Kind: "check_in", Outcome: "complete", Message: message, Reward: reward,
+	response := activityResultResponse{ID: result.ID, Kind: "check_in", Outcome: "complete", Message: message, Reward: reward,
 		BalanceAfter: model.TXBMoney(result.BalanceAfterMinor), CreatedAt: result.CreatedAt}
+	if !result.AlreadyClaimed && result.BoostCount >= 3 && result.BaseRewardMinor > 0 {
+		base := strconv.FormatInt(result.BaseRewardMinor, 10)
+		count := result.BoostCount
+		response.BaseRewardTXBMinor = &base
+		response.BoostCount = &count
+	}
+	return response
 }
 
 func mapBetResult(result activity.BetResult) activityResultResponse {

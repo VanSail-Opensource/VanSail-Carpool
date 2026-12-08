@@ -71,7 +71,10 @@
       "homeScreen": "Home screen shortcut",
       "homeScreenHint": "Pin VanSail Carpool to your device home screen for quick access.",
       "addToHomeScreen": "Add shortcut",
-      "added": "Added"
+      "added": "Added",
+      "homeScreenAdded": "Shortcut added to your home screen.",
+      "homeScreenPendingHint": "Confirm the prompt in Telegram to pin the shortcut to your home screen.",
+      "homeScreenUnavailable": "This Telegram client could not open the home screen shortcut prompt."
     }
   }
 }

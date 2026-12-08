@@ -71,7 +71,10 @@
       "homeScreen": "桌面快捷方式",
       "homeScreenHint": "将 VanSail Carpool 固定到设备主屏幕，方便快速打开。",
       "addToHomeScreen": "添加快捷方式",
-      "added": "已添加"
+      "added": "已添加",
+      "homeScreenAdded": "已添加至设备主屏幕。",
+      "homeScreenPendingHint": "请在 Telegram 弹窗中确认，以固定到设备主屏幕。",
+      "homeScreenUnavailable": "当前 Telegram 客户端未能打开主屏幕快捷方式弹窗。"
     }
   }
 }

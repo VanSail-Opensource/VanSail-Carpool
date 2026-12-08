@@ -13,4 +13,5 @@
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+31C0-31EF, U+3200-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
 }

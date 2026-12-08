@@ -100,25 +100,5 @@
         "emptyMatch": "Add at least one domain, IP, port, network or protocol condition."
       }
     }
-  },
-  "routeSpeedtest": {
-    "resultsTitle": "Route test",
-    "resultsHint": "The test continues if you close this window. Reopen it to view progress and results.",
-    "viewResults": "View results",
-    "start": "Test route",
-    "metered": "Uses your traffic quota. Each pair: up to 32 MiB down, 8 MiB up, 60 seconds.",
-    "progress": "Pairs complete: {completed}/{total}",
-    "failed": "The route test could not start. Your route draft is retained.",
-    "uncertain": "Completed pairs are retained. Traffic-consuming commands will not repeat automatically.",
-    "measurement": "{latency} ms · ↓ {download} Mbps · ↑ {upload} Mbps",
-    "estimate": "Route estimate: {latency} ms · ↓ {download} Mbps · ↑ {upload} Mbps",
-    "status": {
-      "queued": "Waiting",
-      "processing": "Testing",
-      "succeeded": "Complete",
-      "failed": "Failed",
-      "pending_review": "Outcome uncertain",
-      "compensated": "Stopped"
-    }
   }
 }

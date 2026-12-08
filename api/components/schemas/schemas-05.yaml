@@ -226,6 +226,12 @@ ActivityResult:
       type: string
     reward:
       $ref: '../../openapi.yaml#/components/schemas/Reward'
+    baseRewardTxbMinor:
+      type: string
+      pattern: '^[0-9]+$'
+    boostCount:
+      type: integer
+      minimum: 0
     stakeTxbMinor:
       type: string
       pattern: '^[1-9]\d*$'

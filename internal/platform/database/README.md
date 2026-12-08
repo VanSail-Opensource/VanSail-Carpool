@@ -936,8 +936,7 @@ references, with revocation/barrier evidence. `xnode_probe_accounting.go` maps
 exact probe/period/target samples to the owner inside normal journal transactions.
 `xnode_probe_accounting_test.go` covers duplicates, multiplier carry, missing
 periods, late tails and successor isolation across reset/renewal/refund boundaries.
-`xnode_speedtest_operations.go` replays owner-scoped operation keys before renewed
-route/access validation. No command result bytes update financial usage.
+No command result bytes update financial usage.
 
 `xnode_firewall_search.go` streams active records and applies prefix overlap before
 page limits, without range expansion or a persisted duplicate search index.

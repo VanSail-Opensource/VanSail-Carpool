@@ -14,12 +14,12 @@ func serveStaticFile(w http.ResponseWriter, r *http.Request, name string, files 
 	extension := path.Ext(name)
 	if (extension == ".js" || extension == ".css") && strings.HasPrefix(name, "assets/") {
 		w.Header().Add("Vary", "Accept-Encoding")
-		if acceptsGzip(r.Header.Values("Accept-Encoding")) {
-			if info, err := fs.Stat(content, name+".gz"); err == nil && info.Mode().IsRegular() {
+		for _, candidate := range preferredEncodings(r.Header.Values("Accept-Encoding")) {
+			if info, err := fs.Stat(content, name+candidate.suffix); err == nil && info.Mode().IsRegular() {
 				request := r.Clone(r.Context())
-				request.URL.Path += ".gz"
+				request.URL.Path += candidate.suffix
 				w.Header().Set("Content-Type", mime.TypeByExtension(extension))
-				w.Header().Set("Content-Encoding", "gzip")
+				w.Header().Set("Content-Encoding", candidate.encoding)
 				files.ServeHTTP(writer, request)
 				return
 			}
@@ -28,26 +28,71 @@ func serveStaticFile(w http.ResponseWriter, r *http.Request, name string, files 
 	files.ServeHTTP(writer, r)
 }
 
-func acceptsGzip(headers []string) bool {
-	wildcard := false
+type staticEncodingCandidate struct {
+	encoding string
+	suffix   string
+}
+
+func preferredEncodings(headers []string) []staticEncodingCandidate {
+	brQ, hasBr := -1.0, false
+	gzipQ, hasGzip := -1.0, false
+	wildQ, hasWild := -1.0, false
 	for _, header := range headers {
 		for token := range strings.SplitSeq(header, ",") {
 			coding, params, _ := strings.Cut(token, ";")
 			name := strings.ToLower(strings.TrimSpace(coding))
-			if name != "gzip" && name != "*" {
+			if name != "br" && name != "gzip" && name != "*" {
 				continue
 			}
-			enabled := true
+			quality := 1.0
 			if params != "" {
 				key, value, ok := strings.Cut(params, "=")
-				quality, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
-				enabled = ok && strings.EqualFold(strings.TrimSpace(key), "q") && err == nil && quality > 0 && quality <= 1
+				parsed, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+				if !ok || !strings.EqualFold(strings.TrimSpace(key), "q") || err != nil || parsed < 0 || parsed > 1 {
+					quality = 0
+				} else {
+					quality = parsed
+				}
 			}
-			if name == "gzip" {
-				return enabled
+			switch name {
+			case "br":
+				brQ, hasBr = quality, true
+			case "gzip":
+				gzipQ, hasGzip = quality, true
+			case "*":
+				wildQ, hasWild = quality, true
 			}
-			wildcard = enabled
 		}
 	}
-	return wildcard
+	effective := func(q float64, explicit bool) float64 {
+		if explicit {
+			return q
+		}
+		if hasWild {
+			return wildQ
+		}
+		return 0
+	}
+	brEff := effective(brQ, hasBr)
+	gzipEff := effective(gzipQ, hasGzip)
+	candidates := make([]staticEncodingCandidate, 0, 2)
+	switch {
+	case brEff > 0 && gzipEff > 0:
+		if gzipEff > brEff {
+			candidates = append(candidates,
+				staticEncodingCandidate{encoding: "gzip", suffix: ".gz"},
+				staticEncodingCandidate{encoding: "br", suffix: ".br"},
+			)
+		} else {
+			candidates = append(candidates,
+				staticEncodingCandidate{encoding: "br", suffix: ".br"},
+				staticEncodingCandidate{encoding: "gzip", suffix: ".gz"},
+			)
+		}
+	case brEff > 0:
+		candidates = append(candidates, staticEncodingCandidate{encoding: "br", suffix: ".br"})
+	case gzipEff > 0:
+		candidates = append(candidates, staticEncodingCandidate{encoding: "gzip", suffix: ".gz"})
+	}
+	return candidates
 }

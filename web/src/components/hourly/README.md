@@ -1,6 +1,6 @@
 # Hourly member access
 
-`HourlyPage.vue` is the Charge by hour catalog entry. It composes `HourlySummary.vue` (active squads, available offers, unmetered badge, and minimum enable window without duplicating wallet totals), optional `CatalogFilterBar` when multiple profile types are present, an itemized prepayment quote card inside `ConfirmDialog`, background polling, and confirmed-action refreshes, while an error still offers a contextual retry.
+`HourlyPage.vue` is the Charge by hour catalog entry. It composes `HourlySummary.vue` (active squads, available offers, and minimum enable window without duplicating wallet totals or unmetered tags), optional `CatalogFilterBar` when multiple profile types are present, `HourlyQuoteCard.vue` inside `ConfirmDialog`, background polling, and confirmed-action refreshes, while an error still offers a contextual retry.
 
 `useHourly.ts` reads live owner-scoped state, retains request idempotency keys
 across uncertain responses, tracks existing durable operation receipts, and

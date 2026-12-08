@@ -167,12 +167,13 @@ export async function memberDesignScenarios(scenario, size) {
     await settled(page, '.affiliate-page .error-state')
   })
   if (size.name !== 'mobile') return
-  for (const [name, path, selector] of pages.filter(([name]) => ['home', 'explore-traffic', 'explore-hourly'].includes(name))) {
+  for (const [name, path, selector] of pages.filter(([name]) => ['home', 'explore-traffic', 'explore-hourly', 'diy'].includes(name))) {
     await scenario({ name: 'mobile-320-en', viewport: { width: 320, height: 812 } }, `design-${name}`, path, async page => {
       await settled(page, selector)
       assert.match(await page.locator('html').getAttribute('lang'), /^en/)
       if (name === 'explore-hourly') { await page.getByRole('button', { name: 'Charge by hour', exact: true }).click(); await settled(page, '.hourly-page__squads') }
       if (name.startsWith('explore-')) await inspectCatalogHeader(page)
+      if (name === 'diy') assert.equal(await page.locator('.diy-tabs [role="tab"]').evaluateAll(els => els.every((el, i) => i === 0 || els[i - 1].getBoundingClientRect().right <= el.getBoundingClientRect().left + 0.5)), true, 'diy: English tabs overlap')
     })
   }
   const narrow = { name: 'mobile-320-zh', viewport: { width: 320, height: 812 } }

@@ -15,6 +15,13 @@ const props = defineProps<{ result: ActivityResult; diceFace?: DiceFace }>()
 const { t } = useI18n()
 const { reducedMotion } = useMotionPreferences()
 const showFireworks = computed(() => isSuccessfulBet(props.result))
+const boostBreakdown = computed(() => {
+  if (props.result.kind !== 'check_in' || !props.result.baseRewardTxbMinor || (props.result.boostCount ?? 0) < 3) return null
+  const count = props.result.boostCount!
+  const multiplier = count % 2 === 0 ? String(count / 2) : `${Math.floor(count / 2)}.5`
+  const base = formatMemberMoney({ currency: 'TXB', minor: props.result.baseRewardTxbMinor, display: '' })
+  return t('activity.dice.boostBreakdown', { base, multiplier })
+})
 
 const rewardLabel = computed(() => {
   const reward = props.result.reward
@@ -84,7 +91,10 @@ const rewardLabel = computed(() => {
         </div>
         <div v-if="(result.kind === 'draw' || result.kind === 'check_in') && result.reward.kind !== 'none'" class="result-reward">
           <span>{{ $t('activity.reward') }}</span>
-          <strong>{{ rewardLabel }}</strong>
+          <div class="result-reward__values">
+            <strong>{{ rewardLabel }}</strong>
+            <small v-if="boostBreakdown" class="result-reward__boost">{{ boostBreakdown }}</small>
+          </div>
         </div>
       </motion.div>
     </AnimatePresence>
@@ -99,6 +109,8 @@ const rewardLabel = computed(() => {
 .result-balance span, .result-reward span { color: var(--text-muted); font-size: 0.74rem; }
 .result-balance strong, .result-reward strong { font-size: 1rem; text-align: right; }
 .result-reward { margin-top: 0.55rem; border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+.result-reward__values { display: grid; justify-items: end; gap: 0.14rem; }
+.result-reward__boost { color: #ffe7ad; font: 600 0.72rem var(--font-mono); font-variant-numeric: tabular-nums; }
 .result-prize { margin-top: 0.2rem; }
 .result-body--draw .result-reward { border-color: var(--line); background: var(--surface-raised); color: var(--text); }
 .result-body--check-in .result-balance { margin-top: 0; }

@@ -2,7 +2,7 @@
 
 - `ConfirmDialog.vue` provides the shared Nuxt UI confirmation modal with soft cancellation, rigid confirmation, heavy destructive confirmation feedback, and an opt-in truly centered header without close-control spacing. Failed actions stay inside the open modal and announce through its native alert role.
 - `CountryFlag.vue` renders bundled Iconify flags for common nodes, including the Netherlands, and an ISO regional-indicator flag fallback for every other valid country code.
-- `LoadingPlaceholder.vue` composes Nuxt UI `USkeleton` into list, form, chart and compact loading layouts. `variant`, `rows` and an optional localized `label` configure presentation only; callers retain ownership of loading/error/data state. One localized status announces loading, decorative shapes are hidden from assistive technology, and reduced motion disables the pulse. Use compact placeholders alongside retained content during refresh so editors and drafts stay mounted. Determinate usage meters and step progress retain `UProgress`; pending validation and speed-test results use compact placeholders while keeping their status text and available results.
+- `LoadingPlaceholder.vue` composes Nuxt UI `USkeleton` into list, form, chart and compact loading layouts. `variant`, `rows` and an optional localized `label` configure presentation only; callers retain ownership of loading/error/data state. One localized status announces loading, decorative shapes are hidden from assistive technology, and reduced motion disables the pulse. Use compact placeholders alongside retained content during refresh so editors and drafts stay mounted. Determinate usage meters and step progress retain `UProgress`; pending validation results use compact placeholders while keeping their status text and available results.
 - `InlineNotice.vue`, `OperationStatusNotice.vue`, `SkeletonBlock.vue`, and `StatusBadge.vue` provide status feedback, including durable operation polling failures. Notice, receipt/error state swaps, and badge presence are component-owned Motion with opacity-first reduced-motion fallbacks; global styles do not animate semantic mounts.
 - `InlineNotice.vue` forwards fallthrough attributes to its motion host explicitly;
   the presence wrapper renders a fragment and cannot inherit caller layout classes.
@@ -26,7 +26,7 @@ to their metric; the default remains the usage forecast label.
 - `DedicatedIpTag.vue`, `DedicatedIpTicketDialog.vue`, and `useTicketReveal.ts`: Clickable champagne-gold
   dedicated-IPv6 shield badge and chromeless FLIP-animated metallic pass dialog
   with pointer/orientation 3D tilt, inline Dual-Stack egress diagram, broadband
-  SLAAC isolation details, and reduced-motion focus restoration.
+  private IPv6 exit highlights, faceted gem emblem, and reduced-motion focus restoration.
 
 - `LivePrice.vue`: Compact localized indicator beside an applicable dynamic amount.
 

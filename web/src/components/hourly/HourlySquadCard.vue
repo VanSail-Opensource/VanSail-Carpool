@@ -44,7 +44,6 @@ const reason = computed(() => {
       <span v-if="enrolled && item.enrollment?.paidThrough"><UIcon name="i-ph-calendar-check" aria-hidden="true" />{{ t('hourly.paidThrough', { at: formatDateTime(item.enrollment.paidThrough) }) }}</span>
       <span v-if="enrolled"><UIcon name="i-ph-arrows-clockwise" aria-hidden="true" />{{ t('hourly.renewsWhileIdle', { rate: formatMemberMoney(item.offer.hourlyPrice) }) }}</span>
       <span v-if="!enrolled && item.requiredBalance"><UIcon name="i-ph-wallet" aria-hidden="true" />{{ t('hourly.requiredBalance', { price: formatMemberMoney(item.requiredBalance), hours }) }}</span>
-      <span v-if="!enrolled" class="hourly-squad__unmetered"><UIcon name="i-ph-infinity" aria-hidden="true" />{{ t('hourly.unmeteredTag') }}</span>
     </div>
     <div class="hourly-squad__actions">
       <span v-if="capacityContinues" class="hourly-squad__reason"><UIcon name="i-ph-info" aria-hidden="true" /><span>{{ t('hourly.capacityContinuity') }}</span></span>
@@ -79,8 +78,6 @@ const reason = computed(() => {
 .hourly-squad__facts { display: grid; gap: 0.38rem; padding: 0.62rem 0.72rem; border-radius: var(--radius-inner, 12px); background: var(--canvas-soft); border: 1px solid color-mix(in srgb, var(--line) 78%, transparent); color: var(--text-muted); font-size: 0.78rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .hourly-squad__facts > span { display: inline-flex; align-items: flex-start; gap: 0.36rem; min-width: 0; }
 .hourly-squad__facts > span :deep(.iconify) { flex: 0 0 auto; margin-top: 0.16rem; color: var(--text-faint); font-size: 0.92rem; }
-.hourly-squad__unmetered { color: var(--accent-strong); font-weight: 550; }
-.hourly-squad__unmetered :deep(.iconify) { color: var(--accent) !important; }
 .hourly-squad__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.75rem; margin-top: 0.45rem; }
 .hourly-squad__reason { display: inline-flex; align-items: flex-start; gap: 0.36rem; flex: 1 1 13rem; min-width: 0; padding: 0.42rem 0.6rem; border-radius: var(--radius-chip, 8px); border: 1px solid color-mix(in srgb, var(--warning) 28%, var(--line)); background: color-mix(in srgb, var(--warning-soft) 68%, var(--canvas-soft)); color: var(--warning); font-size: 0.76rem; line-height: 1.4; }
 .hourly-squad__reason :deep(.iconify) { flex: 0 0 auto; margin-top: 0.14rem; color: inherit; font-size: 0.92rem; }

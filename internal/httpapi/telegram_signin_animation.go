@@ -8,7 +8,10 @@ import (
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/integrations/telegram"
 )
 
-const signInAnimationTimeout = 4 * time.Second
+const (
+	signInAnimationTimeout    = 4 * time.Second
+	signInAnimationMaxTimeout = 6 * time.Second
+)
 
 var signInAnimationStep = 300 * time.Millisecond
 
@@ -27,7 +30,11 @@ func (s *Server) sendAnimatedSignInReply(ctx context.Context, message *telegram.
 		s.sendTelegramReply(ctx, message, finalReply)
 		return
 	}
-	animCtx, cancel := context.WithTimeout(ctx, signInAnimationTimeout)
+	timeout := signInAnimationTimeout
+	if extra := time.Duration(len(frames)+2) * time.Second; extra > timeout {
+		timeout = min(extra, signInAnimationMaxTimeout)
+	}
+	animCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	if draftSender, ok := s.deps.Telegram.(telegramDraftProvider); ok {
@@ -38,7 +45,7 @@ func (s *Server) sendAnimatedSignInReply(ctx context.Context, message *telegram.
 		}
 	}
 	if editor, ok := s.deps.Telegram.(telegramReplyEditProvider); ok {
-		if s.streamSignInEdits(animCtx, editor, message, frames, finalReply) {
+		if s.streamSignInEdits(animCtx, ctx, editor, message, frames, finalReply) {
 			return
 		}
 	}
@@ -60,21 +67,21 @@ func (s *Server) streamSignInDrafts(ctx context.Context, sender telegramDraftPro
 	return true
 }
 
-func (s *Server) streamSignInEdits(ctx context.Context, editor telegramReplyEditProvider, message *telegram.Message, frames []string, finalReply string) bool {
-	sentID, err := editor.ReplyMarkdownV2Message(ctx, message.Chat.ID, message.MessageID, botcommands.Limit(frames[0]))
+func (s *Server) streamSignInEdits(animCtx, finalCtx context.Context, editor telegramReplyEditProvider, message *telegram.Message, frames []string, finalReply string) bool {
+	sentID, err := editor.ReplyMarkdownV2Message(animCtx, message.Chat.ID, message.MessageID, botcommands.Limit(frames[0]))
 	if err != nil || sentID <= 0 {
 		return false
 	}
 	for _, frame := range frames[1:] {
-		if !waitSignInStep(ctx) {
+		if !waitSignInStep(animCtx) {
 			break
 		}
-		if editErr := editor.EditMarkdownV2Message(ctx, message.Chat.ID, sentID, botcommands.Limit(frame)); editErr != nil {
+		if editErr := editor.EditMarkdownV2Message(animCtx, message.Chat.ID, sentID, botcommands.Limit(frame)); editErr != nil {
 			break
 		}
 	}
-	_ = waitSignInStep(ctx)
-	if err := editor.EditMarkdownV2Message(ctx, message.Chat.ID, sentID, finalReply); err != nil {
+	_ = waitSignInStep(animCtx)
+	if err := editor.EditMarkdownV2Message(finalCtx, message.Chat.ID, sentID, finalReply); err != nil {
 		s.deps.Logger.Warn("finalize animated Telegram signin reply", "chat_id", message.Chat.ID, "message_id", sentID, "error", err)
 	}
 	return true

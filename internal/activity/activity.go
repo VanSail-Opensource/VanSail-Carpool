@@ -94,6 +94,8 @@ type DailyCheckIn struct {
 	UserID            string    `json:"userId,omitempty"`
 	LocalDate         string    `json:"localDate"`
 	Timezone          string    `json:"timezone"`
+	BaseRewardMinor   int64     `json:"baseRewardMinor,omitempty"`
+	BoostCount        int       `json:"boostCount,omitempty"`
 	RewardMinor       int64     `json:"rewardMinor"`
 	BalanceAfterMinor int64     `json:"balanceAfterMinor"`
 	AlreadyClaimed    bool      `json:"alreadyClaimed"`

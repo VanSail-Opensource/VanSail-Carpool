@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 )
 
 var (
@@ -62,4 +63,16 @@ func BoostRewardMinor(baseMinor int64, count int) (int64, error) {
 		return 0, fmt.Errorf("%w: boosted reward exceeds supported amount", ErrInvalidInput)
 	}
 	return value.Int64(), nil
+}
+
+// BoostMultiplierLabel formats the >1x boost multiplier ("1.5", "2", "2.5", ...)
+// for boostCount >= 3, or returns "" when no extra multiplier applies.
+func BoostMultiplierLabel(count int) string {
+	if count < 3 {
+		return ""
+	}
+	if count%2 == 0 {
+		return strconv.Itoa(count / 2)
+	}
+	return fmt.Sprintf("%d.5", count/2)
 }

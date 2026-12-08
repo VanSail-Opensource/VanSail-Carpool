@@ -32,6 +32,5 @@ Ask 2–3 targeted questions:
 
 ## 5. Escalation boundaries
 
-- Route speed tests consume metered traffic and can only be started by the member in the Mini App.
 - Never invent node health, server logs or IP reputation guarantees that the API does not return.
 - If a node is unavailable across endpoints, tell the member clearly and offer available alternatives from live reads.

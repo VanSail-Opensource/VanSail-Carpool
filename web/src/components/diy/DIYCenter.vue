@@ -41,7 +41,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
     <UButton v-if="state.error.value && !state.view.value" class="justify-self-start" variant="outline" :label="t('common.tryAgain')" @click="state.load(true)" />
     <template v-if="state.view.value">
       <div ref="tabRoot" class="diy-categories">
-        <UTabs class="diy-tabs" :items="tabs" :model-value="activeTab" @update:model-value="selectTab" :unmount-on-hide="false" variant="pill" color="neutral" size="sm" :ui="{ root: 'w-full min-w-0 gap-5', list: 'w-full min-w-0 max-w-full overflow-x-auto p-1 rounded-xl', trigger: 'shrink-0 flex-1 min-h-11 px-3 gap-2', leadingIcon: 'size-4 shrink-0', label: 'shrink-0 whitespace-nowrap text-xs sm:text-sm', content: 'min-w-0' }">
+        <UTabs class="diy-tabs" :items="tabs" :model-value="activeTab" @update:model-value="selectTab" :unmount-on-hide="false" variant="pill" color="neutral" size="sm" :ui="{ root: 'w-full min-w-0 gap-5', list: 'w-full min-w-0 max-w-full overflow-x-auto p-1 rounded-xl gap-1', trigger: 'grow shrink-0 basis-auto min-w-fit min-h-11 px-3 gap-2', leadingIcon: 'size-4 shrink-0', label: 'shrink-0 whitespace-nowrap text-xs sm:text-sm', content: 'min-w-0' }">
           <template #content="{ item }">
             <div v-if="['connection', 'xhttp'].includes(item.value)" class="grid gap-4 min-w-0">
               <DIYSplitProfiles v-if="item.value === 'xhttp'" v-model="state.splitProfiles.value" :hosts="state.view.value.splitHosts ?? []" :disabled="state.submitting.value" :error="state.errors.value.splitProfiles ? t(`diy.errors.${state.errors.value.splitProfiles}`) : undefined" />
@@ -83,10 +83,12 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
 .diy-save-actions { display: flex; gap: .5rem; }
 .diy-tabs { min-width: 0; max-width: 100%; }
 .diy-categories { position: relative; min-width: 0; }
-.diy-tabs :deep([role="tablist"]) { scrollbar-width: thin; scrollbar-color: var(--line) transparent; scroll-padding-inline: .5rem; }
-.diy-overflow { position: absolute; top: .25rem; height: 2.75rem; width: .8rem; display: grid; place-items: center; pointer-events: none; color: var(--text-muted); background: var(--surface-raised); }
-.diy-overflow--before { left: 0; }
-.diy-overflow--after { right: 0; }
+.diy-tabs :deep([role="tablist"]) { scrollbar-width: none; scroll-snap-type: inline proximity; scroll-padding-inline: 1.75rem; }
+.diy-tabs :deep([role="tablist"]::-webkit-scrollbar) { display: none; }
+.diy-tabs :deep([role="tab"]) { scroll-snap-align: start; }
+.diy-overflow { position: absolute; top: .25rem; height: 2.75rem; width: 2rem; display: flex; align-items: center; pointer-events: none; color: var(--text-muted); font-size: .78rem; }
+.diy-overflow--before { left: 0; justify-content: flex-start; padding-inline-start: .22rem; border-radius: .75rem 0 0 .75rem; background: linear-gradient(to right, var(--surface-raised) 38%, transparent); }
+.diy-overflow--after { right: 0; justify-content: flex-end; padding-inline-end: .22rem; border-radius: 0 .75rem .75rem 0; background: linear-gradient(to left, var(--surface-raised) 38%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
   .diy-tabs :deep([role="tabpanel"][data-state="active"]) { animation: diy-enter .16s ease-out; }
   .diy-center :deep(button) { transition: color .14s, background-color .14s, opacity .14s, transform .14s; }

@@ -1019,19 +1019,7 @@ Access pruning also fences the authoritative compile revision and defers across
 a purchase boundary. A concurrent entitlement/endpoint change rejects stale
 cleanup instead of removing routes under newly granted access.
 
-## Metered route speedtests
-
-`route_speedtest_types.go` defines owner-scoped start/result contracts.
-`route_speedtest.go` authorizes a saved active revision and successful trace,
-checks synchronized native nodes/capabilities, and reuses durable receipts.
-`route_speedtest_worker.go` visits adjacent pairs in order; intent/results live
-in existing operation items. `route_speedtest_pair.go` uses the per-node command
-queue with administrator URLs, 32 MiB download, 8 MiB upload and 60 seconds per
-pair. Waiting stays outside the send queue, leaving traffic ACKs independent.
-`route_speedtest_results.go` exposes public IDs/measurements and estimates
-latency by summing medians, with each bandwidth direction taking its minimum.
-Command-result byte counts never bill. `route_speedtest_test.go` covers estimates,
-sanitization, owner isolation, partial recovery and uncertain-command non-replay.
+## Metered probe compatibility
 
 `metered_probe_types.go` defines the minimal durable probe-to-origin reference.
 `metered_probes.go` grants one unique short-lived identity per operation pair,
@@ -1698,11 +1686,6 @@ Named standalone services reject the reserved `member-probe-`, `member-payg-`,
 credentials or quota. These names belong to internal principal dispatch and
 cannot represent standalone access.
 `named_services_test.go` verifies rejection leaves principal and period counts unchanged.
-
-`route_speedtest_recovery_test.go` verifies that transient routing-plan reads,
-cancellation and unavailable dependencies leave a speedtest pair unattempted.
-Only typed invalid, conflicting or missing access closes it as access-changed;
-no failed read is treated as evidence authorizing or consuming probe traffic.
 
 Routing migration and deployment preserve admitted generations on dependency read
 failures. Compilation propagates an incomplete read instead of publishing an

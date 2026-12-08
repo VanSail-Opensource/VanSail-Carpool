@@ -34,6 +34,10 @@
       "rollingTitle": "正在掷出今日骰子",
       "rollingHint": "正在抽取今日签到奖励…",
       "landingHint": "骰子即将落定…",
+      "multiplyingTitle": "群组助力加成中",
+      "multiplyingHint": "正在应用 {multiplier}× 群组助力倍率…",
+      "multiplierChip": "{multiplier}× 助力加成",
+      "boostBreakdown": "基础 +{base} × {multiplier}",
       "rolledFace": "掷出 {face} 点",
       "ariaRolling": "每日签到骰子正在滚动",
       "ariaRolled": "每日签到骰子落定为 {face} 点"

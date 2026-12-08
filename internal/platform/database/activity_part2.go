@@ -55,6 +55,7 @@ func (s *Store) retryAttempt_claimDailyActivity(ctx context.Context, userID, loc
 		}
 		rewardMinor += offset
 	}
+	baseMinor := rewardMinor
 	rewardMinor, err = activity.BoostRewardMinor(rewardMinor, boostCount)
 	if err != nil {
 		return activity.DailyCheckIn{}, err
@@ -78,5 +79,11 @@ func (s *Store) retryAttempt_claimDailyActivity(ctx context.Context, userID, loc
 	if err := tx.Commit(); err != nil {
 		return activity.DailyCheckIn{}, err
 	}
-	return s.dailyCheckInByID(ctx, checkInID)
+	claimed, err := s.dailyCheckInByID(ctx, checkInID)
+	if err != nil {
+		return activity.DailyCheckIn{}, err
+	}
+	claimed.BaseRewardMinor = baseMinor
+	claimed.BoostCount = boostCount
+	return claimed, nil
 }

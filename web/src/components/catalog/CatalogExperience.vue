@@ -6,19 +6,21 @@ import { useI18n } from '@/i18n'
 import { selectionHaptic } from '@/utils/telegram'
 import CatalogChunkState from './CatalogChunkState.vue'
 import { catalogPages, preloadCatalogPages } from './catalogPages'
+import ExploreModeHero from './ExploreModeHero.vue'
 
 const loadBillingDemo = () => import('./BillingDemo.vue')
 
 const { t } = useI18n()
 const { reducedMotion } = useMotionPreferences()
 const mode = shallowRef<'payg' | 'combo'>('payg')
+const hourlyVisited = shallowRef(false)
 const direction = shallowRef<1 | -1>(1)
+const switchSeq = shallowRef(0)
 const demoOpen = shallowRef(false)
 const demoTrigger = shallowRef<globalThis.HTMLElement | null>(null)
 const pillTransition = computed(() => reducedMotion.value
   ? { duration: 0 }
-  : { type: 'spring' as const, duration: 0.4, bounce: 0 })
-const subtitleKey = computed(() => mode.value === 'payg' ? 'payg.exploreSubtitleTraffic' : 'payg.exploreSubtitleHourly')
+  : { type: 'spring' as const, duration: 0.36, bounce: 0 })
 
 function openDemo(event: globalThis.MouseEvent): void {
   demoTrigger.value = event.currentTarget instanceof globalThis.HTMLElement ? event.currentTarget : null
@@ -41,20 +43,16 @@ function selectMode(next: 'payg' | 'combo'): void {
   if (mode.value === next) return
   selectionHaptic()
   direction.value = next === 'combo' ? 1 : -1
+  if (next === 'combo') hourlyVisited.value = true
   mode.value = next
+  switchSeq.value++
 }
 </script>
 
 <template>
   <div class="page catalog-experience">
+    <h1 class="sr-only">{{ t(mode === 'payg' ? 'payg.title' : 'hourly.title') }}</h1>
     <header class="catalog-experience__hero">
-      <div class="catalog-experience__title">
-        <span class="catalog-experience__eyebrow"><i aria-hidden="true" />{{ t('payg.exploreEyebrow') }}</span>
-        <h1>{{ t('nav.explore') }}</h1>
-        <Transition name="catalog-sub" mode="out-in">
-          <p :key="mode" class="catalog-experience__subtitle">{{ t(subtitleKey) }}</p>
-        </Transition>
-      </div>
       <div class="catalog-experience__bar">
         <div class="catalog-experience__modes" role="group" :aria-label="t('payg.mode')">
           <div class="catalog-experience__tab">
@@ -62,6 +60,7 @@ function selectMode(next: 'payg' | 'combo'): void {
               v-if="mode === 'payg'"
               layout-id="catalog-mode-pill"
               class="catalog-experience__indicator"
+              :style="{ borderRadius: '999px' }"
               :transition="pillTransition"
               aria-hidden="true"
             />
@@ -81,6 +80,7 @@ function selectMode(next: 'payg' | 'combo'): void {
               v-if="mode === 'combo'"
               layout-id="catalog-mode-pill"
               class="catalog-experience__indicator"
+              :style="{ borderRadius: '999px' }"
               :transition="pillTransition"
               aria-hidden="true"
             />
@@ -110,42 +110,40 @@ function selectMode(next: 'payg' | 'combo'): void {
           @click="openDemo"
         />
       </div>
+      <ExploreModeHero :mode="mode" :direction="direction" :switch-seq="switchSeq" />
     </header>
-    <div :key="mode" class="catalog-experience__content" :style="{ '--tab-shift': `${direction * 8}px` }">
-      <CatalogChunkState :load="mode === 'payg' ? catalogPages.traffic : catalogPages.hourly" />
+    <div class="catalog-experience__content" :style="{ '--tab-shift': `${direction * 8}px` }">
+      <div v-show="mode === 'payg'" class="catalog-experience__pane" :class="{ 'catalog-experience__pane--enter': switchSeq > 0 && mode === 'payg' }">
+        <CatalogChunkState :load="catalogPages.traffic" />
+      </div>
+      <div v-if="hourlyVisited" v-show="mode === 'combo'" class="catalog-experience__pane" :class="{ 'catalog-experience__pane--enter': switchSeq > 0 && mode === 'combo' }">
+        <CatalogChunkState :load="catalogPages.hourly" />
+      </div>
     </div>
     <CatalogChunkState v-if="demoOpen" :load="loadBillingDemo" v-model:open="demoOpen" :mode="mode === 'payg' ? 'traffic' : 'hourly'" :return-focus="demoTrigger" />
   </div>
 </template>
 
 <style scoped>
-.catalog-experience { min-width: 0; max-width: var(--page-width-standard); margin-inline: auto; }
-.catalog-experience__hero { display: grid; gap: .85rem; margin-bottom: 1rem; }
-.catalog-experience__title { display: grid; gap: .32rem; animation: catalog-stage-in 260ms cubic-bezier(.2, 0, 0, 1) both; }
-.catalog-experience__eyebrow { display: inline-flex; align-items: center; gap: .4rem; color: var(--accent); font: 600 .75rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
-.catalog-experience__eyebrow i { width: .38rem; height: .38rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
-.catalog-experience__title h1 { margin: 0; font-size: var(--page-title-size); font-weight: 650; letter-spacing: var(--page-title-tracking); line-height: 1.2; text-wrap: balance; color: var(--text-strong); }
-.catalog-experience__subtitle { margin: 0; max-width: 56ch; color: var(--text-muted); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
-.catalog-experience__bar { display: flex; flex-wrap: nowrap; align-items: center; gap: .5rem; min-width: 0; animation: catalog-stage-in 260ms 70ms cubic-bezier(.2, 0, 0, 1) both; }
+.catalog-experience { isolation: isolate; min-width: 0; max-width: var(--page-width-standard); margin-inline: auto; }
+.catalog-experience__hero { display: grid; gap: .68rem; margin-bottom: .9rem; }
+.catalog-experience__bar { display: flex; flex-wrap: nowrap; align-items: center; gap: .5rem; min-width: 0; }
 .catalog-experience__modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 auto; gap: .22rem; min-width: 0; max-width: 26rem; padding: .22rem; border: 1px solid var(--line); border-radius: 999px; background: var(--canvas-soft); box-shadow: inset 0 1px 2px rgb(0 0 0 / .24); }
-.catalog-experience__tab { position: relative; min-width: 0; }
+.catalog-experience__tab { position: relative; min-width: 0; transition: transform var(--press-duration, 150ms) ease-out; }
+.catalog-experience__tab:active { transform: scale(var(--press-scale, 0.96)); }
 .catalog-experience__indicator { position: absolute; inset: 0; z-index: 0; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--accent-line); box-shadow: inset 0 1px 0 rgb(255 255 255 / .09), 0 4px 12px rgb(0 0 0 / .22); }
-.catalog-experience__mode-btn { position: relative; z-index: 1; width: 100%; justify-content: center; min-width: 0; min-height: 44px; border-radius: 999px; color: var(--text-muted); -webkit-tap-highlight-color: transparent; transition: color 150ms cubic-bezier(.2, 0, 0, 1), transform var(--press-duration, 150ms) ease-out; }
-.catalog-experience__mode-btn:not(:disabled):active { transform: scale(var(--press-scale, 0.96)); }
-.catalog-experience__mode-btn.is-active { color: var(--text-strong); font-weight: 600; }
+.catalog-experience__mode-btn { position: relative; z-index: 1; width: 100%; justify-content: center; min-width: 0; min-height: 44px; border-radius: 999px; color: var(--text-muted); font-weight: 580; -webkit-tap-highlight-color: transparent; transition: color 150ms cubic-bezier(.2, 0, 0, 1); }
+.catalog-experience__mode-btn.is-active { color: var(--text-strong); }
 .catalog-experience__mode-btn.is-active :deep([data-slot='leadingIcon']) { color: var(--accent); }
 .catalog-experience__demo { position: relative; flex: 0 0 auto; min-width: 44px; min-height: 44px; height: 44px; margin-inline-start: auto; padding-inline: .85rem .95rem; border: 1px solid var(--accent-line); border-radius: 999px; color: var(--accent-strong); background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); -webkit-tap-highlight-color: transparent; transition: background-color 150ms ease-out, border-color 150ms ease-out, transform var(--press-duration, 150ms) ease-out; }
 .catalog-experience__demo:not(:disabled):active { transform: scale(var(--press-scale, 0.96)); }
 .catalog-experience__demo :deep([data-slot='leadingIcon']) { transform: translateX(0.5px); font-size: 1.15rem; }
-.catalog-experience__content { animation: catalog-content-enter 160ms cubic-bezier(.2, 0, 0, 1) both; }
-.catalog-sub-enter-active, .catalog-sub-leave-active { transition: opacity 150ms cubic-bezier(.2, 0, 0, 1), transform 150ms cubic-bezier(.2, 0, 0, 1); }
-.catalog-sub-enter-from { opacity: 0; transform: translateY(4px); }
-.catalog-sub-leave-to { opacity: 0; transform: translateY(-4px); }
+.catalog-experience__pane { min-width: 0; }
+.catalog-experience__pane--enter { animation: catalog-content-enter 160ms cubic-bezier(.2, 0, 0, 1) both; }
 @media (hover: hover) and (pointer: fine) {
   .catalog-experience__mode-btn:not(.is-active):hover { color: var(--text); }
   .catalog-experience__demo:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent-soft) 95%, var(--surface-raised)); }
 }
-@keyframes catalog-stage-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes catalog-content-enter { from { opacity: 0; transform: translateX(var(--tab-shift, 8px)); } to { opacity: 1; transform: none; } }
 @media (max-width: 560px) {
   .catalog-experience__modes { max-width: none; }
@@ -158,9 +156,8 @@ function selectMode(next: 'payg' | 'combo'): void {
   .catalog-experience__mode-btn :deep([data-slot='leadingIcon']) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .catalog-experience__title, .catalog-experience__bar { animation: none; }
-  .catalog-experience__content { animation: catalog-content-fade 100ms ease-out both; }
-  .catalog-sub-enter-from, .catalog-sub-leave-to { transform: none; }
+  .catalog-experience__tab:active { transform: none; }
+  .catalog-experience__pane--enter { animation: catalog-content-fade 100ms ease-out both; }
 }
 @keyframes catalog-content-fade { from { opacity: 0; } to { opacity: 1; } }
 </style>

@@ -1,9 +1,12 @@
 {
   "payg": {
     "title": "Charge by traffic",
-    "exploreEyebrow": "Access catalog",
-    "exploreSubtitleTraffic": "Automatic 1 GiB blocks per node as you browse — no fixed subscription required.",
-    "exploreSubtitleHourly": "Prepay a minimum window for unmetered traffic; enabled squads renew every hour.",
+    "exploreHero": {
+      "trafficTitle": "Pay per 1 GiB",
+      "trafficHint": "Automatic blocks, no fixed plan",
+      "hourlyTitle": "Unlimited traffic",
+      "hourlyHint": "Prepay a window, renews hourly"
+    },
     "combo": "Charge by hour",
     "mode": "Billing view",
     "paneLoadFailed": "This part of Explore could not load. Retry now or switch to another tab.",

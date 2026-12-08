@@ -352,10 +352,6 @@ errors/retry, empty data, exact large counters and late responses. Log updates
 are synthetic and traced as logs:<node ID>; close/pause must stop polling.
 `delete-error` retains endpoint rows and reports a localized action failure.
 
-Routing flags `speedtest-start-error`, `speedtest-poll-error` and
-`speedtest-uncertain` exercise same-key lost replies, status-only retry, progressive
-pairs and retained partial results. The fixture never sends agent commands.
-
 `diy-audit.ts` extends the routing fixture with DIY revision/receipt scenarios.
 `RoutingAudit.vue` mounts DIY Center with `?diy`; add `populated`, `slow`,
 `load-error`, `save-error`, `lost-reply` or `deployment-error`. Run the manual

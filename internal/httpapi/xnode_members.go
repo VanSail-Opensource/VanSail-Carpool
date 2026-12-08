@@ -29,8 +29,6 @@ func (s *Server) mountXNodeMembers(router chi.Router) {
 		router.Post("/routing/templates", s.xnodeCreateMemberRoutingTemplate)
 		router.Put("/routing/templates/{id}", s.xnodeUpdateMemberRoutingTemplate)
 		router.Delete("/routing/templates/{id}", s.xnodeDeleteMemberRoutingTemplate)
-		router.Post("/routing/speedtests", s.xnodeStartRouteSpeedtest)
-		router.Get("/routing/speedtests/{id}", s.xnodeRouteSpeedtestResult)
 	})
 }
 func (s *Server) xnodeMemberMetrics(w http.ResponseWriter, r *http.Request) {

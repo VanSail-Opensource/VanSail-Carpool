@@ -33,9 +33,15 @@ func FormatCheckInWithMoney(copy Copy, result activity.DailyCheckIn, averageMino
 			tone = copy.SignInEqual
 		}
 	}
+	rewardText := "+" + reward.Display
+	if !result.AlreadyClaimed && result.BaseRewardMinor > 0 {
+		if mult := activity.BoostMultiplierLabel(result.BoostCount); mult != "" {
+			rewardText += " (×" + mult + ")"
+		}
+	}
 	lines := []string{
 		escapeMarkdownV2(tone),
-		"🎁 *" + escapeMarkdownV2(copy.SignInReward) + ":* " + escapeMarkdownV2("+"+reward.Display),
+		"🎁 *" + escapeMarkdownV2(copy.SignInReward) + ":* " + escapeMarkdownV2(rewardText),
 		"💰 *" + escapeMarkdownV2(copy.BalanceLabel) + ":* " + escapeMarkdownV2(balance.Display),
 	}
 	return Limit(strings.Join(lines, "\n"))
@@ -44,14 +50,30 @@ func FormatCheckInWithMoney(copy Copy, result activity.DailyCheckIn, averageMino
 // FormatCheckInAnimationFrames returns progressive MarkdownV2 text frames for a
 // freshly claimed check-in, or nil when the check-in was already claimed today.
 func FormatCheckInAnimationFrames(copy Copy, result activity.DailyCheckIn, reward model.Money) []string {
+	return FormatCheckInAnimationFramesWithBase(copy, result, model.TXBMoney(result.BaseRewardMinor), reward)
+}
+
+// FormatCheckInAnimationFramesWithBase renders progressive MarkdownV2 frames
+// with member-formatted base and final rewards, adding multiplying surge frames
+// whenever the group boost multiplier exceeds 1x.
+func FormatCheckInAnimationFramesWithBase(copy Copy, result activity.DailyCheckIn, baseReward, reward model.Money) []string {
 	if result.AlreadyClaimed {
 		return nil
 	}
-	return []string{
+	frames := []string{
 		Limit(escapeMarkdownV2(copy.SignInRolling)),
 		Limit(escapeMarkdownV2(copy.SignInTallying) + "\n" + "🎁 *" + escapeMarkdownV2(copy.SignInReward) + ":* " + escapeMarkdownV2("•••")),
-		Limit(escapeMarkdownV2(copy.SignInRevealing) + "\n" + "🎁 *" + escapeMarkdownV2(copy.SignInReward) + ":* " + escapeMarkdownV2("+"+reward.Display)),
 	}
+	mult := activity.BoostMultiplierLabel(result.BoostCount)
+	if mult != "" && result.BaseRewardMinor > 0 {
+		frames = append(frames,
+			Limit(escapeMarkdownV2(copy.SignInRevealing)+"\n"+"🎁 *"+escapeMarkdownV2(copy.SignInReward)+":* "+escapeMarkdownV2("+"+baseReward.Display)),
+			Limit(escapeMarkdownV2(copy.SignInBoosting)+"\n"+"🎁 *"+escapeMarkdownV2(copy.SignInReward)+":* "+escapeMarkdownV2("+"+baseReward.Display+" × "+mult)+" ⚡"),
+			Limit(escapeMarkdownV2(copy.SignInBoosted)+"\n"+"🎁 *"+escapeMarkdownV2(copy.SignInReward)+":* "+escapeMarkdownV2("+"+baseReward.Display+" × "+mult+" = +"+reward.Display)),
+		)
+		return frames
+	}
+	return append(frames, Limit(escapeMarkdownV2(copy.SignInRevealing)+"\n"+"🎁 *"+escapeMarkdownV2(copy.SignInReward)+":* "+escapeMarkdownV2("+"+reward.Display)))
 }
 
 // FormatStart renders the bot entry-point sentence without a title.

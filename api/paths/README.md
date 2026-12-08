@@ -240,9 +240,6 @@ A zero-hour release requires the exact active ban generation.
 
 `api-v1-admin-xnode-nodes-id-logs.yaml` documents the admin-only selected-node live log buffer. `api-v1-admin-xnode-metrics.yaml` documents summary=true polling without fleet log payloads.
 
-`api-v1-xnode-routing-speedtests.yaml` defines idempotent owner-scoped starts.
-`api-v1-xnode-routing-speedtests-id.yaml` returns durable pair results/estimates.
-
 `api-v1-xnode-diy.yaml` provides owner reads and atomic saves; `api-v1-xnode-diy-preview.yaml` validates both draft sections without persistence.
 
 `api-v1-payg.yaml` describes private authenticated PAYG reads; it exposes no purchase/enrollment switch or arbitrary member selector.

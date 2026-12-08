@@ -51,6 +51,8 @@ type Copy struct {
 	SignInRolling         string
 	SignInTallying        string
 	SignInRevealing       string
+	SignInBoosting        string
+	SignInBoosted         string
 	GroupBoostRequired    string
 	GroupBoostUnavailable string
 	DeductUsage           string
@@ -94,6 +96,8 @@ func englishCopy() Copy {
 		SignInRolling:         "🎲 Rolling today's check-in dice...",
 		SignInTallying:        "🎲 Tallying today's check-in reward...",
 		SignInRevealing:       "✨ Revealing today's reward...",
+		SignInBoosting:        "⚡ Applying group boost multiplier...",
+		SignInBoosted:         "🚀 Boost multiplier applied!",
 		GroupBoostRequired:    "Check-in refused: you have not boosted the group yet. Add at least one active boost to receive activity rewards.",
 		GroupBoostUnavailable: "Group boost verification is temporarily unavailable. Please try again.",
 		DeductUsage:           "Reply to a member with /deduct <amount>.", DeductRejected: "The deduction could not be completed.", DeductSucceeded: "The balance was deducted.",
@@ -115,6 +119,8 @@ func chineseCopy() Copy {
 		SignInRolling:         "🎲 正在掷出今日签到骰子…",
 		SignInTallying:        "🎲 正在结算今日签到奖励…",
 		SignInRevealing:       "✨ 即将揭晓今日奖励…",
+		SignInBoosting:        "⚡ 正在触发群组助力倍率加成…",
+		SignInBoosted:         "🚀 助力倍率加成生效！",
 		GroupBoostRequired:    "签到被拒绝：你尚未为群组助力。至少保持一次有效助力后才能获得活动奖励。",
 		GroupBoostUnavailable: "暂时无法验证群组助力，请稍后再试。",
 		DeductUsage:           "请回复一位成员的消息后使用 /deduct <金额>。", DeductRejected: "扣减未能完成。", DeductSucceeded: "余额已扣减。",

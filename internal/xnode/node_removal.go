@@ -80,25 +80,28 @@ func (s *Service) removeNode(ctx context.Context, id, actor, operation string) (
 	if node.RetiredAt != nil {
 		return true, nil
 	}
-	s.mu.Lock()
-	nodes, err := s.repo.XNodeNodes(ctx)
-	if err != nil {
-		return false, err
-	}
-	for _, other := range nodes {
-		if other.ID != id && other.Mode == NodeModeReverseProxy && other.EntryNodeID == id && other.RetiredAt == nil {
-			return false, ErrConflict
+	err = func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		nodes, loadErr := s.repo.XNodeNodes(ctx)
+		if loadErr != nil {
+			return loadErr
 		}
-	}
-	version, err := s.removalVersion(ctx, id)
-	var changes []RoutingPlan
-	if err == nil {
-		changes, err = s.prepareRemovalRoutes(ctx, id)
-	}
-	if err == nil {
-		err = repo.PrepareXNodeRemoval(ctx, id, version, changes...)
-	}
-	s.mu.Unlock()
+		for _, other := range nodes {
+			if other.ID != id && other.Mode == NodeModeReverseProxy && other.EntryNodeID == id && other.RetiredAt == nil {
+				return ErrConflict
+			}
+		}
+		version, versionErr := s.removalVersion(ctx, id)
+		if versionErr != nil {
+			return versionErr
+		}
+		changes, routeErr := s.prepareRemovalRoutes(ctx, id)
+		if routeErr != nil {
+			return routeErr
+		}
+		return repo.PrepareXNodeRemoval(ctx, id, version, changes...)
+	}()
 	if err != nil {
 		return false, err
 	}
@@ -143,7 +146,7 @@ func (s *Service) removeNode(ctx context.Context, id, actor, operation string) (
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	version, err = s.removalVersion(ctx, id)
+	version, err := s.removalVersion(ctx, id)
 	if err != nil {
 		return false, err
 	}

@@ -34,6 +34,10 @@
       "rollingTitle": "Rolling today's dice",
       "rollingHint": "Rolling your daily check-in reward…",
       "landingHint": "Settling on today's face…",
+      "multiplyingTitle": "Group boost active",
+      "multiplyingHint": "Applying your {multiplier}× group boost multiplier…",
+      "multiplierChip": "{multiplier}× boost",
+      "boostBreakdown": "Base +{base} × {multiplier}",
       "rolledFace": "Rolled a {face}",
       "ariaRolling": "Daily check-in dice rolling",
       "ariaRolled": "Daily check-in dice landed on {face}"

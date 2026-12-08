@@ -2,6 +2,7 @@ package xnode
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"strconv"
 	"time"
@@ -31,7 +32,16 @@ func (c *profileCounters) add(row DailyUsage) error {
 }
 
 func (s *Service) profileAccounting(ctx context.Context, userID string, result ProfileMetrics) (ProfileMetrics, error) {
+	now := s.now().UTC()
+	start := time.Date(now.Year(), now.Month(), now.Day()-6, 0, 0, 0, 0, time.UTC)
 	identity, err := s.repo.XNodeIdentityByUser(ctx, userID)
+	if errors.Is(err, ErrNotFound) {
+		result.UsedTrafficBytes, result.LifetimeTrafficBytes = "0", "0"
+		for day := start; !day.After(now); day = day.AddDate(0, 0, 1) {
+			result.Usage = append(result.Usage, ProfileUsage{Date: day.Format(time.DateOnly), UploadBytes: "0", DownloadBytes: "0", WeightedBytes: "0", LegacyBytes: "0", NativeWeightedBytes: "0"})
+		}
+		return result, nil
+	}
 	if err != nil {
 		return result, err
 	}
@@ -40,8 +50,6 @@ func (s *Service) profileAccounting(ctx context.Context, userID string, result P
 		return result, err
 	}
 	result.UsedTrafficBytes, result.LifetimeTrafficBytes = statistics.UsedTrafficBytes, statistics.LifetimeTrafficBytes
-	now := s.now().UTC()
-	start := time.Date(now.Year(), now.Month(), now.Day()-6, 0, 0, 0, 0, time.UTC)
 	usage, err := s.repo.XNodeUsage(ctx, identity.ProxyUserID, start, now)
 	if err != nil {
 		return result, err

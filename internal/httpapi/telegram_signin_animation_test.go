@@ -99,4 +99,18 @@ func TestAnimatedSignInReplyPaths(t *testing.T) {
 			t.Fatalf("unexpected minimal calls: %v", tg.sent)
 		}
 	})
+
+	t.Run("boosted multiplier frames", func(t *testing.T) {
+		boosted := activity.DailyCheckIn{BaseRewardMinor: 100, BoostCount: 3, RewardMinor: 150, BalanceAfterMinor: 450}
+		boostFrames := botcommands.FormatCheckInAnimationFramesWithBase(copyText, boosted, model.TXBMoney(100), model.TXBMoney(150))
+		if len(boostFrames) != 5 {
+			t.Fatalf("expected 5 frames for >1x boost, got %d: %v", len(boostFrames), boostFrames)
+		}
+		tg := &fakeAnimatedTelegram{draftErr: errors.New("unsupported")}
+		srv := &Server{deps: Dependencies{Telegram: tg, Logger: logger}}
+		srv.sendAnimatedSignInReply(context.Background(), msg, boostFrames, "final-boosted")
+		if len(tg.replied) != 1 || len(tg.edits) != 5 || tg.edits[4] != "final-boosted" {
+			t.Fatalf("unexpected boosted edit calls: replied=%d edits=%v", len(tg.replied), tg.edits)
+		}
+	})
 }

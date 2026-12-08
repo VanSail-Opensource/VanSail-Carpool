@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { readdirSync, readFileSync } from 'node:fs'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { gzipSync } from 'node:zlib'
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib'
 
 import ui from '@nuxt/ui/vite'
 import vue from '@vitejs/plugin-vue'
@@ -87,7 +87,11 @@ async function precompressAssets(directory: string) {
     const path = join(directory, name)
     const source = await readFile(path)
     if (source.length < 1024) continue
-    const gzip = gzipSync(source, { level: 6 })
+    const brotli = brotliCompressSync(source, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 9 },
+    })
+    if (brotli.length < source.length) await writeFile(path + '.br', brotli)
+    const gzip = gzipSync(source, { level: 9 })
     if (gzip.length < source.length) await writeFile(path + '.gz', gzip)
   }
 }
@@ -167,6 +171,26 @@ export default defineConfig({
       },
     }),
     {
+      name: 'stub-unused-unovis-maplibre-worker',
+      enforce: 'pre',
+      resolveId(source, importer) {
+        if (importer?.replace(/\\/g, '/').includes('/@unovis/ts/components/leaflet-map/') && source === './modules/map.js') {
+          return '\0unused-unovis-leaflet-map'
+        }
+        if (source.endsWith('maplibre-worker-source.js') || source === 'maplibre-gl') {
+          return '\0unused-unovis-maplibre'
+        }
+      },
+      load(id) {
+        if (id === '\0unused-unovis-leaflet-map') {
+          return 'export const initialMapCenter = [36, 14]; export const initialMapZoom = 1.9; export async function setupMap() { return {} } export function updateTopoJson() {}'
+        }
+        if (id === '\0unused-unovis-maplibre') {
+          return 'export default ""; export const version = "";'
+        }
+      },
+    },
+    {
       name: 'validate-locale-parity',
       buildStart: validateLocaleParity,
     },
@@ -189,18 +213,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      'lottie-web': fileURLToPath(new URL('./node_modules/lottie-web/build/player/lottie_light.js', import.meta.url)),
     },
   },
   optimizeDeps: {
     entries: ['index.html', 'admin.html', 'subscription.html'],
-    include: [
-      '@tiptap/core', '@tiptap/vue-3', '@tiptap/markdown', '@tiptap/starter-kit',
-      'prosemirror-state', 'prosemirror-view', 'prosemirror-model', 'prosemirror-transform',
-      'prosemirror-gapcursor', 'prosemirror-keymap', 'prosemirror-commands', 'prosemirror-history',
-      '@tiptap/pm/state', '@tiptap/pm/view', '@tiptap/pm/model', '@tiptap/pm/transform',
-      '@tiptap/pm/gapcursor', '@tiptap/pm/keymap', '@tiptap/pm/commands', '@tiptap/pm/history',
-    ],
   },
   build: {
     rolldownOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)), subscription: fileURLToPath(new URL('./subscription.html', import.meta.url)) } },

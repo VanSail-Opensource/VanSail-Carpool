@@ -54,10 +54,11 @@ describe('hourly consent and access controls', () => {
     const receipt = state.operation.receipt as unknown as ShallowRef<OperationReceipt | null>
     receipt.value = { id: 'activated', kind: 'xnode_hourly_activate', status: 'succeeded', createdAt: '', updatedAt: '', completedAt: null }
     await flushPromises()
-    const moment = wrapper.get('[data-hourly-moment]')
-    expect(moment.attributes('data-tone')).toBe('acquired')
-    expect(moment.text()).toContain(t('hourly.acquiredTitle'))
-    expect(moment.text()).toContain(t('hourly.acquiredBody', { hours: 168, price: '8.40' }))
+    const moment = document.body.querySelector('[data-hourly-moment]')
+    expect(moment).not.toBeNull()
+    expect(moment?.getAttribute('data-tone')).toBe('acquired')
+    expect(moment?.textContent).toContain(t('hourly.acquiredTitle'))
+    expect(moment?.textContent).toContain(t('hourly.acquiredBody', { hours: 168, price: '8.40' }))
     wrapper.unmount()
   })
   it('dims a squad while confirming disable and shows a quiet release moment', async () => {
@@ -72,10 +73,11 @@ describe('hourly consent and access controls', () => {
     const receipt = state.operation.receipt as unknown as ShallowRef<OperationReceipt | null>
     receipt.value = { id: 'released', kind: 'xnode_hourly_disable', status: 'succeeded', createdAt: '', updatedAt: '', completedAt: null }
     await flushPromises()
-    const moment = wrapper.get('[data-hourly-moment]')
-    expect(moment.attributes('data-tone')).toBe('released')
-    expect(moment.text()).toContain(t('hourly.releasedTitle'))
-    expect(moment.text()).toContain(t('hourly.releasedNote'))
+    const moment = document.body.querySelector('[data-hourly-moment]')
+    expect(moment).not.toBeNull()
+    expect(moment?.getAttribute('data-tone')).toBe('released')
+    expect(moment?.textContent).toContain(t('hourly.releasedTitle'))
+    expect(moment?.textContent).toContain(t('hourly.releasedNote'))
     expect(wrapper.find('.hourly-squad--released').exists()).toBe(true)
     wrapper.unmount()
   })

@@ -45,7 +45,6 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   const locked = computed(() => busy.value || !!current.value && !['active', 'disabled'].includes(current.value.plan.phase))
   const routeStatus = computed(() => previewError.value ? 'error' : previewing.value ? 'checking' : locked.value ? 'deploying' : JSON.stringify(choices.value) !== savedChoices ? 'draft' : current.value?.plan.phase === 'disabled' || current.value?.plan.reason ? 'disabled' : 'active')
   const canSave = computed(() => !!current.value && !loading.value && !locked.value && !previewing.value && !previewError.value && !error.value && choices.value.every(c => c.inboundEndpointId && c.outboundEndpointId && c.inboundNodeId && c.outboundNodeId && c.templateId && c.inboundNodeId !== c.outboundNodeId))
-  const canSpeedtest = computed(() => routeStatus.value === 'active' && !current.value?.plan.reason && !!trace.value?.rules.length && !!startEndpoint.value && !loading.value && !error.value)
   async function load() {
     const ticket = ++generation; reader?.abort(); reader = new AbortController()
     loading.value = true; error.value = null
@@ -128,5 +127,5 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   }
   onMounted(load)
   onScopeDispose(() => { disposed = true; generation++; previewGeneration++; reader?.abort(); previewReader?.abort(); if (timer) clearTimeout(timer); paths.value = []; trace.value = null })
-  return { current, choices, routeStatus, paths, trace, nodes, traceNodes, traceEndpoints, endpoints, endpointItems, templates, loading, previewing, error, previewError, destination, start, startEndpoint, filterNode, command, locked, canSave, canSpeedtest, load, add, move, save, setEndpoint, selectNode, applyTemplatesChange }
+  return { current, choices, routeStatus, paths, trace, nodes, traceNodes, traceEndpoints, endpoints, endpointItems, templates, loading, previewing, error, previewError, destination, start, startEndpoint, filterNode, command, locked, canSave, load, add, move, save, setEndpoint, selectNode, applyTemplatesChange }
 }

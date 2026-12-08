@@ -30,7 +30,7 @@ func staticResourcePath(path string) bool {
 func setStaticCacheHeaders(w http.ResponseWriter, path string) {
 	browser, edge := "no-store", "no-store"
 	switch {
-	case path == "index.html" || path == "admin.html":
+	case path == "index.html" || path == "admin.html" || path == "subscription.html":
 		browser = "no-cache, must-revalidate"
 	case strings.HasPrefix(path, "assets/") && !strings.Contains(strings.TrimPrefix(path, "assets/"), "/"):
 		// Vite emits content-addressed files directly into assets/. Public

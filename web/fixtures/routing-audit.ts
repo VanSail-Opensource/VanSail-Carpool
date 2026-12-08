@@ -101,27 +101,6 @@ memberOperationsApi.getOperation = async () => { trace.polls++; trace.calls.push
 xnodeApi.routingTemplates = async () => { trace.calls.push('admin-load'); await pause(); if (params.has('load-error') && !failed && !params.has('diy')) { failed = true; throw new ApiError(503, { code: 'XNODE_UNAVAILABLE', message: '' }) }; return structuredClone(catalog) }
 xnodeApi.saveRoutingTemplates = async value => { trace.calls.push('admin-save'); await pause(); if (params.has('save-error')) throw new ApiError(409, { code: 'XNODE_CONFLICT', message: '' }); trace.writes.push(JSON.parse(JSON.stringify(value))); catalog = JSON.parse(JSON.stringify({ ...value, revision: value.revision + 1 })); return structuredClone(catalog) }
 Object.assign(window, { __routingAudit: trace })
-let speedtestPolls = 0
-const speedtestRequests = new Map<string, OperationReceipt>()
-xnodeMemberApi.startRouteSpeedtest = async (body, key) => {
-  trace.calls.push('speedtest-start'); trace.keys.push(key); await pause()
-  if (!speedtestRequests.has(key)) {
-    trace.writes.push(JSON.parse(JSON.stringify(body)))
-    speedtestRequests.set(key, { id: 'speedtest-operation', kind: 'xnode_route_speedtest', status: 'queued', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })
-    if (params.has('speedtest-start-error')) throw new ApiError(503, { code: 'XNODE_UNAVAILABLE', message: '' })
-  }
-  return speedtestRequests.get(key)!
-}
-xnodeMemberApi.routeSpeedtestResult = async () => {
-  trace.calls.push('speedtest-result'); speedtestPolls++; await pause(50)
-  if (params.has('speedtest-poll-error') && speedtestPolls === 1) throw new ApiError(503, { code: 'XNODE_UNAVAILABLE', message: '' })
-  const done = speedtestPolls >= 3
-  const uncertain = done && params.has('speedtest-uncertain')
-  const receipt: OperationReceipt = { ...[...speedtestRequests.values()][0]!, status: done ? uncertain ? 'pending_review' : 'succeeded' : 'processing' }
-  const first = { sourceNodeId: 'a', targetEndpointId: 'b-primary', status: speedtestPolls > 1 ? 'succeeded' as const : 'processing' as const, ...(speedtestPolls > 1 ? { measurement: { request_latency_millis: [3, 5, 4], download_mbps: 20, upload_mbps: 8 } } : {}) }
-  const second = { sourceNodeId: 'b', targetEndpointId: 'c-primary', status: done ? uncertain ? 'pending_review' as const : 'succeeded' as const : 'queued' as const, ...(done && !uncertain ? { measurement: { request_latency_millis: [11, 9, 10], download_mbps: 12, upload_mbps: 15 } } : {}) }
-  return { receipt, pairs: [first, second], ...(done && !uncertain ? { estimate: { latencyMillis: 14, downloadMbps: 12, uploadMbps: 8 } } : {}) }
-}
 if (params.has('diy')) installDIYAudit(params, trace, () => xnodeMemberApi.routing())
 const app = createApp(RoutingAudit); app.config.globalProperties.$t = t
 app.provide(operationReceiptLoaderKey, memberOperationsApi.getOperation)

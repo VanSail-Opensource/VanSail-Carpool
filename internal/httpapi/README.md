@@ -281,11 +281,6 @@ administrator customization remains separate.
 
 `xnode_logs.go` serves admin-only, no-store selected-node volatile log snapshots. The metrics route accepts summary=true to omit buffered logs while preserving default response compatibility.
 
-`xnode_route_speedtests.go` serves authenticated owner-only starts/results at
-`/api/v1/xnode/routing/speedtests` and `/{id}`. Start returns a durable receipt;
-results retain pair progress and distinguish the aggregate estimate. Credentials,
-raw agent errors and command byte counters are excluded from result projections.
-
 `subscription_response.go` applies browser/empty response selections only after
 bearer identity and active access validation. Browser matches serve the public
 page at the landing URL and redirect raw downloads to it; empty templates send
@@ -437,8 +432,8 @@ fonts, landing assets and payment icons have a one-hour browser and one-day edge
 lifetime. HTML entry points, API responses, subscription URLs, errors and
 missing files bypass shared caching. Cloudflare consumes its own header at the
 edge, so inspect it at the origin when verifying deployment.
-The release build precompresses JS and CSS over 1 KiB. The static handler
-negotiates gzip with `Vary: Accept-Encoding` and serves the original bytes to
-clients that decline gzip.
+The release build precompresses JS and CSS over 1 KiB to both `.br` and `.gz`.
+The static handler negotiates `br` (preferred on equal quality) and `gzip` with
+`Vary: Accept-Encoding` and serves the original bytes when neither is accepted.
 `static_cache.go` applies cache lifetimes after the file server resolves the
 response status. `static_encoding.go` selects precompressed representations.

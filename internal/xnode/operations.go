@@ -116,9 +116,6 @@ func (s *Service) HandleProviderOperation(ctx context.Context, operation provide
 	if s.master == nil {
 		return ErrUnavailable
 	}
-	if operation.Receipt.Kind == RouteSpeedtestOperation {
-		return s.handleRouteSpeedtest(ctx, operation, job)
-	}
 	if operation.Receipt.Kind == DIYOperationKind {
 		return s.master.deferMemberOperation(job, func(ctx context.Context) error { return s.runDIYOperation(ctx, operation) })
 	}

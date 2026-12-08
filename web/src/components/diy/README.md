@@ -99,9 +99,8 @@ hidden-page suspension and reduced motion. `DemoPlayer` and `DemoTransport`
 share playback behavior with Explore. Each chapter keeps a short caption,
 three compact icon points and a brief detail visible; no click cue is required.
 
-Routing no longer repeats the select-node instructions above the graph or the
-save/trace prerequisites beneath speed testing. Existing accessible graph naming,
-control labels, prerequisite gating and the metered-test notice remain intact.
+Routing no longer repeats the select-node instructions above the graph. Existing
+accessible graph naming and control labels remain intact.
 
 `useDIY.ts` can restore a typed, account-scoped in-memory rendering snapshot up to
 60 seconds old before its live read. It merges untouched sections from the first

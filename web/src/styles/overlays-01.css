@@ -88,6 +88,12 @@
   overscroll-behavior: contain;
 }
 
+.tg-modal--windowed.tg-modal--chromeless {
+  width: min(29rem, calc(100vw - var(--app-safe-inline) - var(--app-safe-inline) - 1.25rem));
+  max-height: calc(var(--tg-viewport-stable-height, 100dvh) - var(--shell-safe-top, var(--app-safe-top)) - var(--app-safe-bottom) - 1.5rem);
+  margin-inline: auto;
+}
+
 .tg-modal--windowed [data-slot="body"],
 .tg-modal--scrollable [data-slot="body"] {
   overscroll-behavior: contain;

@@ -1,5 +1,3 @@
-import QRCode from 'qrcode'
-
 import type { FeaturePaymentMethod, FeaturePaymentOrder } from '@/api/features'
 
 export function isTerminalPaymentStatus(status: FeaturePaymentOrder['status']): boolean {
@@ -35,9 +33,10 @@ export function resolveOrderSelection(
   return { amountMinor: minor, methodId: method.id }
 }
 
-export function paymentQrDataUrl(order: FeaturePaymentOrder): Promise<string | null> {
+export async function paymentQrDataUrl(order: FeaturePaymentOrder): Promise<string | null> {
   const payload = order.receivingAddress ?? order.qrPayload
-  if (!payload) return Promise.resolve(null)
+  if (!payload) return null
+  const { default: QRCode } = await import('qrcode')
   return QRCode.toDataURL(payload, {
     width: 360,
     margin: 1,

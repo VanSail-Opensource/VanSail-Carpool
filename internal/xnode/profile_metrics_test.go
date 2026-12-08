@@ -2,6 +2,7 @@ package xnode
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"math"
@@ -125,5 +126,62 @@ func TestProfileSevenDayAccountingPreservesExactCountersAndLegacyDirection(t *te
 	}
 	if value.UsedTrafficBytes != "9007199254741048" || value.LifetimeTrafficBytes != "9007199254742003" {
 		t.Fatal("period/lifetime projection diverged", value)
+	}
+}
+
+type unprovisionedMetricRepository struct{ profileMetricRepository }
+
+func (unprovisionedMetricRepository) XNodeIdentityByUser(context.Context, string) (Identity, error) {
+	return Identity{}, ErrNotFound
+}
+
+func TestProfileMetricsMarshalJSONPreservesAllFields(t *testing.T) {
+	master, _ := profileMetricMaster(t, "native")
+	value, err := master.ProfileMetrics(context.Background(), "member")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"nodes", "usage", "usedTrafficBytes", "lifetimeTrafficBytes", "paygHistory"} {
+		if _, ok := decoded[key]; !ok {
+			t.Fatalf("missing %q in ProfileMetrics JSON: %s", key, string(raw))
+		}
+	}
+	if _, ok := decoded["activeLeases"]; ok {
+		t.Fatalf("unexpected activeLeases when includeActiveLeases is false: %s", string(raw))
+	}
+	value.includeActiveLeases = true
+	value.ActiveLeases = 3
+	withLeases, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded = nil
+	if err := json.Unmarshal(withLeases, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded["activeLeases"] != float64(3) {
+		t.Fatalf("expected activeLeases=3, got %v", decoded["activeLeases"])
+	}
+}
+
+func TestProfileMetricsReturnsEmptyDataForUnprovisionedUser(t *testing.T) {
+	now := time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
+	service := NewService(unprovisionedMetricRepository{}, cacheTestSettings{}, nil, nil, nil)
+	service.now = func() time.Time { return now }
+	master := NewMaster(service, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	value, err := master.ProfileMetrics(context.Background(), "member")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(value.Nodes) != 0 || len(value.Usage) != 7 || value.UsedTrafficBytes != "0" || value.LifetimeTrafficBytes != "0" {
+		t.Fatalf("unexpected unprovisioned profile metrics: %+v", value)
 	}
 }

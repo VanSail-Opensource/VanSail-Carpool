@@ -239,3 +239,10 @@ squad display metadata, and expands `compile_xnode_nodes_update` to invalidate
 `xnode_compile_revision` when `mode`, `entry_node_id`, `dedicated_ipv6` or
 `retired_at` changes alongside `config_id`, `settings_cipher`, `enabled` and
 `removing_at`.
+
+[`00058_txb_consumption_member_access.sql`](00058_txb_consumption_member_access.sql)
+updates the three `preference_visibility_*_fn()` purchase triggers so historical
+member TXB consumption debits (`ledger_entries` with `delta_txb_minor < 0` and
+member consumption kinds) preserve `show_activity`, and backfills
+`user_preferences` (`show_around_tx = 1`, plus `show_activity = 1` when
+previously gated off) for existing TXB spenders.

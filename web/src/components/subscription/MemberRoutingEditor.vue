@@ -6,7 +6,6 @@ import OperationStatusNotice from '@/components/common/OperationStatusNotice.vue
 import { operationIsActive } from '@/composables/useOperationReceipt'
 import MemberRoutingGraph from './MemberRoutingGraph.vue'
 import MemberRoutingTemplatesPanel from './MemberRoutingTemplatesPanel.vue'
-import RouteSpeedtestPanel from './RouteSpeedtestPanel.vue'
 import { useMemberRouting } from './useMemberRouting'
 import type { MemberRoutingTemplateResult, RoutingChoice, RoutingView } from '@/api/xnodeMember'
 
@@ -57,7 +56,6 @@ function onTemplatesChanged(result: MemberRoutingTemplateResult) {
           <span class="route-toolbar__count">{{ t('managedRouting.ruleCount', { count: state.choices.value.length }) }}</span>
         </div>
         <MemberRoutingGraph v-if="graphNodes.length" :nodes="graphNodes" :paths="state.paths.value" :trace="state.trace.value" :selected="state.filterNode.value" :choices="state.choices.value" :endpoints="state.endpoints.value" :templates="state.current.value.templates" :status="state.routeStatus.value" :busy="routingBusy" @select="state.selectNode" />
-        <RouteSpeedtestPanel v-if="state.traceNodes.value.length" :eligible="state.canSpeedtest.value" :nodes="state.current.value.nodes" :endpoints="state.endpoints.value" :request="{ revision: state.current.value.plan.revision, start: state.start.value, startEndpointId: state.startEndpoint.value, destination: { domain: state.destination.value, ip: state.destination.value, port: 443, network: 'tcp' } }" />
         <UButton :data-haptic="external ? 'action' : undefined" v-if="state.filterNode.value" class="justify-self-start" color="neutral" variant="ghost" :label="t('managedRouting.showAll')" @click="state.filterNode.value = ''" />
         <form class="grid gap-3" @submit.prevent="external ? emit('save') : state.save()">
           <fieldset v-for="row in rules" :key="row.rule.id" :disabled="state.locked.value || disabled" class="route-rule">

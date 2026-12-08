@@ -14,7 +14,7 @@ import (
 func meteredProbeFixture(t *testing.T, store *Store, owner xnode.Identity, period xnode.Period, key string) xnode.MeteredProbe {
 	t.Helper()
 	ctx := context.Background()
-	op, _, err := store.CreateProviderOperation(ctx, providerops.CreateInput{ActorUserID: owner.UserID, OwnerUserID: owner.UserID, Kind: xnode.RouteSpeedtestOperation, IdempotencyKey: key, RequestFingerprint: "probe-fingerprint", Items: []providerops.ItemInput{{Key: "00", TargetType: "xnode_speedtest", TargetID: "endpoint"}}}, time.Now())
+	op, _, err := store.CreateProviderOperation(ctx, providerops.CreateInput{ActorUserID: owner.UserID, OwnerUserID: owner.UserID, Kind: "xnode_route_speedtest", IdempotencyKey: key, RequestFingerprint: "probe-fingerprint", Items: []providerops.ItemInput{{Key: "00", TargetType: "xnode_speedtest", TargetID: "endpoint"}}}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

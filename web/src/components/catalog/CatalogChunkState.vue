@@ -4,20 +4,32 @@ import InlineNotice from '@/components/common/InlineNotice.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { retryCatalogStyles } from './catalogPages'
 
+type PaneLoader = () => Promise<{ default: Component }>
+const resolvedLoaders = new WeakMap<PaneLoader, Component>()
+
 defineOptions({ inheritAttrs: false })
-const props = defineProps<{ load: () => Promise<{ default: Component }> }>()
-const view = shallowRef<Component>()
+const props = defineProps<{ load: PaneLoader }>()
+const view = shallowRef<Component | undefined>(resolvedLoaders.get(props.load))
 const error = shallowRef<unknown>()
 let generation = 0
 async function loadPane(retry = false): Promise<void> {
   const current = ++generation
   const loader = props.load
+  if (!retry) {
+    const cached = resolvedLoaders.get(loader)
+    if (cached) {
+      view.value = cached
+      error.value = undefined
+      return
+    }
+  }
   view.value = undefined
   const previous = error.value
   error.value = undefined
   try {
     if (retry) await retryCatalogStyles(previous)
     const entry = await loader()
+    resolvedLoaders.set(loader, entry.default)
     if (current === generation) view.value = entry.default
   } catch (caught) {
     if (current === generation) error.value = caught ?? true

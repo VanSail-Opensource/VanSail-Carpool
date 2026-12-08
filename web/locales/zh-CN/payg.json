@@ -1,9 +1,12 @@
 {
   "payg": {
     "title": "按流量计费",
-    "exploreEyebrow": "接入目录",
-    "exploreSubtitleTraffic": "按各节点实际用量自动购入 1 GiB 流量块，无需提前订购固定套餐。",
-    "exploreSubtitleHourly": "预付最低启用时长即可不限流量使用；保持开启期间按小时自动续费。",
+    "exploreHero": {
+      "trafficTitle": "按 1 GiB 计费",
+      "trafficHint": "按量自动扣费，无需固定套餐",
+      "hourlyTitle": "流量不限量",
+      "hourlyHint": "预付启用时长，按小时自动续费"
+    },
     "combo": "按小时计费",
     "mode": "计费视图",
     "paneLoadFailed": "暂时无法载入这部分内容。请重试，或切换到其他标签页。",

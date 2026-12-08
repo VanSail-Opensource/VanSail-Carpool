@@ -36,7 +36,7 @@
     "acquiredTitle": "小时计费已开通",
     "acquiredBody": "已预付 {hours} 小时 · {price} TXB",
     "acquiredNote": "付费时段不计量流量",
-    "releasedTitle": "小时计费已停止",
+    "releasedTitle": "小时计费已结束",
     "releasedBody": "{name} · 访问已停止",
     "releasedNote": "未使用的预付时长不予退款",
     "disable": "停用",

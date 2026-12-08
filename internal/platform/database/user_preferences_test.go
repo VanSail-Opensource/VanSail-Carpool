@@ -61,8 +61,8 @@ func TestPaidAroundEntranceReturnsAfterLaterActivation(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = s.UserPreferenceSnapshot(ctx, u.ID, now.Add(3*time.Hour))
-	if err != nil || !got.ActiveCombo || got.ShowActivity || !got.ShowAroundTX {
-		t.Fatalf("later activation: %+v %v", got, err)
+	if err != nil || !got.ActiveCombo || !got.ShowActivity || !got.ShowAroundTX {
+		t.Fatalf("paid TXB consumer lost feature access after combo transition: %+v %v", got, err)
 	}
 }
 

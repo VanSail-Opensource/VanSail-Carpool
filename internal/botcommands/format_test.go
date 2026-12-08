@@ -114,6 +114,25 @@ func TestFormatComboIncludesLocalizedResetSchedule(t *testing.T) {
 	}
 }
 
+func TestFormatCheckInBoostedMultiplierEscaping(t *testing.T) {
+	t.Parallel()
+	boosted := activity.DailyCheckIn{BaseRewardMinor: 100, BoostCount: 3, RewardMinor: 150, BalanceAfterMinor: 450}
+	for _, language := range []Language{English, Chinese} {
+		copy := Text(language)
+		reply := FormatCheckInWithMoney(copy, boosted, nil, model.TXBMoney(150), model.TXBMoney(450))
+		if !strings.Contains(reply, `\(×1\.5\)`) {
+			t.Fatalf("%s reply missing escaped multiplier: %q", language, reply)
+		}
+		frames := FormatCheckInAnimationFramesWithBase(copy, boosted, model.TXBMoney(100), model.TXBMoney(150))
+		if len(frames) != 5 {
+			t.Fatalf("%s boosted frames = %d, want 5", language, len(frames))
+		}
+		if !strings.Contains(frames[3], `× 1\.5`) || !strings.Contains(frames[4], `\= \+1\.50`) {
+			t.Fatalf("%s boosted frames missing escaped surge: %q | %q", language, frames[3], frames[4])
+		}
+	}
+}
+
 func TestLimitMarkdownV2KeepsEscapesComplete(t *testing.T) {
 	t.Parallel()
 	result := Limit(strings.Repeat("a", MessageLimit-7) + "\\" + strings.Repeat("x", 10))

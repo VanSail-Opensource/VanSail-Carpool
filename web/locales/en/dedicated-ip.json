@@ -3,29 +3,27 @@
     "badge": "Dedicated IPv6",
     "inspectLabel": "Inspect dedicated IPv6 egress pass",
     "ticket": {
-      "eyebrow": "Personal IPv6 egress pass",
-      "title": "Your own IPv6 egress identity",
-      "subtitle": "Use a quieter, per-account IPv6 lane separated from shared-pool neighbors — while keeping seamless dual-stack IPv4 compatibility.",
-      "prefixLabel": "SLAAC ULA model",
+      "eyebrow": "Personal IPv6 pass",
+      "title": "Your private IPv6 exit",
+      "subtitle": "Step out of crowded shared pools with a clean, account-exclusive IPv6 address — with seamless IPv4 fallback built in.",
       "diagramLabel": "Dual-stack egress comparison",
       "diagramDevice": "Your device",
-      "diagramIpv6Title": "IPv6 · Dedicated",
-      "diagramIpv6Hint": "Per-account lane",
-      "diagramIpv4Title": "IPv4 · Shared",
-      "diagramIpv4Hint": "Shared pool fallback",
+      "diagramIpv6Title": "Private IPv6",
+      "diagramIpv6Hint": "Exclusive to you",
+      "diagramIpv4Title": "Shared IPv4",
+      "diagramIpv4Hint": "Automatic fallback",
       "slaac": {
-        "title": "Residential-style SLAAC isolation",
-        "body": "Generates a dedicated per-member IPv6 interface identity modeled on home broadband SLAAC allocation rather than sharing one crowded datacenter address."
+        "title": "Quiet, exclusive lane",
+        "body": "Your account gets its own home-style IPv6 exit instead of sharing one busy address with neighbors."
       },
       "rotation": {
-        "title": "Automatic daily refresh",
-        "body": "Your dedicated IPv6 address refreshes automatically each day in the background — no config re-import or manual switching required."
+        "title": "Fresh address every day",
+        "body": "Rotates smoothly in the background each day — zero setup or subscription re-imports needed."
       },
       "scope": {
-        "title": "Dual-stack convenience",
-        "body": "Dedicated addressing applies to IPv6 traffic on enabled nodes, while IPv4-only destinations continue seamlessly over the node’s shared IPv4 exit."
-      },
-      "footnote": "The squad badge is informational only; actual dedicated IPv6 behavior depends on each node’s switch, and third-party site acceptance or IP reputation cannot be guaranteed."
+        "title": "Seamless dual-stack",
+        "body": "IPv6 destinations use your personal lane while IPv4-only sites flow effortlessly through the standard exit."
+      }
     }
   }
 }

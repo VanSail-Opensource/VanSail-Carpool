@@ -18,6 +18,8 @@ func (s *Store) retryAttempt_BeginProviderOperationAttempt(ctx context.Context, 
 		return providerops.Operation{}, fmt.Errorf("begin provider attempt: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	// Keep retired 'xnode_route_speedtest' in the recovery predicate so any
+	// in-flight pre-upgrade row still settles cleanly.
 	result, err := tx.ExecContext(ctx, `UPDATE provider_operations SET status='processing',attempts=attempts+1,
 		attempt_started_at=$1,updated_at=$2 WHERE id=$3 AND (status='queued' OR (status='processing' AND kind IN('xnode_command','xnode_routing','xnode_route_speedtest','xnode_diy','xnode_ddns_update')))`, stamp(now), stamp(now), operationID)
 	if err != nil {

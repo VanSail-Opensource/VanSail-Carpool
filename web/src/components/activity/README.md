@@ -15,7 +15,7 @@ selection and pending feedback remain short and haptic-aware.
   confirmation action; only roomy cards place all three controls in one row.
 - Member lucky-draw listing and playback remain instant-only; `ActivityResultContent.vue` presents resolved random reward content returned by the server.
 - `ActivityResultDialog.vue` hosts check-in and bet receipts; `ActivityResultContent.vue` renders shared authoritative reward and balance details, including the selected lucky-draw prize.
-- `CheckInDice.vue` and `checkInDice.ts` render the pure-CSS 3D daily check-in dice roll, spring-settled landing, reduced-motion 2D face fallback, and BigInt reward-to-face mapping.
+- `CheckInDice.vue`, `CheckInMultiplierStage.vue`, and `checkInDice.ts` render the pure-CSS 3D daily check-in dice roll, spring-settled landing, extra >1× group-boost multiplying sequence, reduced-motion 2D face fallback, and BigInt reward-to-face mapping.
 - `draw/README.md` specifies the seven result-only presentation modes, focused draw modal, local artwork, and retry/reduced-motion behavior.
 - `BetSuccessFireworks.vue` renders a bounded, non-interactive success burst and honors reduced motion.
 - `feedback.ts` centralizes result classification and Telegram notification mapping.

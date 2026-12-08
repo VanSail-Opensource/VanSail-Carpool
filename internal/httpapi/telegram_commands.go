@@ -168,7 +168,8 @@ func (s *Server) processTelegramCommand(ctx context.Context, message *telegram.M
 				balanceMoney := formatMoney(model.TXBMoney(result.BalanceAfterMinor))
 				reply = botcommands.FormatCheckInWithMoney(copy, result, s.telegramCheckInAverage(ctx), rewardMoney, balanceMoney)
 				if !result.AlreadyClaimed {
-					frames := botcommands.FormatCheckInAnimationFrames(copy, result, rewardMoney)
+					baseMoney := formatMoney(model.TXBMoney(result.BaseRewardMinor))
+					frames := botcommands.FormatCheckInAnimationFramesWithBase(copy, result, baseMoney, rewardMoney)
 					s.sendAnimatedSignInReply(ctx, message, frames, reply)
 					return
 				}

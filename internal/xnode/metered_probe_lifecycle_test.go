@@ -37,7 +37,7 @@ func TestMeteredProbeCompiledAccessQuotaExpiryAndRealReset(t *testing.T) {
 				t.Fatal(err)
 			}
 			fingerprint := fmt.Sprintf("%x", sha256.Sum256([]byte(action)))
-			op, _, err := f.store.CreateProviderOperation(ctx, providerops.CreateInput{ActorUserID: f.user.ID, OwnerUserID: f.user.ID, Kind: xnode.RouteSpeedtestOperation, IdempotencyKey: action, RequestFingerprint: fingerprint, Items: []providerops.ItemInput{{Key: "00", TargetType: "xnode_speedtest", TargetID: "synthetic"}}}, time.Now())
+			op, _, err := f.store.CreateProviderOperation(ctx, providerops.CreateInput{ActorUserID: f.user.ID, OwnerUserID: f.user.ID, Kind: "xnode_route_speedtest", IdempotencyKey: action, RequestFingerprint: fingerprint, Items: []providerops.ItemInput{{Key: "00", TargetType: "xnode_speedtest", TargetID: "synthetic"}}}, time.Now())
 			if err != nil {
 				t.Fatal(err)
 			}

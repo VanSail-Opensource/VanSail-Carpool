@@ -26,7 +26,7 @@
 - `coupons.ts` centralizes client-side coupon visibility checks for expired or exhausted grants.
 - `coupons.test.ts` covers coupon visibility boundaries.
 - `telegram.ts` wraps Telegram Mini App integration helpers.
-- `telegramCapabilities.ts` provides version-gated Telegram Mini App 8.0–9.1 wrappers (`hideKeyboard`, `downloadFile`, `addToHomeScreen`/`checkHomeScreenStatus`, fullscreen toggle, `DeviceOrientation`, and reactive `telegramActiveState`).
+- `telegramCapabilities.ts` provides version-gated Telegram Mini App 8.0–9.1 wrappers (`hideKeyboard`, `downloadFile`, `addToHomeScreen`/`checkHomeScreenStatus` with status normalization and event subscription, fullscreen toggle, `DeviceOrientation`, and reactive `telegramActiveState`). `telegramCapabilities.test.ts` covers home-screen timeout fallback, payload normalization, and listener teardown.
 - `telegramStorage.ts` dual-writes non-sensitive user preferences (locale and client template) to Telegram `DeviceStorage` (9.0+) with `localStorage` fallback.
 - `telegramFullscreen.ts` owns fullscreen request state, event synchronization, and safe-area reserve behavior.
 - `telegramHaptics.ts` maps semantic click intents to Telegram's full impact vocabulary: soft dismiss/navigation/open, light copy/retry/refresh/zoom, medium actions, rigid confirmations, and heavy destructive confirmations. Unmarked buttons and links receive a guarded action/navigation fallback, selection controls remain imperative and reserved for actual value changes, and success, warning, and error remain notification outcomes.

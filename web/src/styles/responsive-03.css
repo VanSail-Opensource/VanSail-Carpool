@@ -176,7 +176,7 @@
     background-color: var(--surface-raised) !important;
   }
 
-  .tg-glass-modal {
+  .tg-glass-modal:not(.tg-modal--chromeless) {
     background-color: var(--canvas-soft) !important;
   }
 

@@ -31,7 +31,8 @@ func (s *Store) UpdateCommunityMembership(ctx context.Context, userID, space str
 }
 
 // HasActiveCombo retains the public compatibility name for member eligibility:
-// a current active combo or any actual PAYG purchase grants community access.
+// a current active combo, any actual PAYG purchase, or any historical member
+// TXB consumption debit grants full member feature and community access.
 // An account, positive wallet or free unbilled traffic alone does not qualify.
 func (s *Store) HasActiveCombo(ctx context.Context, userID string, now time.Time) (bool, error) {
 	if strings.TrimSpace(userID) == "" {
@@ -46,8 +47,8 @@ func (s *Store) HasActiveCombo(ctx context.Context, userID string, now time.Time
 
 // HasPaidTraffic reports durable paid-access evidence for the member shell.
 // It intentionally ignores the current balance and active windows: a member who
-// purchased a combo, PAYG traffic or an hourly enrollment is not new again after
-// their access expires or their wallet reaches zero.
+// purchased a combo, PAYG traffic, hourly enrollment, or consumed TXB on any
+// member feature is not new again after access expires or wallet reaches zero.
 func (s *Store) HasPaidTraffic(ctx context.Context, userID string, generation int64) (bool, error) {
 	if strings.TrimSpace(userID) == "" {
 		return false, ErrConflict
@@ -58,7 +59,9 @@ func (s *Store) HasPaidTraffic(ctx context.Context, userID string, generation in
 		UNION ALL
 		SELECT 1 FROM xnode_payg_accounts WHERE user_id=$1 AND (purchased_bytes>0 OR credit_bytes>0)
 		UNION ALL
-		SELECT 1 FROM hourly_enrollments WHERE owner_id=$1 AND account_generation=$2)`, userID, generation).Scan(&exists)
+		SELECT 1 FROM hourly_enrollments WHERE owner_id=$1 AND account_generation=$2
+		UNION ALL
+		SELECT 1 FROM ledger_entries WHERE user_id=$1 AND delta_txb_minor<0 AND kind IN(`+memberConsumptionKindsSQL+`))`, userID, generation).Scan(&exists)
 	if err != nil {
 		return false, fmt.Errorf("check paid traffic access: %w", err)
 	}
@@ -66,13 +69,15 @@ func (s *Store) HasPaidTraffic(ctx context.Context, userID string, generation in
 }
 
 // Preserve exact nanosecond boundaries when retained RFC3339Nano strings use
-// different fractional widths. A paid PAYG row is an independent qualification.
+// different fractional widths. Paid PAYG or any TXB consumption qualifies independently.
 func memberEligibility(ctx context.Context, reader purchaseSquadQueryer, userID string, now time.Time) (bool, error) {
 	lower, upper := purchaseWindowCandidateBounds(now)
 	rows, err := reader.QueryContext(ctx, `SELECT valid_from,valid_until FROM purchases
 		WHERE user_id=$1 AND status='active' AND valid_from<$2 AND valid_until>$3
 		UNION ALL SELECT NULL::text,NULL::text WHERE EXISTS(
-			SELECT 1 FROM xnode_payg_accounts WHERE user_id=$1 AND purchased_bytes>0)`, userID, upper, lower)
+			SELECT 1 FROM xnode_payg_accounts WHERE user_id=$1 AND purchased_bytes>0)
+		UNION ALL SELECT NULL::text,NULL::text WHERE EXISTS(
+			SELECT 1 FROM ledger_entries WHERE user_id=$1 AND delta_txb_minor<0 AND kind IN(`+memberConsumptionKindsSQL+`))`, userID, upper, lower)
 	if err != nil {
 		return false, err
 	}

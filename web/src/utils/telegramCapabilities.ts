@@ -4,6 +4,21 @@ import { getTelegramWebApp, supportsTelegramVersion, tryTelegramCall } from './t
 
 export type HomeScreenStatus = 'unsupported' | 'unknown' | 'added' | 'missed'
 
+const homeScreenStatuses = new Set<HomeScreenStatus>(['unsupported', 'unknown', 'added', 'missed'])
+
+export function normalizeHomeScreenStatus(value: unknown): HomeScreenStatus {
+  if (typeof value === 'string' && homeScreenStatuses.has(value as HomeScreenStatus)) {
+    return value as HomeScreenStatus
+  }
+  if (value && typeof value === 'object' && 'status' in value) {
+    const nested = (value as { status?: unknown }).status
+    if (typeof nested === 'string' && homeScreenStatuses.has(nested as HomeScreenStatus)) {
+      return nested as HomeScreenStatus
+    }
+  }
+  return 'unsupported'
+}
+
 const activeRef = shallowRef(true)
 
 export function syncTelegramActiveState(active: boolean): void {
@@ -26,7 +41,7 @@ export function downloadTelegramFile(url: string, fileName: string, onResult?: (
   return tryTelegramCall(() => app.downloadFile?.({ url, file_name: fileName }, onResult))
 }
 
-export function checkTelegramHomeScreenStatus(): Promise<HomeScreenStatus> {
+export function checkTelegramHomeScreenStatus(timeoutMs = 2500): Promise<HomeScreenStatus> {
   if (isBrowserExperience()) return Promise.resolve('unsupported')
   const app = getTelegramWebApp()
   if (!app?.checkHomeScreenStatus || !supportsTelegramVersion('8.0')) return Promise.resolve('unsupported')
@@ -37,11 +52,11 @@ export function checkTelegramHomeScreenStatus(): Promise<HomeScreenStatus> {
       settled = true
       resolve(status)
     }
-    const timer = window.setTimeout(() => finish('unknown'), 2000)
+    const timer = window.setTimeout(() => finish('unsupported'), timeoutMs)
     const ok = tryTelegramCall(() => {
       app.checkHomeScreenStatus?.((status) => {
         window.clearTimeout(timer)
-        finish(status)
+        finish(normalizeHomeScreenStatus(status))
       })
     })
     if (!ok) {
@@ -49,6 +64,33 @@ export function checkTelegramHomeScreenStatus(): Promise<HomeScreenStatus> {
       finish('unsupported')
     }
   })
+}
+
+export function subscribeTelegramHomeScreen(handlers: {
+  onAdded?: () => void
+  onChecked?: (status: HomeScreenStatus) => void
+}): () => void {
+  if (isBrowserExperience()) return () => undefined
+  const app = getTelegramWebApp()
+  if (!app?.onEvent || !supportsTelegramVersion('8.0')) return () => undefined
+
+  const handleAdded = () => {
+    handlers.onAdded?.()
+  }
+  const handleChecked = (payload: unknown) => {
+    handlers.onChecked?.(normalizeHomeScreenStatus(payload))
+  }
+
+  let active = true
+  tryTelegramCall(() => app.onEvent?.('homeScreenAdded', handleAdded))
+  tryTelegramCall(() => app.onEvent?.('homeScreenChecked', handleChecked))
+
+  return () => {
+    if (!active) return
+    active = false
+    tryTelegramCall(() => app.offEvent?.('homeScreenAdded', handleAdded))
+    tryTelegramCall(() => app.offEvent?.('homeScreenChecked', handleChecked))
+  }
 }
 
 export function promptTelegramHomeScreen(): boolean {
