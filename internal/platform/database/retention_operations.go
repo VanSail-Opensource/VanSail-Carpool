@@ -94,8 +94,6 @@ func pruneProviderOperationsTx(ctx context.Context, tx *sql.Tx, cutoff, now time
 		AND NOT (status='failed' AND (`+liveComboControlPredicate(2)+`))
 		AND NOT EXISTS (SELECT 1 FROM admin_temporary_bans ban
 			WHERE ban.ban_operation_id=operation.id OR ban.unban_operation_id=operation.id)
-		AND NOT EXISTS (SELECT 1 FROM node_compensation_events event
-			WHERE event.provider_operation_id=operation.id)
 		AND NOT EXISTS (SELECT 1 FROM xnode_routing_plans plan WHERE plan.operation_id=operation.id)
 		AND NOT EXISTS (SELECT 1 FROM xnode_metered_probes probe WHERE probe.operation_id=operation.id)
 		AND NOT EXISTS (SELECT 1 FROM xnode_ddns_changes change WHERE change.operation_id=operation.id)

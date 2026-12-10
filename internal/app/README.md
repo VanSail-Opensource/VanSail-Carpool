@@ -161,7 +161,7 @@ Turnstile uses an independent bounded provider queue in `provider_queues.go`, wi
 Bootstrap applies container-aware memory budgeting before application construction.
 Application shutdown joins queued IP lookup workers before closing the authoritative database.
 
-`retired_detector.go` registers one bounded, durable `proxy_restriction_release` compatibility job per acknowledged historical detector ban. It preserves manual restrictions and paid entitlement terms; all legacy mutations use the existing provider queue. `retired_detector_test.go` covers manual precedence, acknowledgement checks, replay and retry failures. `payment_profile_manager_test.go` retains localized payment-profile alert coverage.
+`payment_profile_manager_test.go` retains localized payment-profile alert coverage.
 
 
 

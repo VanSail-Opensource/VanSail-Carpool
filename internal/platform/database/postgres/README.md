@@ -167,3 +167,13 @@ daily-pool, extra-traffic, preference, and byte-credit reservation tables withou
 rewriting immutable ledger rows or time-billing settlements.
 `usageBreakdownUnallocatedTx` reads those archived `hourly_extra_purchases` audit
 records joined with `ledger_entries`.
+
+## Dropping retired compatibility schema
+
+Schema 59 fails any remaining pending/processing `proxy_restriction_release`
+outbox jobs with `FEATURE_RETIRED`, asserts no un-restored `abuse_temp_bans`
+remain, and drops the 15 retired compatibility tables (`abuse_*`,
+`node_compensation_*`, `backup_uploads`, `xnode_period_aliases`,
+`schema_migrations`, and `vansail_migration_state`), 9 unused indexes, and 12
+unused columns across `users`, `backup_runs`, `pricing_renewal_quotes`, and
+`restore_jobs`.

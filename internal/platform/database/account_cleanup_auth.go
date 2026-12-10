@@ -62,8 +62,8 @@ func (s *Store) upsertAuthenticatedTelegram(ctx context.Context, p model.Telegra
 		if admin {
 			role = "admin"
 		}
-		_, e = tx.ExecContext(ctx, `INSERT INTO users(id,telegram_id,telegram_first_name,telegram_last_name,telegram_username,role,new_user,notification_locale,auto_traffic_reset_enabled,created_at,updated_at)
- VALUES($1,$2,$3,$4,$5,$6,0,$7,0,$8,$8) ON CONFLICT(telegram_id) DO UPDATE SET telegram_first_name=excluded.telegram_first_name,telegram_last_name=excluded.telegram_last_name,telegram_username=excluded.telegram_username,role=CASE WHEN users.role='admin' THEN 'admin' ELSE excluded.role END,new_user=0,notification_locale=excluded.notification_locale,bot_blocked=0,updated_at=excluded.updated_at
+		_, e = tx.ExecContext(ctx, `INSERT INTO users(id,telegram_id,telegram_first_name,telegram_last_name,telegram_username,role,new_user,notification_locale,created_at,updated_at)
+ VALUES($1,$2,$3,$4,$5,$6,0,$7,$8,$8) ON CONFLICT(telegram_id) DO UPDATE SET telegram_first_name=excluded.telegram_first_name,telegram_last_name=excluded.telegram_last_name,telegram_username=excluded.telegram_username,role=CASE WHEN users.role='admin' THEN 'admin' ELSE excluded.role END,new_user=0,notification_locale=excluded.notification_locale,bot_blocked=0,updated_at=excluded.updated_at
  WHERE users.account_status='active'`, strconv.FormatInt(p.ID, 10), p.ID, p.FirstName, p.LastName, p.Username, role, affiliates.NormalizeLocale(p.LanguageCode), stamp(now))
 		if e != nil {
 			return r, e

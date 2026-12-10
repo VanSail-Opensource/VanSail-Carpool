@@ -1051,7 +1051,7 @@ the original before-refund amount.
 continuity gaps while preserving the original recorded outage interval.
 
 
-Bounded retention of settled or summarized operational records: `retention_node_events.go`, `retention_sync_jobs.go`, `retention_timestamps.go`.
+Bounded retention of settled or summarized operational records: `retention_sync_jobs.go`, `retention_timestamps.go`.
 
 - `pricing_attribution.go`: Normalizes machine native usage between fulfilling products; preserves unallocated overhead.
 - `pricing_basket.go`: Complete prospective basket and best eligible owned coupon, applied once for estimates.
@@ -1220,7 +1220,6 @@ Provider requests remain outside every transaction.
 - `purchase_sync_retry_generated.go` wraps the transactional methods in `purchase_sync.go`.
 - `retention_compaction_retry_generated.go` wraps the transactional methods in `retention_compaction.go`.
 - `retention_payg_retry_generated.go` wraps the transactional methods in `retention_payg.go`.
-- `retired_detector_retry_generated.go` wraps the transactional methods in `retired_detector.go`.
 - `settings_activity_retry_generated.go` wraps the transactional methods in `settings_activity.go`.
 - `store_part2_retry_generated.go` wraps the transactional methods in `store_part2.go`.
 - `store_retry_generated.go` wraps the transactional methods in `store.go`.

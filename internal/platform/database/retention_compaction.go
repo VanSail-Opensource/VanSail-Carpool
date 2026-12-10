@@ -28,9 +28,6 @@ func (s *Store) retryAttempt_CompactAndPrune(ctx context.Context, cutoff7Days, c
 	if err := pruneNativeMaintenanceTx(ctx, tx, cutoff7Days, counts); err != nil {
 		return nil, err
 	}
-	if err := pruneNodeCompensationEventsTx(ctx, tx, now, counts); err != nil {
-		return nil, err
-	}
 	if err := pruneProviderOperationsTx(ctx, tx, cutoff24Hours, now, counts); err != nil {
 		return nil, err
 	}

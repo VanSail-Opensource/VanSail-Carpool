@@ -22,6 +22,6 @@ are compensated before their transient work is removed.
 - `service_test.go` covers backup-gated cleanup, verified-backup retention warnings, and same-date locking.
 - `README.md` documents the package ownership boundary.
 
-The shared backup-gated compact-and-prune transaction reports `node_compensation_events` and `failed_synchronization_jobs` counts. Event age uses creation time; terminal failed outbound jobs use final failure time, with linked state reconciled and financial settlement lanes preserved.
+The shared backup-gated compact-and-prune transaction reports `failed_synchronization_jobs` counts (`node_compensation_events` was dropped in Schema 59). Terminal failed outbound jobs use final failure time, with linked state reconciled and financial settlement lanes preserved.
 
 After backup verification, PAYG sample expiry commits bounded batches before the atomic domain compaction. Its counts and errors join the existing maintenance receipt; scheduler expiry also runs independently of provisioning. PostgreSQL uses ordinary autovacuum for reusable space, with no online table rewrite.

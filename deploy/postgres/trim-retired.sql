@@ -58,11 +58,4 @@ WHERE node_id IN (:retired) AND phase IN ('settled','obsolete')
 WHERE node_id IN (:retired) AND NOT EXISTS
   (SELECT 1 FROM xnode_firewall_members m WHERE m.node_id=c.node_id AND m.active<>0);
 
--- Outage observation and its policy were retired. Events, recipient history,
--- granted extensions and their independently queued fulfillment stay intact.
-\echo node_compensation_node_state
-:action node_compensation_node_state;
-\echo node_compensation_config
-:action node_compensation_config;
-
 COMMIT;

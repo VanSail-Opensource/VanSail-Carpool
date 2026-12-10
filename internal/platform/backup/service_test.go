@@ -80,8 +80,8 @@ func TestDeletionStageRetainsHistoricalRestoreProtection(t *testing.T) {
 		VALUES('protected',$1,'complete',$2,$2)`, path, old.Format(time.RFC3339Nano)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.ExecContext(ctx, `INSERT INTO restore_jobs(id,backup_run_id,status,staged_path,rescue_path,source_sha256,created_at,updated_at)
-		VALUES('protected-restore','protected','ready','stage','rescue','hash',$1,$1)`, old.Format(time.RFC3339Nano)); err != nil {
+	if _, err = db.ExecContext(ctx, `INSERT INTO restore_jobs(id,backup_run_id,status,created_at,updated_at)
+		VALUES('protected-restore','protected','ready',$1,$1)`, old.Format(time.RFC3339Nano)); err != nil {
 		t.Fatal(err)
 	}
 	service := NewService(db, nil, directory, 7*24*time.Hour)
@@ -125,7 +125,7 @@ func TestRemoveExpiredDeletesBackupRecordsAndMissingFiles(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err = db.ExecContext(ctx, `INSERT INTO restore_jobs(id,backup_run_id,status,staged_path,rescue_path,source_sha256,created_at,updated_at) VALUES('restore-active','active','ready','stage','rescue','hash',$1,$2)`, old, old); err != nil {
+	if _, err = db.ExecContext(ctx, `INSERT INTO restore_jobs(id,backup_run_id,status,created_at,updated_at) VALUES('restore-active','active','ready',$1,$2)`, old, old); err != nil {
 		t.Fatal(err)
 	}
 	service := NewService(db, nil, directory, 7*24*time.Hour)

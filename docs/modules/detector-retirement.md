@@ -33,3 +33,5 @@ the embedded pre-078 schema upgrade, removed secrets, preserved history, cancele
 jobs, ambiguous review and idempotency. These suites run in hosted CI.
 
 The following delivery also removes the node-image checker, account relinking and scheduled host-remark mutations. Migration `079_retire_legacy_controls.sql` fails remaining executable operations with `FEATURE_RETIRED` and preserves historical receipts and audit rows. Administrator backup and retention operations remain supported.
+
+Schema `00059_drop_retired_schema.sql` subsequently dropped the six drained `abuse_*` tables and removed the `proxy_restriction_release` compatibility handler once all pre-upgrade temporary bans were restored.

@@ -201,9 +201,6 @@ func New(cfg config.Config, logger *slog.Logger) (*Application, error) {
 	if err := registerBoostAppreciationHandler(outboxWorker, settings, queuedTelegramClient); err != nil {
 		return cleanup(err)
 	}
-	if err := registerRetiredDetectorRelease(outboxWorker, store, provider); err != nil {
-		return cleanup(err)
-	}
 	pmService, err := newApplicationPMWorkflows(store, settings, queuedTelegramClient, cfg.AdminTelegramIDs,
 		operationDispatcher, outboxWorker, adminUserWorkflows, catalogService, cfg.PublicBaseURL.String(), cfg.Timezone, vault)
 	if err != nil {
