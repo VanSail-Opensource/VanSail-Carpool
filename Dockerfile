@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/go/pkg/mod,sharing=locked \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/db-schema
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 ARG VERSION=dev
 ARG COMMIT=unknown
 ARG BUILD_DATE=unknown
