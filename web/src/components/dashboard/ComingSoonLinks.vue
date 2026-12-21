@@ -59,11 +59,13 @@ function goTo(to: string): void {
           <UButton
             v-for="chip in advancedChips"
             :key="chip.to"
-            :to="chip.to"
+            type="button"
             size="xs"
             color="neutral"
             variant="soft"
+            data-haptic="navigate"
             :label="$t(chip.labelKey)"
+            @click="goTo(chip.to)"
           />
         </div>
       </div>

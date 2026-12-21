@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import { computed, onMounted, shallowRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { advancedApi } from '@/api/advanced'
 import AdvancedFeatureHero from '@/components/advanced/AdvancedFeatureHero.vue'
 import NetworkHeroScene from '@/components/advanced/NetworkHeroScene.vue'
@@ -16,6 +17,8 @@ import { useDIY } from './useDIY'
 import { useScrollableTabs } from './useScrollableTabs'
 
 const { t } = useI18n()
+const router = useRouter()
+const goToAdvanced = (): void => { void router.push('/advanced').catch(() => undefined) }
 const state = useDIY()
 const advancedEnabled = shallowRef(true)
 onMounted(() => { void advancedApi.status().then(st => { advancedEnabled.value = st.enabled }).catch(() => {}) })
@@ -46,7 +49,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
     </AdvancedFeatureHero>
     <UAlert v-if="!advancedEnabled" color="info" variant="soft" :description="t('advanced.readOnlyDiyBanner')">
       <template #actions>
-        <UButton to="/advanced" size="xs" variant="outline" :label="t('advanced.title')" />
+        <UButton type="button" size="xs" variant="outline" data-haptic="navigate" :label="t('advanced.title')" @click="goToAdvanced" />
       </template>
     </UAlert>
     <LoadingPlaceholder v-if="state.loading.value || state.view.value?.inventoryPending" :variant="state.view.value ? 'compact' : 'form'" :rows="6" />

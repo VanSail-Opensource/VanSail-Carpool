@@ -35,6 +35,17 @@ describe('ComingSoonLinks navigation', () => {
       expect(window.location.href).toBe(launchURL)
       await router.push('/home')
     }
+    const chips = wrapper.findAll('.home-around__chips button')
+    const chipDestinations = ['/advanced/diy', '/advanced/fingerprint', '/advanced/eim-nat', '/advanced/abuse-score']
+    expect(chips).toHaveLength(chipDestinations.length)
+    for (const [index, destination] of chipDestinations.entries()) {
+      expect(chips[index].attributes('href')).toBeUndefined()
+      await chips[index].trigger('click')
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      expect(router.currentRoute.value.path).toBe(destination)
+      expect(window.location.href).toBe(launchURL)
+      await router.push('/home')
+    }
     wrapper.unmount()
   })
 

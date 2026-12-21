@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
 import { advancedApi, type MemberAbuseLogsView } from '@/api/advanced'
 import AdvancedFeatureHero from '@/components/advanced/AdvancedFeatureHero.vue'
 import ShieldHeroScene from '@/components/advanced/ShieldHeroScene.vue'
@@ -9,6 +10,8 @@ import { localizedError, useI18n } from '@/i18n'
 import { formatDateTime } from '@/utils/format'
 
 const { t } = useI18n()
+const router = useRouter()
+const goToBreakdown = (): void => { void router.push('/advanced/abuse-score').catch(() => undefined) }
 const view = shallowRef<MemberAbuseLogsView | null>(null)
 const loading = shallowRef(true)
 const error = shallowRef<string | null>(null)
@@ -48,7 +51,7 @@ onMounted(() => void load())
       <template #actions>
         <div class="flex items-center gap-3 flex-wrap">
           <UButton variant="soft" color="neutral" size="xs" icon="i-ph-arrow-clockwise" :loading="loading" :label="t('common.refresh')" @click="load" />
-          <RouterLink to="/advanced/abuse-score" class="abuse-hero__link text-xs">{{ t('advanced.abuseScore.howCalculated') }} →</RouterLink>
+          <UButton type="button" color="neutral" variant="link" size="xs" class="abuse-hero__link" :ui="{ base: 'p-0 h-auto text-xs font-semibold hover:underline' }" data-haptic="navigate" @click="goToBreakdown">{{ t('advanced.abuseScore.howCalculated') }} →</UButton>
         </div>
       </template>
       <template #visual><ShieldHeroScene scene="abuse" :score="view?.available ? view.maxScore : null" /></template>
@@ -97,6 +100,8 @@ onMounted(() => void load())
 .abuse-hero__bar { height: .36rem; border-radius: 999px; background: var(--line); overflow: hidden; }
 .abuse-hero__bar > span { display: block; width: 100%; height: 100%; transform-origin: left; background: linear-gradient(90deg, var(--accent), var(--success)); border-radius: inherit; transition: transform 420ms cubic-bezier(0.2, 0, 0, 1); }
 .abuse-hero__link { color: var(--accent); text-decoration: none; font-weight: 600; }
+.abuse-hero__link:hover { color: var(--accent); text-decoration: underline; }
+.abuse-hero__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .abuse-empty { display: grid; place-items: center; gap: .5rem; padding: 2.5rem 1rem; text-align: center; color: var(--text-muted); border: 1px dashed var(--line); border-radius: 12px; }
 .abuse-timeline { display: grid; gap: .65rem; list-style: none; padding: 0; margin: 0; }
 .abuse-item { display: grid; gap: .35rem; padding: .85rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }

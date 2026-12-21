@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from '@/i18n'
 import { abuseTierMeta } from './liveMetricItems'
 
@@ -11,7 +12,9 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
 const meta = computed(() => abuseTierMeta(props.available ? props.score : null, props.tier, props.nodeName))
+const goTo = (to: string): void => { void router.push(to).catch(() => undefined) }
 </script>
 
 <template>
@@ -29,12 +32,14 @@ const meta = computed(() => abuseTierMeta(props.available ? props.score : null, 
       </div>
       <div class="abuse-tile__actions">
         <UButton
-          to="/abuse-logs"
+          type="button"
           size="xs"
           color="neutral"
           variant="soft"
           icon="i-ph-list-bullets"
+          data-haptic="navigate"
           :label="t('advanced.abuseScore.viewLogs')"
+          @click="goTo('/abuse-logs')"
         />
       </div>
     </div>
@@ -57,9 +62,18 @@ const meta = computed(() => abuseTierMeta(props.available ? props.score : null, 
       <span v-else class="abuse-tile__source">
         {{ t('advanced.abuseScore.unavailable') }}
       </span>
-      <RouterLink to="/advanced/abuse-score" class="abuse-tile__link">
+      <UButton
+        type="button"
+        color="neutral"
+        variant="link"
+        size="xs"
+        class="abuse-tile__link"
+        :ui="{ base: 'p-0 h-auto font-semibold text-xs hover:underline' }"
+        data-haptic="navigate"
+        @click="goTo('/advanced/abuse-score')"
+      >
         {{ t('advanced.abuseScore.howCalculated') }} →
-      </RouterLink>
+      </UButton>
     </div>
   </section>
 </template>
@@ -91,6 +105,7 @@ const meta = computed(() => abuseTierMeta(props.available ? props.score : null, 
 .abuse-tile__footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem; font-size: .72rem; }
 .abuse-tile__source { color: var(--text-faint); overflow-wrap: anywhere; }
 .abuse-tile__link { color: var(--tier-color); font-weight: 600; text-decoration: none; white-space: nowrap; }
-.abuse-tile__link:hover { text-decoration: underline; }
+.abuse-tile__link:hover { color: var(--tier-color); text-decoration: underline; }
+.abuse-tile__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { .abuse-tile__meter > span { transition: none; } }
 </style>

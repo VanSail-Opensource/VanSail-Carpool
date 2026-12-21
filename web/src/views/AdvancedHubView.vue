@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
 import { advancedApi, type AdvancedFeatureState } from '@/api/advanced'
 import { xnodeMemberApi } from '@/api/xnodeMember'
 import AdvancedFeatureHero from '@/components/advanced/AdvancedFeatureHero.vue'
@@ -10,6 +11,8 @@ import { createUuid } from '@/utils/browserCompatibility'
 import { formatDateTime } from '@/utils/format'
 
 const { t } = useI18n()
+const router = useRouter()
+const goTo = (to: string): void => { void router.push(to).catch(() => undefined) }
 const state = shallowRef<AdvancedFeatureState | null>(null)
 const loading = shallowRef(true)
 const error = shallowRef<string | null>(null)
@@ -124,7 +127,7 @@ onScopeDispose(stopCountdown)
 
     <template v-else-if="state">
       <UAlert v-if="state.readOnlyDiy" color="info" variant="soft" :description="t('advanced.readOnlyDiyBanner')">
-        <template #actions><UButton to="/advanced/diy" size="xs" variant="outline" :label="t('advanced.hub.diyCard')" /></template>
+        <template #actions><UButton type="button" size="xs" variant="outline" data-haptic="navigate" :label="t('advanced.hub.diyCard')" @click="goTo('/advanced/diy')" /></template>
       </UAlert>
 
       <section v-if="!state.enabled && inCooldown" class="adv-card adv-card--warn">
@@ -143,11 +146,11 @@ onScopeDispose(stopCountdown)
 
       <template v-else>
         <div class="adv-grid">
-          <RouterLink v-for="(mod, idx) in modules" :key="mod.to" :to="mod.to" class="adv-module" :data-tone="mod.tone" :style="{ '--stagger': `${idx * 65}ms` }">
+          <UButton v-for="(mod, idx) in modules" :key="mod.to" type="button" color="neutral" variant="ghost" class="adv-module" :ui="{ base: 'w-full justify-start items-center text-start whitespace-normal h-auto p-4 rounded-2xl gap-3 font-normal' }" data-haptic="navigate" :data-tone="mod.tone" :style="{ '--stagger': `${idx * 65}ms` }" @click="goTo(mod.to)">
             <span class="adv-module__icon"><UIcon :name="mod.icon" aria-hidden="true" /></span>
             <div class="min-w-0 flex-1"><strong>{{ mod.title }}</strong><p>{{ mod.copy }}</p></div>
             <UIcon name="i-ph-arrow-right" class="adv-module__arrow shrink-0 text-muted" aria-hidden="true" />
-          </RouterLink>
+          </UButton>
         </div>
         <section class="adv-card adv-card--danger">
           <h2>{{ t('advanced.hub.dangerTitle') }}</h2>
@@ -175,7 +178,7 @@ onScopeDispose(stopCountdown)
 .adv-bullets { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .45rem; font-size: .88rem; color: var(--text-muted); }
 .adv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 @media (max-width: 599px) { .adv-grid { grid-template-columns: minmax(0, 1fr); } }
-.adv-module { --mod-color: var(--accent, #8bd9e6); display: flex; align-items: center; gap: .8rem; padding: 1rem; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-raised); text-decoration: none; color: inherit; transition: border-color 180ms var(--ease-out), transform 180ms var(--ease-out), background-color 180ms var(--ease-out); }
+.adv-module { --mod-color: var(--accent, #8bd9e6); display: flex; align-items: center; gap: .8rem; width: 100%; padding: 1rem; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-raised); text-decoration: none; text-align: start; color: inherit; cursor: pointer; transition: border-color 180ms var(--ease-out), transform 180ms var(--ease-out), background-color 180ms var(--ease-out); }
 .adv-module[data-tone='success'] { --mod-color: var(--success, #90d4b2); }
 .adv-module[data-tone='warning'] { --mod-color: var(--warning, #e3c18b); }
 .adv-module__icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; flex-shrink: 0; font-size: 1.25rem; color: var(--mod-color); background: color-mix(in srgb, var(--mod-color) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--mod-color) 28%, transparent); }
