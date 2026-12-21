@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
@@ -13,6 +14,9 @@ import (
 func TestMemberRoutingTemplatesCRUDAndStrictValidation(t *testing.T) {
 	f := controlFixture(t, true)
 	ctx := context.Background()
+	if _, err := f.store.EnableAdvancedFeatures(ctx, f.user.ID, xnode.WarningAckVersion, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := f.service.SaveRoutingTemplates(ctx, f.user.ID, xnode.RoutingTemplateConfig{
 		Templates: []xnode.RoutingTemplate{{ID: "global-web", Name: "Global Web", Match: routingmatch.Match{Port: "443"}}},
 	}); err != nil {

@@ -24,7 +24,7 @@ describe('ComingSoonLinks navigation', () => {
     const wrapper = mount(ComingSoonLinks, { props: { hasValidCombo: true }, global: { plugins: [pinia, router] } })
     const launchURL = window.location.href
     const actions = wrapper.findAll('.home-around__link')
-    const destinations = ['/ai-assisted-control', '/affiliates', '/community']
+    const destinations = ['/advanced', '/ai-assisted-control', '/affiliates', '/community']
 
     expect(actions).toHaveLength(destinations.length)
     for (const [index, destination] of destinations.entries()) {
@@ -46,7 +46,8 @@ describe('ComingSoonLinks navigation', () => {
     const wrapper = mount(ComingSoonLinks, { props: { hasValidCombo: false }, global: { plugins: [createPinia(), router] } })
 
     expect(wrapper.find('.home-around').exists()).toBe(true)
-    expect(wrapper.findAll('.home-around__link')).toHaveLength(1)
+    expect(wrapper.findAll('.home-around__link')).toHaveLength(2)
+    expect(wrapper.text()).toContain('Advanced Features')
     expect(wrapper.text()).toContain('AI assisted control')
     wrapper.unmount()
   })

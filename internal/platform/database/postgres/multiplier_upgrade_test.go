@@ -30,7 +30,7 @@ func TestMultiplierRetirementPreservesHistoryAndFencesPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	owner.Close()
-	if err = Migrate(ctx, db); err != nil {
+	if err = migrateUpTo(ctx, db, 46); err != nil {
 		t.Fatal(err)
 	}
 	after, err := inspect(ctx, db, projection)

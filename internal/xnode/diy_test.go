@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/xnode"
@@ -14,6 +15,9 @@ import (
 func TestDIYSettingsRoundTripConcurrentRetriesAndExportIsolation(t *testing.T) {
 	f := controlFixture(t, false)
 	ctx := context.Background()
+	if _, err := f.store.EnableAdvancedFeatures(ctx, f.user.ID, xnode.WarningAckVersion, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
 	view, err := f.service.OwnedDIY(ctx, f.user.ID)
 	if err != nil || view.SettingsRevision != 0 || len(view.Fields) != len(subscription.TuningFields()) {
 		t.Fatal("initial inheritance", view, err)

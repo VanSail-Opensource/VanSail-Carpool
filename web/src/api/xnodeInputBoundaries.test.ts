@@ -26,10 +26,12 @@ describe('current native node write boundaries', () => {
     expect(settings.safeParse({ ddnsBindings: { job: { ipv4HostIds: ['host'], ipv6HostIds: [] } } }).success).toBe(true)
     for (const field of ['ipv4HostId', 'ipv6HostId']) expect(settings.safeParse({ ddnsBindings: { job: { [field]: 'host' } } }).success).toBe(false)
   })
-  it('rejects the ignored active-IP telemetry flag while preserving sampling controls', () => {
-    const telemetry = z.fromJSONSchema(schemas.XNodeGlobal.properties.telemetry)
-    expect(telemetry.safeParse({ sample_seconds: 1, report_seconds: 5 }).success).toBe(true)
-    expect(telemetry.safeParse({ include_active_ips: false }).success).toBe(false)
+  it('rejects the retired telemetry block and accepts advanced policy controls', () => {
+    expect(schemas.XNodeGlobal.properties.telemetry).toBeUndefined()
+    expect(schemas.XNodeGlobal.additionalProperties).toBe(false)
+    expect(schemas.XNodeGlobal.properties.advancedFeaturesEnabled?.type).toBe('boolean')
+    expect(schemas.XNodeGlobal.properties.advancedMinAccountDays?.type).toBe('integer')
+    expect(schemas.XNodeGlobal.properties.abusePolicy?.type).toBe('object')
   })
   it('bounds DDNS TTL and interval without rejecting uppercase HTTPS schemes', () => {
     const ddns = { id: 'job', provider: 'cloudflare', zone: 'example.com', name: '@', ipv4: 'auto', ipv4_url: 'HTTPS://lookup.example/ip', ttl_seconds: 2147483647, interval_seconds: 86400 }

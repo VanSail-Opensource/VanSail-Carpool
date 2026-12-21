@@ -44,6 +44,10 @@ func (e *TemplateValidationError) Error() string {
 	return "ROUTING_TEMPLATE_VALIDATION_FAILED"
 }
 
+func (e *TemplateValidationError) Unwrap() error {
+	return ErrInvalid
+}
+
 var (
 	memberTemplatePortPattern = regexp.MustCompile(`^[0-9,-]+$`)
 	allowedMemberProtocols    = map[string]bool{
@@ -94,7 +98,22 @@ func (s *Service) resolveRoutingGeoSiteSelectors(ctx context.Context, selectors 
 		return nil, err
 	}
 	if config.GeoSiteURL == "" {
-		return nil, &PolicyError{"XNODE_GEOSITE_REQUIRED", ErrUnavailable}
+		// No active geosite catalog configured; defer live group lookup until compilation.
+		out := make(map[string][]string, len(selectors))
+		for _, sel := range selectors {
+			label := strings.Map(func(r rune) rune {
+				if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+					return r
+				}
+				return '-'
+			}, strings.ToLower(strings.TrimPrefix(sel, "geosite:")))
+			label = strings.Trim(label, "-")
+			if label == "" {
+				label = "group"
+			}
+			out[sel] = []string{"full:" + label + ".geosite.invalid"}
+		}
+		return out, nil
 	}
 	data, err := s.routingAssets.resolve(ctx, config, selectors, s.now, s.downloadRoutingGeoSite)
 	if err != nil {

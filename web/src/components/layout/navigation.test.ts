@@ -12,7 +12,7 @@ describe('member navigation access gating', () => {
 
   it('keeps education available when optional paid tools are hidden', () => {
     const around = desktopNavigationItems(key => key, false).find(item => item.value === 'around-tx')
-    expect(around?.children?.map(item => item.to)).toEqual(['/ai-assisted-control'])
+    expect(around?.children?.map(item => item.to)).toEqual(['/ai-assisted-control', '/advanced'])
   })
 
   it('keeps Settings for members with access', () => {

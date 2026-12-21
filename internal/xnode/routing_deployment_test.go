@@ -101,6 +101,9 @@ func TestManagedRoutingNeverEnablesPeersBeforeEveryNodeApplies(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err = f.store.EnableAdvancedFeatures(ctx, f.user.ID, xnode.WarningAckVersion, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
 	receipt, err := f.service.QueueOwnedRouting(ctx, f.user.ID, "managed-graph", 0, []xnode.RoutingChoice{{ID: "first", InboundNodeID: f.node.ID, TemplateID: "google", OutboundNodeID: other.ID}})
 	if err != nil {
 		var diagnostic *xnode.CompilationError

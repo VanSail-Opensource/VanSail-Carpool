@@ -41,7 +41,7 @@ func TestMultiplierRetirementDrainsWritersAndRejectsStaleSnapshots(t *testing.T)
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- Migrate(ctx, db) }()
+	go func() { done <- migrateUpTo(ctx, db, 46) }()
 	ticker := time.NewTicker(20 * time.Millisecond)
 	defer ticker.Stop()
 	for {

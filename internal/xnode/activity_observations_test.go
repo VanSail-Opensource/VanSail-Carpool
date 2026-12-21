@@ -30,37 +30,40 @@ func TestActivityTimestampCannotBeRefreshedByReportingOldSamples(t *testing.T) {
 }
 
 func TestActivityFramesRequireNegotiationAndCannotReplaceNewerSamples(t *testing.T) {
-	for _, compact := range []bool{false, true} {
-		service := NewService(nil, nil, nil, nil, nil)
-		m := NewMaster(service, nil)
-		peer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", compactTelemetry: compact}
-		m.peers["node"] = peer
-		at := time.Now().UTC()
-		report := wire.TelemetryReport{AgentID: "agent", BootID: "boot", Time: at, Users: wire.UserMetrics{SampledAt: &at, ActiveIPObservations: []wire.IPActivity{{UserID: 7, IP: "8.8.8.8", LastActive: at, Observations: 1}}}}
-		frame := func() wire.Message {
-			if compact {
-				return wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))
-			}
-			return wire.New("telemetry.report", "", 0, report)
-		}
-		if err := m.receive(context.Background(), peer, frame()); err == nil {
-			t.Fatal("unnegotiated extension accepted", compact)
-		}
-		peer.activityReports = true
-		if err := m.receive(context.Background(), peer, frame()); err != nil {
-			t.Fatal("negotiated activity rejected", compact, err)
-		}
-		older := at.Add(-time.Second)
-		report.Users.SampledAt = &older
-		report.Users.ActiveIPObservations[0].LastActive = older
-		if err := m.receive(context.Background(), peer, frame()); !errors.Is(err, ErrConflict) {
-			t.Fatal("old activity sample replaced current state", compact, err)
-		}
-		report.Users.SampledAt = &at
-		report.Users.ActiveIPObservations[0].LastActive = at
-		m.peers["node"] = &agentPeer{}
-		if err := m.receive(context.Background(), peer, frame()); !errors.Is(err, ErrConflict) {
-			t.Fatal("replaced peer refreshed activity", compact, err)
-		}
+	service := NewService(nil, nil, nil, nil, nil)
+	m := NewMaster(service, nil)
+	at := time.Now().UTC()
+	report := wire.TelemetryReport{AgentID: "agent", BootID: "boot", Time: at, Users: wire.UserMetrics{SampledAt: &at, ActiveIPObservations: []wire.IPActivity{{UserID: 7, IP: "8.8.8.8", LastActive: at, Observations: 1}}}}
+
+	// Non-compact telemetry frames are rejected under compact_telemetry_v2.
+	legacyPeer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", compactTelemetry: false, activityReports: true}
+	m.peers["node"] = legacyPeer
+	if err := m.receive(context.Background(), legacyPeer, wire.New("telemetry.report", "", 0, report)); err == nil {
+		t.Fatal("legacy non-compact telemetry frame accepted")
+	}
+
+	peer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", compactTelemetry: true}
+	m.peers["node"] = peer
+	frame := func() wire.Message {
+		return wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))
+	}
+	if err := m.receive(context.Background(), peer, frame()); err == nil {
+		t.Fatal("unnegotiated extension accepted")
+	}
+	peer.activityReports = true
+	if err := m.receive(context.Background(), peer, frame()); err != nil {
+		t.Fatal("negotiated activity rejected", err)
+	}
+	older := at.Add(-time.Second)
+	report.Users.SampledAt = &older
+	report.Users.ActiveIPObservations[0].LastActive = older
+	if err := m.receive(context.Background(), peer, frame()); !errors.Is(err, ErrConflict) {
+		t.Fatal("old activity sample replaced current state", err)
+	}
+	report.Users.SampledAt = &at
+	report.Users.ActiveIPObservations[0].LastActive = at
+	m.peers["node"] = &agentPeer{}
+	if err := m.receive(context.Background(), peer, frame()); !errors.Is(err, ErrConflict) {
+		t.Fatal("replaced peer refreshed activity", err)
 	}
 }

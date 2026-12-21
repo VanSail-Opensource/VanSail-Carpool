@@ -84,6 +84,19 @@ func multiplierFixture(t *testing.T) (context.Context, *sql.DB) {
 	return ctx, db
 }
 
+func migrateUpTo(ctx context.Context, db *sql.DB, version int64) error {
+	files, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		return err
+	}
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, files, goose.WithDisableGlobalRegistry(true))
+	if err != nil {
+		return err
+	}
+	_, err = provider.UpTo(ctx, version)
+	return err
+}
+
 func historicalMultiplierProjection(t *testing.T, ctx context.Context, db *sql.DB) []TableContract {
 	t.Helper()
 	c, err := SchemaContract()

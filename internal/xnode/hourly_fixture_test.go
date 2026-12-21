@@ -63,6 +63,7 @@ func masterHourlySocketWithStream(t *testing.T, server *httptest.Server, token s
 	t.Helper()
 	headers := http.Header{"Authorization": []string{"Bearer " + token}}
 	headers.Set(wire.TrafficStreamHeader, wire.TrafficStreamFormat)
+	headers.Set(wire.TelemetryFormatHeader, wire.CompactTelemetryFormat)
 	dialer := websocket.Dialer{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, Subprotocols: []string{"x-node.v1"}}
 	socket, response, err := dialer.Dial("wss"+strings.TrimPrefix(server.URL, "https"), headers)
 	if err != nil {

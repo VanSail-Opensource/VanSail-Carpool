@@ -92,6 +92,9 @@ func TestDIYRepairsPAYGInventoryWithPositiveSubGBBalance(t *testing.T) {
 	if err != nil || !preview.Valid {
 		t.Fatal("PAYG split failed preview", preview, err)
 	}
+	if _, err := f.store.EnableAdvancedFeatures(ctx, f.user.ID, xnode.WarningAckVersion, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := f.service.SaveOwnedDIY(ctx, f.user.ID, "payg-split", input); err != nil {
 		t.Fatal("PAYG split failed save", err)
 	}

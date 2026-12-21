@@ -20,7 +20,10 @@ func TestAutomaticLeaseSocketBatchesReplayAndEnableFence(t *testing.T) {
 	m := NewMaster(NewService(reportSocketRepository{token: sha256.Sum256([]byte(token))}, nil, nil, nil, nil), nil)
 	m.ctx = ctx
 	server := httptest.NewServer(m)
-	socket, _, err := (&websocket.Dialer{Subprotocols: []string{"x-node.v1"}}).Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{"Authorization": []string{"Bearer " + token}})
+	socket, _, err := (&websocket.Dialer{Subprotocols: []string{"x-node.v1"}}).Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{
+		"Authorization":            []string{"Bearer " + token},
+		wire.TelemetryFormatHeader: []string{wire.CompactTelemetryFormat},
+	})
 	if err != nil {
 		cancel()
 		server.Close()

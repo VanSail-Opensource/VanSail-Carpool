@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/model"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/secret"
@@ -14,6 +15,9 @@ import (
 func TestDIYSplitAccessLossExcludesImmediatelyAndReconcilesForFree(t *testing.T) {
 	f := controlFixture(t, true)
 	ctx := context.Background()
+	if _, err := f.store.EnableAdvancedFeatures(ctx, f.user.ID, xnode.WarningAckVersion, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
 	config, err := f.service.SaveConfiguration(ctx, xnode.Configuration{Name: "Split hosts", Document: json.RawMessage(`{"inbounds":[{"tag":"paid","protocol":"vless","port":443,"settings":{"decryption":"none"},"streamSettings":{"network":"xhttp","xhttpSettings":{"path":"/shared"}}}],"outbounds":[{"tag":"direct","protocol":"freedom"},{"UserOutbound":{}}],"routing":{"rules":[{"UserRouting":{}}]}}`)})
 	if err != nil {
 		t.Fatal(err)

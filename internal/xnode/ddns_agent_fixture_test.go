@@ -32,7 +32,7 @@ func newDDNSFixtureAgent(t *testing.T, ctx context.Context, f fixture, server *h
 	if err != nil {
 		t.Fatal(err)
 	}
-	headers := http.Header{"Authorization": []string{"Bearer " + token}, wire.DDNSChangesHeader: []string{wire.DDNSChangesFormat}}
+	headers := http.Header{"Authorization": []string{"Bearer " + token}, wire.DDNSChangesHeader: []string{wire.DDNSChangesFormat}, wire.TelemetryFormatHeader: []string{wire.CompactTelemetryFormat}}
 	dialer := websocket.Dialer{Subprotocols: []string{"x-node.v1"}}
 	socket, response, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), headers)
 	if err != nil {

@@ -21,7 +21,10 @@ func agentSocket(t *testing.T, server *httptest.Server, token, agent string, rev
 func agentSocketVersion(t *testing.T, server *httptest.Server, token, agent, version string, revision uint64, extraCapabilities ...string) *websocket.Conn {
 	t.Helper()
 	dialer := websocket.Dialer{Subprotocols: []string{"x-node.v1"}}
-	socket, response, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{"Authorization": []string{"Bearer " + token}})
+	socket, response, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{
+		"Authorization":            []string{"Bearer " + token},
+		wire.TelemetryFormatHeader: []string{wire.CompactTelemetryFormat},
+	})
 	if err != nil {
 		t.Fatalf("agent connection=%v,response=%v", err, response)
 	}

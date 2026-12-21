@@ -37,11 +37,6 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		Limited:        len(reasons) > 0,
 		FetchedAt:      m.service.now(),
 	}
-	allNodes, _ := m.service.repo.XNodeNodes(ctx)
-	nodeNames := map[string]string{}
-	for _, n := range allNodes {
-		nodeNames[n.ID] = n.Name
-	}
 	principals, err := m.service.MemberPrincipals(ctx, userID, "")
 	if err != nil {
 		if !errors.Is(err, ErrNotFound) {
@@ -55,7 +50,7 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 	onlineOpenNodes, onlineLegacyNodes := 0, 0
 	maxScore := -1.0
 	var maxTier uint8
-	maxScoreNodeName := ""
+	maxScoreNodeID := ""
 	onlineFreshNodes := 0
 
 	m.mu.RLock()
@@ -102,7 +97,7 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 				if score > maxScore {
 					maxScore = score
 					maxTier = abuse.Tier
-					maxScoreNodeName = nodeNames[nodeID]
+					maxScoreNodeID = nodeID
 				}
 			}
 			status := snapshot.report.Users.Status[id]
@@ -128,7 +123,11 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 			score := maxScore
 			result.MaxAbuseScore = &score
 			result.MaxAbuseTier = maxTier
-			result.MaxAbuseNodeName = maxScoreNodeName
+			if maxScoreNodeID != "" {
+				if node, nErr := m.service.repo.XNodeNode(ctx, maxScoreNodeID); nErr == nil {
+					result.MaxAbuseNodeName = node.Name
+				}
+			}
 		}
 	}
 	totalsAvailable := onlineOpenNodes > 0 && onlineLegacyNodes == 0

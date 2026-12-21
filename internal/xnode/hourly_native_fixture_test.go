@@ -59,7 +59,7 @@ func connectHourlyNativeAgent(t *testing.T, f fixture) *hourlyNativeAgent {
 	if err != nil {
 		t.Fatal(err)
 	}
-	headers := http.Header{"Authorization": []string{"Bearer " + token}, wire.TrafficStreamHeader: []string{wire.TrafficStreamFormat}}
+	headers := http.Header{"Authorization": []string{"Bearer " + token}, wire.TrafficStreamHeader: []string{wire.TrafficStreamFormat}, wire.TelemetryFormatHeader: []string{wire.CompactTelemetryFormat}}
 	dialer := websocket.Dialer{Subprotocols: []string{"x-node.v1"}, TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
 	socket, _, err := dialer.Dial("wss"+strings.TrimPrefix(server.URL, "https"), headers)
 	if err != nil {

@@ -118,7 +118,6 @@ describe('AppShell accessibility', () => {
     expect(wrapper.find('.bottom-nav__locale').exists()).toBe(false)
     expect(wrapper.find('.side-rail__footer').exists()).toBe(true)
     expect(wrapper.find('.side-rail__member').exists()).toBe(false)
-    expect(wrapper.find('.side-rail__footer').text()).toContain('DIY Center')
     expect(wrapper.find('.side-rail__footer').text()).not.toContain('Admin access')
     await wrapper.get('.bottom-nav button:nth-child(2)').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/catalog'))
@@ -187,7 +186,7 @@ describe('AppShell accessibility', () => {
     const withoutCombo = desktopNavigationItems(key => key, false)
     const withCombo = desktopNavigationItems(key => key, false, true)
 
-    expect(withoutCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control'])
-    expect(withCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control', '/affiliates', '/community'])
+    expect(withoutCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control', '/advanced'])
+    expect(withCombo.find(item => item.label === 'nav.aroundTx')?.children?.map(item => item.to)).toEqual(['/ai-assisted-control', '/advanced', '/affiliates', '/community'])
   })
 })

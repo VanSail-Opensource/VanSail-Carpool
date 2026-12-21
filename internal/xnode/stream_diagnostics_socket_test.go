@@ -38,7 +38,10 @@ func TestAuthenticatedSocketDisconnectRecordsSafeTerminalCause(t *testing.T) {
 			server := httptest.NewServer(master)
 			defer server.Close()
 			dialer := websocket.Dialer{Subprotocols: []string{"x-node.v1"}}
-			socket, _, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{"Authorization": []string{"Bearer " + token}})
+			socket, _, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{
+				"Authorization":            []string{"Bearer " + token},
+				wire.TelemetryFormatHeader: []string{wire.CompactTelemetryFormat},
+			})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -45,6 +45,12 @@ func TestMixedReportFormatsNegotiateAndReplaceSnapshots(t *testing.T) {
 			}
 			dialer := websocket.Dialer{EnableCompression: modern, Subprotocols: []string{"x-node.v1"}}
 			socket, response, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), headers)
+			if !modern {
+				if err == nil || response == nil || response.StatusCode != http.StatusUpgradeRequired {
+					t.Fatalf("legacy unnegotiated socket accepted: err=%v response=%v", err, response)
+				}
+				return
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -121,7 +127,10 @@ func TestMasterRejectsOversizedCompressedHelloBeforeDecoding(t *testing.T) {
 	server := httptest.NewServer(master)
 	defer server.Close()
 	dialer := websocket.Dialer{EnableCompression: true, Subprotocols: []string{"x-node.v1"}}
-	socket, _, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{"Authorization": []string{"Bearer " + token}})
+	socket, _, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{
+		"Authorization":            []string{"Bearer " + token},
+		wire.TelemetryFormatHeader: []string{wire.CompactTelemetryFormat},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

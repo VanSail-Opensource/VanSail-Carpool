@@ -61,8 +61,8 @@ func TestTelemetryDecodeReasonsExcludeRawDecoderErrors(t *testing.T) {
 		kind, payload, reason string
 		compact               bool
 	}{
-		{"telemetry.report", `{"private-token":`, "legacy_decode", false},
-		{"telemetry.compact", `{}`, "compact_not_negotiated", false},
+		{"telemetry.report", `{"private-token":`, "compact_v2_required", false},
+		{"telemetry.compact", `{}`, "compact_v2_required", false},
 		{"telemetry.compact", `{"private-token":`, "compact_decode", true},
 		{"telemetry.compact", `{}`, "compact_schema", true},
 	} {
