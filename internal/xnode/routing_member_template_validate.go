@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
-	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 const (
@@ -180,14 +179,19 @@ func (s *Service) validateMemberRoutingTemplate(ctx context.Context, id, name st
 		if err != nil {
 			issues = append(issues, TemplateValidationIssue{Field: "graph", Code: "routing_build_error", Message: err.Error()})
 		} else {
-			rule := managedNativeRule(routingmatch.Rule{ID: out.ID, Match: out.Match}, 1, wire.BuiltinBlockOutboundTag)
+			const dryRunTag = "block"
+			rule := managedNativeRule(routingmatch.Rule{ID: out.ID, Match: out.Match}, 1, dryRunTag)
 			doc, _ := json.Marshal(map[string]any{
 				"inbounds":  []any{},
-				"outbounds": []any{map[string]any{"tag": wire.BuiltinBlockOutboundTag, "protocol": "blackhole"}},
+				"outbounds": []any{map[string]any{"tag": dryRunTag, "protocol": "blackhole"}},
 				"routing":   map[string]any{"rules": []any{rule}},
 			})
 			if validation := ValidateClientConfigurationDocument(doc); !validation.Valid {
-				issues = append(issues, TemplateValidationIssue{Field: "xray", Code: "xray_compile_error", Message: "Xray-core rejected the compiled routing rule."})
+				msg := "Xray-core rejected the compiled routing rule."
+				if validation.Detail != "" {
+					msg += " " + validation.Detail
+				}
+				issues = append(issues, TemplateValidationIssue{Field: "xray", Code: "xray_compile_error", Message: msg})
 			}
 		}
 	}
