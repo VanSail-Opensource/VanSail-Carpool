@@ -36,7 +36,7 @@ func TestFirewallConfirmationRecoversDroppedPongAndLostReply(t *testing.T) {
 				return socket.WriteControl(websocket.PongMessage, []byte(payload), time.Now().Add(time.Second))
 			})
 			report := wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, Time: time.Now(), Ready: true, Synchronized: true}
-			if err = socket.WriteJSON(wire.New("telemetry.report", "", 0, report)); err != nil {
+			if err = socket.WriteJSON(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))); err != nil {
 				t.Fatal(err)
 			}
 			if err = socket.WriteJSON(wire.New("firewall.pending", "", 0, map[string]string{"id": "transaction-1", "status": "pending"})); err != nil {

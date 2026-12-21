@@ -31,7 +31,7 @@ func TestReportLanesKeepTelemetryAndCommandsFreshDuringBlockedAccounting(t *test
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	pending := make(chan wire.Message, 1)
-	peer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", ctx: ctx, pending: map[string]chan wire.Message{"command": pending}}
+	peer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", compactTelemetry: true, ctx: ctx, pending: map[string]chan wire.Message{"command": pending}}
 	m.peers[peer.nodeID] = peer
 	r := m.startPeerReceivers(peer)
 	defer r.stop()
@@ -48,7 +48,7 @@ func TestReportLanesKeepTelemetryAndCommandsFreshDuringBlockedAccounting(t *test
 	}
 	for range 100 {
 		r.offer(wire.New("logs.report", "", 0, map[string]any{"entries": []any{}, "dropped": 0}))
-		r.offer(wire.New("telemetry.report", "", 0, wire.TelemetryReport{AgentID: "agent", BootID: "boot", Ready: true, ConfigRevision: 2}))
+		r.offer(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(wire.TelemetryReport{AgentID: "agent", BootID: "boot", Ready: true, ConfigRevision: 2})))
 	}
 	r.offer(wire.New("command.result", "command", 0, nil))
 	select {

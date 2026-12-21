@@ -20,7 +20,7 @@ func TestTelemetryRejectionsRetainSafeReasonsAndPreviousSnapshot(t *testing.T) {
 		change func(*wire.TelemetryReport, *agentPeer)
 	}{
 		{"identity", "identity_mismatch", func(r *wire.TelemetryReport, _ *agentPeer) { r.BootID = "private-identity" }},
-		{"metrics", "user_metrics", func(r *wire.TelemetryReport, _ *agentPeer) { r.Users.Connections = map[int]int{1: -1} }},
+		{"metrics", "compact_schema", func(r *wire.TelemetryReport, _ *agentPeer) { r.Users.Connections = map[int]int{1: -1} }},
 		{"negotiation", "activity_not_negotiated", func(_ *wire.TelemetryReport, p *agentPeer) { p.activityReports = false }},
 		{"report clock", "sample_after_report", func(r *wire.TelemetryReport, _ *agentPeer) { r.Time = now.Add(-time.Second) }},
 		{"future clock", "sample_in_future", func(r *wire.TelemetryReport, _ *agentPeer) {
@@ -32,13 +32,13 @@ func TestTelemetryRejectionsRetainSafeReasonsAndPreviousSnapshot(t *testing.T) {
 			var output bytes.Buffer
 			master := NewMaster(NewService(nil, nil, nil, nil, nil), slog.New(slog.NewJSONHandler(&output, nil)))
 			master.service.now = func() time.Time { return now }
-			peer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", activityReports: true}
+			peer := &agentPeer{nodeID: "node", agentID: "agent", bootID: "boot", compactTelemetry: true, activityReports: true}
 			master.peers["node"] = peer
 			old := now.Add(-time.Minute)
 			master.live["node"] = liveSnapshot{receivedAt: old, report: wire.TelemetryReport{ConfigRevision: 9}}
 			report := wire.TelemetryReport{AgentID: "agent", BootID: "boot", Time: now, Machine: json.RawMessage(`{"private":"secret-payload"}`), Users: wire.UserMetrics{SampledAt: &now}}
 			test.change(&report, peer)
-			message := wire.New("telemetry.report", "", 0, report)
+			message := wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))
 			err := master.receiveActivity(peer, message)
 			var failure telemetryFrameFailure
 			if !errors.Is(err, ErrInvalid) || !errors.As(err, &failure) || failure.reason != test.reason {

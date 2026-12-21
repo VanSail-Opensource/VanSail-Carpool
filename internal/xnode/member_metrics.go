@@ -113,7 +113,7 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 			}
 		}
 	}
-	if onlineFreshNodes > 0 {
+	if onlineFreshNodes > 0 && len(principals) > 0 {
 		result.AbuseScoreAvailable = true
 		if maxScore < 0 {
 			zero := 0.0

@@ -124,7 +124,7 @@ func onboardingPAYGAgent(ctx context.Context, socket *websocket.Conn, states cha
 				return
 			}
 			report := wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, ConfigRevision: message.Revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}}
-			if !send(wire.New("telemetry.report", "", 0, report)) {
+			if !send(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))) {
 				return
 			}
 			select {

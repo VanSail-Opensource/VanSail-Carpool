@@ -91,7 +91,7 @@ func TestLostUpgradeResultReconcilesTransactionAfterReconnect(t *testing.T) {
 			if err := reconnected.WriteJSON(wire.New("state.applied", frame.ID, frame.Revision, map[string]bool{"ready": true})); err != nil {
 				t.Fatal(err)
 			}
-			if err := reconnected.WriteJSON(wire.New("telemetry.report", "", frame.Revision, wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, Time: time.Now().UTC(), Ready: true, Synchronized: true, ConfigRevision: frame.Revision})); err != nil {
+			if err := reconnected.WriteJSON(wire.New("telemetry.compact", "", frame.Revision, wire.CompactTelemetry(wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, Time: time.Now().UTC(), Ready: true, Synchronized: true, ConfigRevision: frame.Revision}))); err != nil {
 				t.Fatal(err)
 			}
 			synchronized = true

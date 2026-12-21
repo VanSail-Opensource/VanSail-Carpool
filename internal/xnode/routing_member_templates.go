@@ -115,18 +115,18 @@ func (s *Service) CreateOwnedRoutingTemplate(ctx context.Context, userID string,
 		}
 		id = "utpl-" + hex.EncodeToString(buf)
 	}
-	template, err := s.validateMemberRoutingTemplate(ctx, id, input.Name, input.Match)
-	if err != nil {
-		return MemberRoutingTemplateResult{}, err
-	}
 	catalog, err := s.RoutingTemplateConfig(ctx)
 	if err != nil {
 		return MemberRoutingTemplateResult{}, err
 	}
 	for _, existing := range catalog.Templates {
-		if existing.ID == template.ID {
+		if existing.ID == id {
 			return MemberRoutingTemplateResult{}, ErrConflict
 		}
+	}
+	template, err := s.validateMemberRoutingTemplate(ctx, id, input.Name, input.Match)
+	if err != nil {
+		return MemberRoutingTemplateResult{}, err
 	}
 	doc, settings, err := s.readDIYSettings(ctx, userID)
 	if err != nil {

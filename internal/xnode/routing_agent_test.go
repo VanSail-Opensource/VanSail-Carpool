@@ -67,7 +67,7 @@ func routingAgent(ctx context.Context, f fixture, node, agent string, socket *we
 			if !send(wire.New("state.accepted", "", message.Revision, map[string]any{})) || !send(wire.New("state.applied", "", message.Revision, map[string]any{})) {
 				return
 			}
-			if !send(wire.New("telemetry.report", "", 0, wire.TelemetryReport{AgentID: agent, BootID: fixtureBoot, ConfigRevision: message.Revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}})) {
+			if !send(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(wire.TelemetryReport{AgentID: agent, BootID: fixtureBoot, ConfigRevision: message.Revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}}))) {
 				return
 			}
 		case "command":

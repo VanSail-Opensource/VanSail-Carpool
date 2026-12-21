@@ -22,7 +22,7 @@ func (a *hourlyNativeAgent) report() error {
 	if revision == 0 {
 		return nil
 	}
-	return a.send(wire.New("telemetry.report", "", 0, wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, ConfigRevision: revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}}))
+	return a.send(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, ConfigRevision: revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}})))
 }
 
 func (a *hourlyNativeAgent) telemetry() {

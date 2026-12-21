@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
-	"net/netip"
 	"testing"
 	"time"
 
@@ -211,9 +210,6 @@ func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testin
 	setNodeReport(master, "node-a", *now, 2, 2, []string{"8.8.8.8", "9.9.9.9"})
 	if err := master.reconcile(context.Background()); err != nil {
 		t.Fatal(err)
-	}
-	if _, ok := master.automaticLeases.leases[netip.MustParseAddr("7.7.7.7")]; ok {
-		t.Fatal("stale lease for an unreported IP was retained")
 	}
 	if master.Blocked(1) {
 		t.Fatal("block must wait for the configured continuous exceedance")

@@ -14,10 +14,11 @@ func TestAutomaticLeaseAcceptsDisabledFirewallSourcesAndFencesReplacedPeers(t *t
 	at := time.Now().UTC()
 	service.now = func() time.Time { return at }
 	m := NewMaster(service, nil)
-	peer := &agentPeer{nodeID: "disabled-firewall-node", agentID: "agent", bootID: "boot", activityReports: true}
+	peer := &agentPeer{nodeID: "disabled-firewall-node", agentID: "agent", bootID: "boot", compactTelemetry: true, activityReports: true}
 	m.peers[peer.nodeID] = peer
 	makeReport := func(ip string, sampled time.Time) wire.Message {
-		return wire.New("telemetry.report", "", 0, wire.TelemetryReport{AgentID: peer.agentID, BootID: peer.bootID, Time: at, Ready: false, Synchronized: false, Users: wire.UserMetrics{SampledAt: &sampled, ActiveIPObservations: []wire.IPActivity{{UserID: 7, IP: ip, LastActive: sampled, Observations: 1}}}})
+		report := wire.TelemetryReport{AgentID: peer.agentID, BootID: peer.bootID, Time: at, Ready: false, Synchronized: false, Users: wire.UserMetrics{SampledAt: &sampled, ActiveIPObservations: []wire.IPActivity{{UserID: 7, IP: ip, LastActive: sampled, Observations: 1}}}}
+		return wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))
 	}
 	first := makeReport("8.8.8.8", at)
 	for range 3 {

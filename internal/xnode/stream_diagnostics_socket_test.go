@@ -50,7 +50,7 @@ func TestAuthenticatedSocketDisconnectRecordsSafeTerminalCause(t *testing.T) {
 			if err = socket.WriteJSON(wire.New("agent.hello", "", 0, wire.AgentHello{AgentID: agent, BootID: boot})); err != nil {
 				t.Fatal(err)
 			}
-			if err = socket.WriteJSON(wire.New("telemetry.report", "", 0, wire.TelemetryReport{AgentID: agent, BootID: boot, Time: time.Now(), Ready: true})); err != nil {
+			if err = socket.WriteJSON(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(wire.TelemetryReport{AgentID: agent, BootID: boot, Time: time.Now(), Ready: true}))); err != nil {
 				t.Fatal(err)
 			}
 			deadline := time.Now().Add(2 * time.Second)

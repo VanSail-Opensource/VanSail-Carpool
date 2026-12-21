@@ -90,7 +90,7 @@ func (a *ddnsFixtureAgent) run(ctx context.Context, agent string) {
 			if a.send(wire.New("state.accepted", "", message.Revision, map[string]any{})) != nil || a.send(wire.New("state.applied", "", message.Revision, map[string]any{})) != nil {
 				return
 			}
-			if a.send(wire.New("telemetry.report", "", 0, wire.TelemetryReport{AgentID: agent, BootID: fixtureBoot, ConfigRevision: message.Revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}})) != nil {
+			if a.send(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(wire.TelemetryReport{AgentID: agent, BootID: fixtureBoot, ConfigRevision: message.Revision, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{}}))) != nil {
 				return
 			}
 		case "ddns.changes.ack":

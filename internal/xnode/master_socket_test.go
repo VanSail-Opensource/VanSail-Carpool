@@ -85,7 +85,7 @@ func TestEnrollmentReconnectAndReplayUseAuthoritativeRevisions(t *testing.T) {
 	}
 	observedAt := time.Now().UTC().Truncate(time.Millisecond)
 	telemetry := wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, Time: observedAt, Ready: true, Synchronized: true, ConfigRevision: baseline.Revision}
-	if err = socket.WriteJSON(wire.New("telemetry.report", "", baseline.Revision, telemetry)); err != nil {
+	if err = socket.WriteJSON(wire.New("telemetry.compact", "", baseline.Revision, wire.CompactTelemetry(telemetry))); err != nil {
 		t.Fatal(err)
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -150,7 +150,7 @@ func TestNodeSnapshotsReplaceCountsWithoutPersistingTelemetry(t *testing.T) {
 			connections[int(f.identity.ProxyUserID)] = count
 		}
 		report := wire.TelemetryReport{AgentID: fixtureAgent, BootID: fixtureBoot, Time: time.Now(), Ready: true, Synchronized: true, Users: wire.UserMetrics{Connections: connections}}
-		if err = socket.WriteJSON(wire.New("telemetry.report", "", 0, report)); err != nil {
+		if err = socket.WriteJSON(wire.New("telemetry.compact", "", 0, wire.CompactTelemetry(report))); err != nil {
 			t.Fatal(err)
 		}
 		// Telemetry and durable traffic use independent receive lanes. Wait for
