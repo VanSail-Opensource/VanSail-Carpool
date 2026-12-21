@@ -15,6 +15,8 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 		return MetricsSummary{}, err
 	}
 	now := m.service.now()
+	global, _ := m.service.Global(ctx)
+	warpEnabled := global.Warp != nil && global.Warp.Enabled
 	paid, err := m.service.principalOwners(ctx)
 	if err != nil {
 		return MetricsSummary{}, err
@@ -34,12 +36,17 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 		fresh := node.Enabled && connected && freshSnapshot(snapshot, now, l1Seconds)
 		var featureStates map[string]wire.FeatureRuntimeState
 		if len(snapshot.hello.FeatureStates) > 0 || (snapshot.report.Abuse != nil && snapshot.report.Abuse.Mode != "") {
-			featureStates = make(map[string]wire.FeatureRuntimeState, len(snapshot.hello.FeatureStates)+1)
+			featureStates = make(map[string]wire.FeatureRuntimeState, len(snapshot.hello.FeatureStates)+2)
 			for k, v := range snapshot.hello.FeatureStates {
 				featureStates[k] = v
 			}
 			if snapshot.report.Abuse != nil && snapshot.report.Abuse.Mode != "" {
 				featureStates["abuse_engine"] = wire.FeatureRuntimeState{Mode: snapshot.report.Abuse.Mode}
+			}
+			if warpEnabled {
+				featureStates["warp_outbound"] = wire.FeatureRuntimeState{Mode: wire.FeatureModeOn}
+			} else {
+				featureStates["warp_outbound"] = wire.FeatureRuntimeState{Mode: wire.FeatureModeOff, Reason: "warp_unconfigured"}
 			}
 		}
 		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: append([]string{}, snapshot.hello.Capabilities...), Pressure: snapshot.report.Pressure, Abuse: snapshot.report.Abuse, FeatureStates: featureStates, TelemetryL1Seconds: l1Seconds, Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}

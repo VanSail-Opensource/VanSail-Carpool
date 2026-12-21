@@ -26,10 +26,10 @@ const pressure = computed(() => {
   return { level: level.toUpperCase(), color: color as 'error' | 'warning' | 'success' }
 })
 const featureChips = computed(() => {
-  const raw = (props.node.featureStates ?? {}) as Record<string, { state?: string; reason?: string }>
+  const raw = (props.node.featureStates ?? {}) as Record<string, { mode?: string; state?: string; reason?: string }>
   return Object.entries(raw).map(([key, val]) => ({
     key,
-    state: val?.state ?? 'unknown',
+    state: val?.mode ?? val?.state ?? 'unknown',
     reason: val?.reason ?? '',
   }))
 })
@@ -60,7 +60,7 @@ function toggle(event: globalThis.Event) { expanded.value = (event.currentTarget
           <UBadge
             v-for="chip in featureChips"
             :key="chip.key"
-            :color="chip.state === 'active' ? 'success' : chip.state === 'degraded' || chip.state === 'user_space_only' ? 'warning' : 'neutral'"
+            :color="chip.state === 'on' || chip.state === 'active' ? 'success' : chip.state === 'degraded' || chip.state === 'user_space_only' ? 'warning' : 'neutral'"
             variant="subtle"
             size="xs"
             :title="chip.reason"

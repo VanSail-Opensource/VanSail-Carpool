@@ -2,6 +2,8 @@
 import type { TableColumn } from '@nuxt/ui'
 import { computed, onMounted, shallowRef } from 'vue'
 import { advancedApi, type AbuseBreakdownView } from '@/api/advanced'
+import AdvancedFeatureHero from '@/components/advanced/AdvancedFeatureHero.vue'
+import ShieldHeroScene from '@/components/advanced/ShieldHeroScene.vue'
 import { abuseTierMeta } from '@/components/dashboard/liveMetricItems'
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import { localizedError, useI18n } from '@/i18n'
@@ -12,6 +14,7 @@ interface BreakdownRow {
   raw: number
   threshold: number
   phi: number | null
+  integer?: boolean
 }
 
 interface RawSnapshot {
@@ -39,14 +42,14 @@ interface BreakdownSnapshot {
   hard_rule_triggered?: string
 }
 
-const featureSpecs: Array<{ key: keyof RawSnapshot; index: number; logScaled: boolean }> = [
-  { key: 'unique_ips', index: 0, logScaled: true },
-  { key: 'unique_ports', index: 1, logScaled: true },
+const featureSpecs: Array<{ key: keyof RawSnapshot; index: number; logScaled: boolean; integer?: boolean }> = [
+  { key: 'unique_ips', index: 0, logScaled: true, integer: true },
+  { key: 'unique_ports', index: 1, logScaled: true, integer: true },
   { key: 'short_conn_ratio', index: 2, logScaled: false },
   { key: 'dial_fail_ratio', index: 3, logScaled: false },
   { key: 'nosni_ratio', index: 4, logScaled: false },
   { key: 'conn_rate', index: 5, logScaled: true },
-  { key: 'active_conns', index: 6, logScaled: true },
+  { key: 'active_conns', index: 6, logScaled: true, integer: true },
   { key: 'upload_ratio', index: 7, logScaled: false },
 ]
 
@@ -90,7 +93,7 @@ const rows = computed<BreakdownRow[]>(() => {
   const policyFeatures = Array.isArray(view.value?.policy?.features)
     ? (view.value?.policy?.features as Array<{ threshold?: number }>)
     : []
-  const featureRows: BreakdownRow[] = featureSpecs.map(({ key, index, logScaled }) => {
+  const featureRows: BreakdownRow[] = featureSpecs.map(({ key, index, logScaled, integer }) => {
     const rawThreshold = policyFeatures[index]?.threshold ?? 0
     return {
       key,
@@ -98,6 +101,7 @@ const rows = computed<BreakdownRow[]>(() => {
       raw: Number(raw[key] ?? 0),
       threshold: logScaled ? Math.expm1(rawThreshold) : rawThreshold,
       phi: Number(phiList[index] ?? 0),
+      integer,
     }
   })
   featureRows.push({
@@ -106,6 +110,7 @@ const rows = computed<BreakdownRow[]>(() => {
     raw: Number(raw.risk_port_hits ?? 0),
     threshold: 50,
     phi: null,
+    integer: true,
   })
   return featureRows
 })
@@ -117,49 +122,41 @@ onMounted(() => void load())
 
 <template>
   <div class="page breakdown-page">
-    <header class="page-header flex items-center justify-between gap-3">
-      <div>
-        <h1>{{ t('advanced.abuseScore.breakdownTitle') }}</h1>
-        <p class="text-sm text-muted">{{ t('advanced.abuseScore.breakdownSubtitle') }}</p>
-      </div>
-      <UButton variant="ghost" color="neutral" icon="i-ph-arrow-clockwise" :loading="loading" :aria-label="t('common.refresh')" @click="load" />
-    </header>
+    <AdvancedFeatureHero :tone="hero.tone === 'amber' ? 'amber' : hero.tone === 'orange' ? 'orange' : hero.tone === 'red' ? 'red' : hero.tone === 'darkred' ? 'darkred' : 'success'">
+      <template #badge><UBadge variant="subtle">{{ t(hero.labelKey) }}</UBadge></template>
+      <template #title><h1>{{ t('advanced.abuseScore.breakdownTitle') }}</h1></template>
+      <template #subtitle><p class="text-sm">{{ t('advanced.abuseScore.breakdownSubtitle') }}</p></template>
+      <template #actions>
+        <div class="flex items-center gap-2 flex-wrap">
+          <UButton variant="soft" color="neutral" size="xs" icon="i-ph-arrow-clockwise" :loading="loading" :label="t('common.refresh')" @click="load" />
+          <template v-if="view?.nodes.length">
+            <UButton v-for="item in view.nodes" :key="item.nodeName" size="xs" :color="item.nodeName === activeNode?.nodeName ? 'primary' : 'neutral'" :variant="item.nodeName === activeNode?.nodeName ? 'solid' : 'soft'" :label="item.nodeName" @click="selectedNode = item.nodeName" />
+          </template>
+        </div>
+      </template>
+      <template #visual><ShieldHeroScene scene="abuse" :score="view?.maxScore ?? 0" /></template>
+    </AdvancedFeatureHero>
 
     <LoadingPlaceholder v-if="loading && !view" variant="form" :rows="5" />
     <UAlert v-if="error" color="warning" variant="soft" :title="error" />
     <UAlert v-if="engineOff" color="neutral" variant="soft" icon="i-ph-pause-circle" :title="t('advanced.abuseScore.engineOffNotice')" />
 
     <template v-if="view">
-      <section class="bd-hero" :data-tone="hero.tone">
-        <div class="flex items-baseline justify-between gap-3 flex-wrap">
-          <strong class="bd-score">{{ hero.scoreText }}</strong>
-          <UBadge variant="subtle">{{ t(hero.labelKey) }}</UBadge>
-        </div>
-        <div v-if="view.nodes.length" class="flex flex-wrap gap-2">
-          <UButton
-            v-for="item in view.nodes"
-            :key="item.nodeName"
-            size="xs"
-            :color="item.nodeName === activeNode?.nodeName ? 'primary' : 'neutral'"
-            :variant="item.nodeName === activeNode?.nodeName ? 'solid' : 'soft'"
-            :label="item.nodeName"
-            @click="selectedNode = item.nodeName"
-          />
-        </div>
-      </section>
-
       <p v-if="!view.nodes.length" class="text-sm text-muted">{{ t('advanced.abuseScore.noNodes') }}</p>
       <template v-else>
         <div class="bd-table-wrap">
           <UTable :data="rows" :columns="columns" class="bd-table" role="region" tabindex="0" :aria-label="t('advanced.abuseScore.breakdownTitle')">
             <template #raw-cell="{ row }">
-              <span class="font-mono">{{ row.original.raw.toFixed(2) }}</span>
+              <span class="font-mono tabular-nums">{{ row.original.raw.toFixed(row.original.integer ? 0 : 2) }}</span>
             </template>
             <template #threshold-cell="{ row }">
-              <span class="font-mono">{{ row.original.threshold.toFixed(2) }}</span>
+              <span class="font-mono tabular-nums">{{ row.original.threshold.toFixed(row.original.integer ? 0 : 2) }}</span>
             </template>
             <template #phi-cell="{ row }">
-              <span class="font-mono">{{ row.original.phi === null ? '—' : row.original.phi.toFixed(3) }}</span>
+              <div class="phi-cell">
+                <span class="phi-bar" aria-hidden="true"><i :style="{ transform: `scaleX(${Math.min(1, Math.max(0, Math.abs(row.original.phi ?? 0)))})` }" /></span>
+                <span class="font-mono tabular-nums">{{ row.original.phi === null ? '—' : row.original.phi.toFixed(3) }}</span>
+              </div>
             </template>
           </UTable>
         </div>
@@ -185,15 +182,14 @@ onMounted(() => void load())
 </template>
 
 <style scoped>
-.breakdown-page { display: grid; gap: 1rem; width: min(100%, var(--page-width-standard)); margin-inline: auto; padding-bottom: var(--mobile-nav-clearance, 2.5rem); }
-.bd-hero { --tier-color: var(--success, #10b981); display: grid; gap: .75rem; padding: 1rem; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--tier-color) 30%, var(--line)); background: color-mix(in srgb, var(--tier-color) 8%, var(--surface-raised)); }
-.bd-hero[data-tone='amber'] { --tier-color: #f59e0b; }
-.bd-hero[data-tone='orange'] { --tier-color: #f97316; }
-.bd-hero[data-tone='red'] { --tier-color: #ef4444; }
-.bd-hero[data-tone='darkred'] { --tier-color: #dc2626; }
-.bd-score { font: 700 2rem/1 var(--font-mono); color: var(--tier-color); }
-.bd-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
-.bd-formula { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }
+.breakdown-page { display: grid; gap: 1rem; width: min(100%, var(--page-width-standard)); margin-inline: auto; padding-bottom: max(6.5rem, var(--mobile-nav-clearance, 5.5rem)); }
+.bd-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-raised); }
+.bd-table :deep(th), .bd-table :deep(td) { padding: .6rem .55rem; font-size: .78rem; }
+.phi-cell { display: flex; align-items: center; gap: .35rem; min-width: 3.8rem; }
+.phi-bar { display: block; flex: 1; height: .3rem; border-radius: 999px; background: color-mix(in srgb, var(--line) 85%, transparent); overflow: hidden; min-width: 1.5rem; }
+@media (max-width: 480px) { .phi-bar { display: none; } .bd-table :deep(th), .bd-table :deep(td) { padding: .55rem .42rem; font-size: .74rem; } }
+.phi-bar > i { display: block; width: 100%; height: 100%; transform-origin: left center; background: var(--accent); transition: transform 320ms cubic-bezier(0.2, 0, 0, 1); }
+.bd-formula { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-raised); }
 .bd-formula h2 { margin: 0; font-size: .95rem; font-weight: 650; }
 .bd-formula ol { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .35rem; font-family: var(--font-mono); font-size: .8rem; color: var(--text-muted); }
 </style>

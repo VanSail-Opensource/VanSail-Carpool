@@ -224,9 +224,10 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
-            { name: 'vendor-charts', test: /node_modules[\\/]@unovis[\\/]/ },
-            { name: 'vendor-qr', test: /node_modules[\\/]qrcode[\\/]/ },
-            { name: 'vendor-ui', test: /node_modules[\\/](@nuxt[\\/]ui|reka-ui)[\\/]/ },
+            { name: 'vendor-vue', test: /node_modules[\\/](vue|@vue|vue-router|pinia)[\\/]/, priority: 20 },
+            { name: 'vendor-charts', test: /node_modules[\\/](@unovis|d3-)[\\/]/, priority: 10 },
+            { name: 'vendor-qr', test: /node_modules[\\/]qrcode[\\/]/, priority: 10 },
+            { name: 'vendor-ui', test: /node_modules[\\/](@nuxt[\\/]ui|reka-ui)[\\/]/, priority: 10 },
           ],
         },
       },

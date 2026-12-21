@@ -2,6 +2,8 @@
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import { computed, onMounted, shallowRef, watch } from 'vue'
 import { advancedApi } from '@/api/advanced'
+import AdvancedFeatureHero from '@/components/advanced/AdvancedFeatureHero.vue'
+import NetworkHeroScene from '@/components/advanced/NetworkHeroScene.vue'
 import { selectionHaptic } from '@/utils/telegramHaptics'
 import { useI18n } from '@/i18n'
 import MemberRoutingEditor from '@/components/subscription/MemberRoutingEditor.vue'
@@ -32,13 +34,16 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
 
 <template>
   <div class="page diy-center">
-    <header class="diy-header">
-      <h1 id="diy-title"><UIcon name="i-ph-sliders-horizontal" aria-hidden="true" />{{ t('diy.title') }}</h1>
-      <div class="diy-header-actions">
-        <UPopover><UButton icon="i-ph-info" color="neutral" variant="ghost" :aria-label="t('diy.about')" /><template #content><p class="max-w-xs p-3 text-sm">{{ t('diy.description') }}</p></template></UPopover>
-        <UButton icon="i-ph-arrow-clockwise" variant="ghost" color="neutral" data-haptic="refresh" :aria-label="t('common.refresh')" :loading="state.loading.value" :disabled="state.submitting.value" @click="state.load(true)" />
-      </div>
-    </header>
+    <AdvancedFeatureHero compact tone="accent">
+      <template #title><h1 id="diy-title"><UIcon name="i-ph-sliders-horizontal" aria-hidden="true" />{{ t('diy.title') }}</h1></template>
+      <template #subtitle><p class="text-xs">{{ t('diy.description') }}</p></template>
+      <template #actions>
+        <div class="diy-header-actions">
+          <UButton icon="i-ph-arrow-clockwise" variant="soft" color="neutral" size="xs" data-haptic="refresh" :label="t('common.refresh')" :loading="state.loading.value" :disabled="state.submitting.value" @click="state.load(true)" />
+        </div>
+      </template>
+      <template #visual><NetworkHeroScene scene="diy" /></template>
+    </AdvancedFeatureHero>
     <UAlert v-if="!advancedEnabled" color="info" variant="soft" :description="t('advanced.readOnlyDiyBanner')">
       <template #actions>
         <UButton to="/advanced" size="xs" variant="outline" :label="t('advanced.title')" />
