@@ -14,10 +14,6 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 	if err != nil {
 		return MetricsSummary{}, err
 	}
-	global, err := m.service.Global(ctx)
-	if err != nil {
-		return MetricsSummary{}, err
-	}
 	now := m.service.now()
 	paid, err := m.service.principalOwners(ctx)
 	if err != nil {
@@ -31,14 +27,16 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 		live := observations[node.ID]
 		snapshot := live.snapshot
 		connected := live.peer != nil
-		// Only fresh, enabled native agents contribute to activity totals.
-		// Disconnected and disabled agents retain their transport metadata.
-		fresh := node.Enabled && connected && freshSnapshot(snapshot, now, global.Telemetry.ReportSeconds)
-		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: append([]string{}, snapshot.hello.Capabilities...), Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}
+		l1Seconds := wire.DefaultTelemetryL1Seconds
+		if live.peer != nil && live.peer.telemetryL1Seconds > 0 {
+			l1Seconds = live.peer.telemetryL1Seconds
+		}
+		fresh := node.Enabled && connected && freshSnapshot(snapshot, now, l1Seconds)
+		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: append([]string{}, snapshot.hello.Capabilities...), Pressure: snapshot.report.Pressure, Abuse: snapshot.report.Abuse, FeatureStates: snapshot.hello.FeatureStates, TelemetryL1Seconds: l1Seconds, Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}
 		if len(summary) == 0 || !summary[0] {
 			item.Logs = append(item.Logs, snapshot.logs...)
 		}
-		item.Available = fresh && activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
+		item.Available = fresh && activityAvailable(snapshot, now, l1Seconds, 1)
 		item.TelemetryAvailable = fresh
 		if node.Enabled && item.Available {
 			if live.peer.openConnections {

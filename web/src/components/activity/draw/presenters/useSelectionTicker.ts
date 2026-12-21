@@ -1,5 +1,4 @@
-import { onMounted, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
-import { gsap } from 'gsap'
+import { onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 
 import { selectedPreviewIndex, settlingStepCount, type DrawPresenterProps } from '../selection'
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
@@ -7,7 +6,7 @@ import { usePreview } from './usePreview'
 
 export function useSelectionTicker(
   props: DrawPresenterProps,
-  scope: Readonly<Ref<HTMLElement | null>>,
+  _scope: Readonly<Ref<HTMLElement | null>>,
   started: () => void,
   finished: () => void,
 ) {
@@ -15,44 +14,67 @@ export function useSelectionTicker(
   const { reducedMotion } = useMotionPreferences()
   const active = shallowRef(-1)
   const running = shallowRef(false)
-  const cursor = { value: 0 }
-  let context: gsap.Context | undefined
-  let loop: gsap.core.Tween | undefined
+  let cursor = 0
+  let frame = 0
   let settling = false
+  let disposed = false
+  let lastTime = 0
 
-  function index(): void {
-    active.value = Math.floor(cursor.value) % Math.max(visible.value.length, 1)
+  function stopFrame(): void {
+    if (frame) {
+      globalThis.cancelAnimationFrame(frame)
+      frame = 0
+    }
   }
+
+  function updateIndex(): void {
+    active.value = Math.floor(cursor) % Math.max(visible.value.length, 1)
+  }
+
   function settle(): void {
     if (settling) return
     settling = true
-    loop?.kill()
+    stopFrame()
     if (reducedMotion.value) { finished(); return }
     const target = selectedPreviewIndex(visible.value, props.result)
     if (target < 0) { finished(); return }
-    const count = visible.value.length
-    const start = Math.floor(cursor.value)
-    const steps = settlingStepCount(start, target, count)
-    context?.add(() => gsap.to(cursor, {
-      value: start + steps, duration: 2.1, ease: 'power3.out', onUpdate: index, onComplete: finished,
-    }))
+    const startVal = Math.floor(cursor)
+    const steps = settlingStepCount(startVal, target, visible.value.length)
+    const begin = globalThis.performance.now()
+    const duration = 2100
+    const step = (now: number) => {
+      if (disposed) return
+      const t = Math.min(1, Math.max(0, (now - begin) / duration))
+      const eased = 1 - Math.pow(1 - t, 3)
+      cursor = startVal + steps * eased
+      updateIndex()
+      if (t < 1) frame = globalThis.requestAnimationFrame(step)
+      else { frame = 0; finished() }
+    }
+    frame = globalThis.requestAnimationFrame(step)
   }
-  onMounted(() => {
-    context = gsap.context(() => undefined, scope.value ?? undefined)
-  })
+
   function start(): void {
-    if (running.value || !context) return
+    if (running.value || disposed) return
     running.value = true
     active.value = 0
     started()
     if (props.result) { settle(); return }
     if (reducedMotion.value) return
-    context.add(() => {
-      loop = gsap.to(cursor, { value: 8, duration: 1.35, repeat: -1, ease: 'none', onUpdate: index })
-    })
+    lastTime = globalThis.performance.now()
+    const speed = 8 / 1350
+    const tick = (now: number) => {
+      if (disposed || settling) return
+      cursor += (now - lastTime) * speed
+      lastTime = now
+      updateIndex()
+      frame = globalThis.requestAnimationFrame(tick)
+    }
+    frame = globalThis.requestAnimationFrame(tick)
   }
+
   watch(() => props.result, (value) => { if (value && running.value) settle() })
-  watch(reducedMotion, (value) => { if (value) loop?.kill() })
-  onScopeDispose(() => context?.revert())
+  watch(reducedMotion, (value) => { if (value) stopFrame() })
+  onScopeDispose(() => { disposed = true; stopFrame() })
   return { visible, active, running, start }
 }

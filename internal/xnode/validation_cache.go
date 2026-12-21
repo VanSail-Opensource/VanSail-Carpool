@@ -76,7 +76,6 @@ func (s *Service) validateNativeCached(node string, config wire.Config) Validati
 	for i := range candidate.Users {
 		candidate.Users[i].BlockNew = false
 		candidate.Users[i].ValidUntil = nil
-		candidate.Users[i].SpeedLimitMbps = 0
 	}
 	encoded, err := json.Marshal(candidate)
 	if err != nil {

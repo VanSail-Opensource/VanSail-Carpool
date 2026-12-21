@@ -23,6 +23,7 @@ const { t } = useI18n()
 const isEdit = computed(() => Boolean(props.editing))
 const saving = shallowRef(false)
 const submitError = shallowRef<string | null>(null)
+const serverIssues = shallowRef<Array<{ field: string; line?: number; value?: string; code: string; message: string }>>([])
 const fieldErrors = shallowRef<Partial<Record<'id' | 'name' | 'domains' | 'ips' | 'port' | 'match', string>>>({})
 
 const draft = reactive<RoutingTemplateDraft>({
@@ -45,6 +46,7 @@ function resetDraft() {
   draft.networks = (src?.match.network ?? []).filter((v): v is MemberRoutingNetwork => v === 'tcp' || v === 'udp')
   draft.protocols = (src?.match.protocol ?? []).filter((v): v is MemberRoutingProtocol => memberRoutingProtocols.includes(v as MemberRoutingProtocol))
   fieldErrors.value = {}
+  serverIssues.value = []
   submitError.value = null
 }
 
@@ -72,6 +74,7 @@ async function submit() {
   if (saving.value) return
   hideTelegramKeyboard()
   submitError.value = null
+  serverIssues.value = []
   const checked = validateRoutingTemplateDraft(draft)
   fieldErrors.value = checked.errors
   if (!checked.match || !checked.name) {
@@ -88,7 +91,10 @@ async function submit() {
     open.value = false
   } catch (caught) {
     notifyHaptic('error')
-    if (caught instanceof ApiError && caught.code === 'XNODE_CONFLICT') {
+    if (caught instanceof ApiError && caught.code === 'ROUTING_TEMPLATE_VALIDATION_FAILED' && caught.issues?.length) {
+      serverIssues.value = caught.issues
+      submitError.value = t('advanced.templateErrors.summary', { count: caught.issues.length })
+    } else if (caught instanceof ApiError && caught.code === 'XNODE_CONFLICT') {
       submitError.value = t('managedRouting.myTemplates.conflict')
     } else if (caught instanceof ApiError && ['routing_loop', 'routing_overlap_unproven', 'routing_analysis_limit'].includes(caught.code)) {
       submitError.value = t(`managedRouting.errors.${caught.code}`)
@@ -112,7 +118,18 @@ async function submit() {
   >
     <template #body>
       <form id="member-routing-template-form" class="grid gap-4 min-w-0" novalidate @submit.prevent="submit">
-        <UAlert v-if="submitError" color="error" variant="soft" :description="submitError" />
+        <UAlert v-if="submitError" color="error" variant="soft" :title="submitError">
+          <template v-if="serverIssues.length" #description>
+            <ul class="mt-2 grid gap-1 text-xs">
+              <li v-for="(issue, idx) in serverIssues" :key="idx" class="font-mono break-words">
+                <strong class="uppercase">{{ issue.field }}</strong>
+                <span v-if="issue.line"> ({{ t('advanced.templateErrors.line', { line: issue.line }) }})</span>:
+                {{ issue.message }}
+                <span v-if="issue.value" class="opacity-80">[{{ issue.value }}]</span>
+              </li>
+            </ul>
+          </template>
+        </UAlert>
         <UAlert v-if="fieldErrors.match" color="warning" variant="soft" :description="t('managedRouting.myTemplates.validation.emptyMatch')" />
         <div class="grid gap-3 sm:grid-cols-2">
           <UFormField :label="t('common.name')" required :error="fieldErrors.name ? t('managedRouting.myTemplates.validation.name') : undefined">

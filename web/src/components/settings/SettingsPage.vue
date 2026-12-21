@@ -25,7 +25,6 @@ onMounted(() => void preferences.refresh())
     <header class="page-header"><h1>{{ $t('settings.title') }}</h1></header>
     <div class="settings-entrances">
       <SettingsNavigationRow v-if="session.isAdmin" icon="i-ph-shield-check-bold" :label="$t('browser.adminAccess')" path="/settings/admin-access" />
-      <SettingsNavigationRow icon="i-ph-sliders-horizontal-bold" :label="$t('diy.title')" path="/settings/diy" />
     </div>
     <InlineNotice v-if="preferences.error" tone="warning">{{ preferences.error }}<UButton variant="link" :label="$t('common.tryAgain')" @click="preferences.refresh()" /></InlineNotice>
     <p v-if="preferences.loading && !preferences.value" class="sr-only" role="status">{{ $t('common.loading') }}</p>

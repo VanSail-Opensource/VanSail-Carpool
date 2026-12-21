@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AbuseScoreTile: typeof import('./src/components/dashboard/AbuseScoreTile.vue')['default']
     ActivityPage: typeof import('./src/components/activity/ActivityPage.vue')['default']
     ActivityResultContent: typeof import('./src/components/activity/ActivityResultContent.vue')['default']
     ActivityResultDialog: typeof import('./src/components/activity/ActivityResultDialog.vue')['default']
@@ -52,6 +53,7 @@ declare module 'vue' {
     AdminUSDTPage: typeof import('./src/components/admin/usdt/AdminUSDTPage.vue')['default']
     AdminUserAccountContext: typeof import('./src/components/admin/users/AdminUserAccountContext.vue')['default']
     AdminUserActiveIPs: typeof import('./src/components/admin/users/AdminUserActiveIPs.vue')['default']
+    AdminUserAdvancedCard: typeof import('./src/components/admin/users/AdminUserAdvancedCard.vue')['default']
     AdminUserBalanceAdjustment: typeof import('./src/components/admin/users/AdminUserBalanceAdjustment.vue')['default']
     AdminUserCouponActions: typeof import('./src/components/admin/users/AdminUserCouponActions.vue')['default']
     AdminUserEntitlements: typeof import('./src/components/admin/users/AdminUserEntitlements.vue')['default']
@@ -125,6 +127,7 @@ declare module 'vue' {
     DatabaseQueryControls: typeof import('./src/components/admin/database/DatabaseQueryControls.vue')['default']
     DatabaseRecordEditor: typeof import('./src/components/admin/database/DatabaseRecordEditor.vue')['default']
     DatabaseRecordFields: typeof import('./src/components/admin/database/DatabaseRecordFields.vue')['default']
+    DatabaseStorageHealth: typeof import('./src/components/admin/database/DatabaseStorageHealth.vue')['default']
     DatabaseTablePicker: typeof import('./src/components/admin/database/DatabaseTablePicker.vue')['default']
     DedicatedIpTag: typeof import('./src/components/common/DedicatedIpTag.vue')['default']
     DedicatedIpTicketDialog: typeof import('./src/components/common/DedicatedIpTicketDialog.vue')['default']
@@ -359,6 +362,8 @@ declare module 'vue' {
     UTooltip: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Tooltip.vue')['default']
     WalletPaymentSuccess: typeof import('./src/components/billing/WalletPaymentSuccess.vue')['default']
     WheelPresenter: typeof import('./src/components/activity/draw/presenters/WheelPresenter.vue')['default']
+    XNodeAbuseMonitor: typeof import('./src/components/admin/xnode/XNodeAbuseMonitor.vue')['default']
+    XNodeAbusePolicy: typeof import('./src/components/admin/xnode/XNodeAbusePolicy.vue')['default']
     XNodeAccessBindings: typeof import('./src/components/admin/xnode/XNodeAccessBindings.vue')['default']
     XNodeAccessGroups: typeof import('./src/components/admin/xnode/XNodeAccessGroups.vue')['default']
     XNodeAutomaticLeases: typeof import('./src/components/admin/xnode/XNodeAutomaticLeases.vue')['default']

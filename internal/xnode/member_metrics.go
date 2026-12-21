@@ -5,6 +5,8 @@ import (
 	"errors"
 	"math/big"
 	"time"
+
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, error) {
@@ -17,7 +19,6 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 	}
 	nodes, reasons, err := m.service.metricNodeScope(ctx, identity)
 	if err != nil {
-		// An account without an X-Node identity has no node scope or limits yet.
 		if !errors.Is(err, ErrNotFound) {
 			return UserMetrics{}, err
 		}
@@ -31,39 +32,47 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		reasons = []UserLimit{}
 	}
 	result := UserMetrics{
-		ActivityStatus:             "unavailable",
-		Reasons:                    reasons,
-		Limited:                    len(reasons) > 0,
-		ConnectionLimit:            global.ConnectionLimit,
-		EstablishedConnectionLimit: global.EstablishedConnectionLimit,
-		ActiveIPLimit:              global.ActiveIPLimit,
-		FetchedAt:                  m.service.now(),
+		ActivityStatus: "unavailable",
+		Reasons:        reasons,
+		Limited:        len(reasons) > 0,
+		FetchedAt:      m.service.now(),
 	}
-	var offlineExpiry, onlineExpiry time.Time
-	var totalConnections big.Int
-	onlineOpenNodes, onlineLegacyNodes := 0, 0
-	activeIPs := map[string]struct{}{}
+	allNodes, _ := m.service.repo.XNodeNodes(ctx)
+	nodeNames := map[string]string{}
+	for _, n := range allNodes {
+		nodeNames[n.ID] = n.Name
+	}
 	principals, err := m.service.MemberPrincipals(ctx, userID, "")
 	if err != nil {
-		// An unprovisioned member simply has no principals to report.
 		if !errors.Is(err, ErrNotFound) {
 			return result, err
 		}
 		principals = nil
 	}
-	if m.automaticLeases != nil && global.AutomaticWhitelist != nil && global.AutomaticWhitelist.Enabled {
-		result.includeActiveLeases = true
-		result.ActiveLeases = m.automaticLeases.memberLeaseCount(principals, result.FetchedAt)
-	}
+	var offlineExpiry, onlineExpiry time.Time
+	var totalConnections big.Int
+	var activeConnections int64
+	onlineOpenNodes, onlineLegacyNodes := 0, 0
+	maxScore := -1.0
+	var maxTier uint8
+	maxScoreNodeName := ""
+	onlineFreshNodes := 0
+
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for nodeID := range nodes {
+		peer := m.peers[nodeID]
 		snapshot := m.live[nodeID]
-		if !nodes[nodeID] || m.peers[nodeID] == nil || !activityAvailable(snapshot, result.FetchedAt, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds) {
+		l1Seconds := wire.DefaultTelemetryL1Seconds
+		if peer != nil && peer.telemetryL1Seconds > 0 {
+			l1Seconds = peer.telemetryL1Seconds
+		}
+		if !nodes[nodeID] || peer == nil || !activityAvailable(snapshot, result.FetchedAt, l1Seconds, 1) {
 			result.Incomplete = true
 			continue
 		}
-		hasTotals := m.peers[nodeID].openConnections
+		onlineFreshNodes++
+		hasTotals := peer.openConnections
 		if hasTotals {
 			onlineOpenNodes++
 		} else {
@@ -71,12 +80,7 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 		}
 		for _, principal := range principals {
 			id := int(principal)
-			result.Connections = addConnectionCount(result.Connections, int64(snapshot.report.Users.Connections[id]))
-			for _, rawIP := range snapshot.report.Users.ActiveIPs[id] {
-				if canonical, ok := normalizeActiveIP(rawIP); ok {
-					activeIPs[canonical] = struct{}{}
-				}
-			}
+			activeConnections = addConnectionCount(activeConnections, int64(snapshot.report.Users.Connections[id]))
 			rate := snapshot.report.Users.Rates[id]
 			online := snapshot.report.Users.Connections[id] > 0 || rate.UploadBytesPerSecond > 0 || rate.DownloadBytesPerSecond > 0
 			if hasTotals {
@@ -84,17 +88,23 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 				totalConnections.Add(&totalConnections, big.NewInt(int64(count)))
 				online = count > 0
 			}
-			expires := activityExpiry(snapshot, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
+			expires := activityExpiry(snapshot, l1Seconds, 1)
 			if offlineExpiry.IsZero() || expires.Before(offlineExpiry) {
 				offlineExpiry = expires
 			}
-			if online {
-				if expires.After(onlineExpiry) {
-					onlineExpiry = expires
-				}
+			if online && expires.After(onlineExpiry) {
+				onlineExpiry = expires
 			}
 			result.UploadBytesPerSecond = addMetricRate(result.UploadBytesPerSecond, rate.UploadBytesPerSecond)
 			result.DownloadBytesPerSecond = addMetricRate(result.DownloadBytesPerSecond, rate.DownloadBytesPerSecond)
+			if abuse, ok := snapshot.report.Users.Abuse[id]; ok {
+				score := float64(abuse.ScoreBps) / 10000.0
+				if score > maxScore {
+					maxScore = score
+					maxTier = abuse.Tier
+					maxScoreNodeName = nodeNames[nodeID]
+				}
+			}
 			status := snapshot.report.Users.Status[id]
 			if status.Limited {
 				if status.Reason == "block_new" && m.isMemberBlockedLocked(userID, principals) {
@@ -108,19 +118,27 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 			}
 		}
 	}
+	if onlineFreshNodes > 0 {
+		result.AbuseScoreAvailable = true
+		if maxScore < 0 {
+			zero := 0.0
+			result.MaxAbuseScore = &zero
+			result.MaxAbuseTier = 0
+		} else {
+			score := maxScore
+			result.MaxAbuseScore = &score
+			result.MaxAbuseTier = maxTier
+			result.MaxAbuseNodeName = maxScoreNodeName
+		}
+	}
 	totalsAvailable := onlineOpenNodes > 0 && onlineLegacyNodes == 0
-	result.ActiveIPs = len(activeIPs)
 	if !onlineExpiry.IsZero() {
 		result.ActivityStatus, result.ActivityExpiresAt = "online", &onlineExpiry
 	} else if totalsAvailable && !result.Incomplete && !offlineExpiry.IsZero() {
 		result.ActivityStatus, result.ActivityExpiresAt = "offline", &offlineExpiry
 	}
-	if totalsAvailable {
-		count := totalConnections.String()
-		result.TotalConnections = &count
-	}
 	userBlocked := m.isMemberBlockedLocked(userID, principals)
-	exceeded := exceededMemberLimitReasons(global, result.Connections, &totalConnections, totalsAvailable, result.ActiveIPs)
+	exceeded := exceededMemberLimitReasons(global, activeConnections, &totalConnections, totalsAvailable)
 	var blockPending *int
 	if userBlocked {
 		result.Limited = true
@@ -143,10 +161,7 @@ func (m *Master) UserMetrics(ctx context.Context, userID string) (UserMetrics, e
 			remaining = delay - result.FetchedAt.Sub(since)
 		}
 		if remaining > 0 {
-			sec := int((remaining + time.Second - 1) / time.Second)
-			if sec > global.BlockNewAfterSeconds {
-				sec = global.BlockNewAfterSeconds
-			}
+			sec := min(global.BlockNewAfterSeconds, int((remaining+time.Second-1)/time.Second))
 			if sec > 0 {
 				blockPending = &sec
 				result.LimitCountdown = &LimitCountdown{Kind: "block_pending", RemainingSeconds: sec, TotalSeconds: global.BlockNewAfterSeconds}

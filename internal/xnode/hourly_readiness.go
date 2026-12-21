@@ -55,10 +55,6 @@ func (s *Service) HourlySquadReadiness(ctx context.Context, groupID string, owne
 	if len(result.NodeIDs) > 128 {
 		return result, nil
 	}
-	global, err := s.Global(ctx)
-	if err != nil {
-		return result, err
-	}
 	for _, id := range result.NodeIDs {
 		node, e := s.repo.XNodeNode(ctx, id)
 		if e != nil {
@@ -67,7 +63,7 @@ func (s *Service) HourlySquadReadiness(ctx context.Context, groupID string, owne
 		s.master.mu.RLock()
 		live, peer := s.master.live[id], s.master.peers[id]
 		s.master.mu.RUnlock()
-		if !node.Enabled || node.RemovingAt != nil || node.RetiredAt != nil || peer == nil || !paygCapabilities(live.hello.Capabilities) || !freshSnapshot(live, s.now(), global.Telemetry.ReportSeconds) || !live.report.Ready || !live.report.Synchronized || node.AppliedRevision < node.DesiredRevision || live.report.ConfigRevision < node.DesiredRevision {
+		if !node.Enabled || node.RemovingAt != nil || node.RetiredAt != nil || peer == nil || !paygCapabilities(live.hello.Capabilities) || !freshSnapshot(live, s.now(), peerL1Seconds(peer)) || !live.report.Ready || !live.report.Synchronized || node.AppliedRevision < node.DesiredRevision || live.report.ConfigRevision < node.DesiredRevision {
 			return result, nil
 		}
 	}

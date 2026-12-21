@@ -38,17 +38,8 @@ func readAgentFrame(socket *websocket.Conn, decoders ...*wire.ReportDecoder) (wi
 
 func decodeTelemetryFrame(peer *agentPeer, message wire.Message) (wire.TelemetryReport, error) {
 	var report wire.TelemetryReport
-	if message.Type == "telemetry.report" {
-		if wire.Decode(message.Data, &report) != nil {
-			return report, rejectTelemetry("legacy_decode", ErrInvalid)
-		}
-		if wire.ValidateActivity(report.Users) != nil {
-			return report, rejectTelemetry("activity_schema", ErrInvalid)
-		}
-		return report, nil
-	}
-	if !peer.compactTelemetry {
-		return report, rejectTelemetry("compact_not_negotiated", ErrInvalid)
+	if message.Type != "telemetry.compact" || !peer.compactTelemetry {
+		return report, rejectTelemetry("compact_v2_required", ErrInvalid)
 	}
 	var compact wire.CompactTelemetryReport
 	if wire.Decode(message.Data, &compact) != nil {

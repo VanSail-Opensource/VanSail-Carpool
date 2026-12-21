@@ -129,9 +129,7 @@ func TestGlobalBlockDelayAndMultiMetricLimits(t *testing.T) {
 	global := GlobalConfig{
 		ConnectionLimit:            5,
 		EstablishedConnectionLimit: 10,
-		ActiveIPLimit:              2,
 		BlockNewAfterSeconds:       10,
-		Telemetry:                  wire.TelemetryPolicy{ReportSeconds: 5, SampleSeconds: 1},
 	}
 	master, _, now := newLimitTestHarness(global)
 	setNodeReport(master, "node-a", *now, 3, 5, []string{"192.0.2.1"})
@@ -144,8 +142,9 @@ func TestGlobalBlockDelayAndMultiMetricLimits(t *testing.T) {
 		t.Fatal("exact limit values must not trigger block")
 	}
 
-	// Cross-node IP count hits 3 (> 2): streak starts, still unblocked before 10s.
-	setNodeReport(master, "node-b", *now, 2, 5, []string{"::ffff:192.0.2.1", "192.0.2.2", "192.0.2.3"})
+	// Exceed active connections (> 5) temporarily: streak starts, still unblocked before 10s.
+	setNodeReport(master, "node-a", *now, 3, 5, []string{"192.0.2.1"})
+	setNodeReport(master, "node-b", *now, 3, 5, []string{"::ffff:192.0.2.1", "192.0.2.2"})
 	if err := master.reconcile(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -156,8 +155,8 @@ func TestGlobalBlockDelayAndMultiMetricLimits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if metrics.ActiveIPs != 3 || metrics.BlockPendingSeconds == nil || *metrics.BlockPendingSeconds != 10 {
-		t.Fatalf("unexpected pending metrics: activeIPs=%d pending=%v", metrics.ActiveIPs, metrics.BlockPendingSeconds)
+	if metrics.BlockPendingSeconds == nil || *metrics.BlockPendingSeconds != 10 {
+		t.Fatalf("unexpected pending metrics: pending=%v", metrics.BlockPendingSeconds)
 	}
 
 	// Brief dip within limits resets timer completely.
@@ -200,9 +199,8 @@ func TestGlobalBlockDelayAndMultiMetricLimits(t *testing.T) {
 
 func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testing.T) {
 	global := GlobalConfig{
-		ActiveIPLimit:        1,
+		ConnectionLimit:      1,
 		BlockNewAfterSeconds: 10,
-		Telemetry:            wire.TelemetryPolicy{ReportSeconds: 5, SampleSeconds: 1},
 	}
 	master, _, now := newLimitTestHarness(global)
 	for _, ip := range []string{"8.8.8.8", "9.9.9.9", "7.7.7.7"} {
@@ -210,7 +208,7 @@ func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testin
 			t.Fatalf("manualGrant(%s): %v", ip, err)
 		}
 	}
-	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8", "9.9.9.9"})
+	setNodeReport(master, "node-a", *now, 2, 2, []string{"8.8.8.8", "9.9.9.9"})
 	if err := master.reconcile(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -225,15 +223,13 @@ func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testin
 		t.Fatalf("pending countdown = %#v, err = %v", metrics.LimitCountdown, err)
 	}
 
-	// The two reported IPs still exceed the limit, so the block remains
-	// indefinite even though the stale lease was pruned.
 	*now = now.Add(10 * time.Second)
-	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8", "9.9.9.9"})
+	setNodeReport(master, "node-a", *now, 2, 2, []string{"8.8.8.8", "9.9.9.9"})
 	if err := master.reconcile(context.Background()); err != nil {
 		t.Fatal(err)
 	}
 	if !master.Blocked(1) {
-		t.Fatal("reported active IPs above the limit did not block new connections")
+		t.Fatal("reported connections above the limit did not block new connections")
 	}
 	if _, ok := master.blockReleaseAt["member"]; ok {
 		t.Fatal("release countdown started while a reported parameter still exceeded")
@@ -273,7 +269,6 @@ func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testin
 func TestOfflineNodeKeepsEstablishedConnectionsAvailableAndMissingIdentityReturnsZeroMetrics(t *testing.T) {
 	global := GlobalConfig{
 		ConnectionLimit: 4,
-		Telemetry:       wire.TelemetryPolicy{ReportSeconds: 5, SampleSeconds: 1},
 	}
 	master, _, now := newLimitTestHarness(global)
 	setNodeReport(master, "node-a", *now, 2, 7, []string{"192.0.2.10"})
@@ -291,8 +286,8 @@ func TestOfflineNodeKeepsEstablishedConnectionsAvailableAndMissingIdentityReturn
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !userMetrics.Incomplete || userMetrics.TotalConnections == nil || *userMetrics.TotalConnections != "7" {
-		t.Fatalf("expected Incomplete=true and TotalConnections=7, got incomplete=%v total=%v", userMetrics.Incomplete, userMetrics.TotalConnections)
+	if !userMetrics.Incomplete {
+		t.Fatalf("expected Incomplete=true with one node offline, got incomplete=%v", userMetrics.Incomplete)
 	}
 
 	repo := master.service.repo.(*limitTestRepository)
@@ -301,7 +296,7 @@ func TestOfflineNodeKeepsEstablishedConnectionsAvailableAndMissingIdentityReturn
 	if err != nil {
 		t.Fatalf("expected missing identity to return empty metrics cleanly, got %v", err)
 	}
-	if unprovisioned.ActivityStatus != "unavailable" || unprovisioned.ActiveIPs != 0 {
+	if unprovisioned.ActivityStatus != "unavailable" || unprovisioned.AbuseScoreAvailable {
 		t.Fatalf("unexpected unprovisioned metrics: %+v", unprovisioned)
 	}
 }

@@ -12,6 +12,9 @@ import (
 )
 
 func (s *Service) SaveOwnedDIY(ctx context.Context, user, key string, input DIYWrite) (DIYSaveResult, error) {
+	if err := s.requireAdvancedEnabled(ctx, user); err != nil {
+		return DIYSaveResult{}, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	result := DIYSaveResult{}

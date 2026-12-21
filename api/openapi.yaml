@@ -23,13 +23,9 @@ paths:
   /api/v1/ai-assisted-control/preferences: { $ref: './paths/ai-assisted-control-member.yaml#/preferences' }
   /api/v1/ai-assisted-control/display-currency: { $ref: './paths/ai-assisted-control-member.yaml#/displayCurrency' }
   /api/v1/ai-assisted-control/routing: { $ref: './paths/ai-assisted-control-member.yaml#/routing' }
-  /api/v1/ai-assisted-control/routing/preview: { $ref: './paths/ai-assisted-control-member.yaml#/preview' }
   /api/v1/ai-assisted-control/routing/templates: { $ref: './paths/ai-assisted-control-routing-templates.yaml#/collection' }
-  /api/v1/ai-assisted-control/routing/templates/{id}: { $ref: './paths/ai-assisted-control-routing-templates.yaml#/item' }
   /api/v1/ai-assisted-control/subscription: { $ref: './paths/ai-assisted-control-account.yaml#/subscription' }
   /api/v1/ai-assisted-control/subscription/hosts/{id}/name: { $ref: './paths/ai-assisted-control-account.yaml#/subscriptionHostName' }
-  /api/v1/ai-assisted-control/diy: { $ref: './paths/ai-assisted-control-account.yaml#/diy' }
-  /api/v1/ai-assisted-control/diy/preview: { $ref: './paths/ai-assisted-control-account.yaml#/diyPreview' }
   /api/v1/ai-assisted-control/group-member-tag: { $ref: './paths/ai-assisted-control-account.yaml#/groupMemberTag' }
   /api/v1/ai-assisted-control/internal-squads: { $ref: './paths/ai-assisted-control-account.yaml#/internalSquads' }
   /api/v1/ai-assisted-control/internal-squads/{uuid}: { $ref: './paths/ai-assisted-control-account.yaml#/internalSquadSwitch' }
@@ -189,6 +185,21 @@ paths:
   /api/v1/admin/payments/{id}/refund: { $ref: './paths/api-v1-admin-payments-id-refund.yaml' }
   /api/v1/admin/payments/{id}/courtesy-credit: { $ref: './paths/api-v1-admin-payments-id-courtesy-credit.yaml' }
   /api/v1/admin/refunds: { $ref: './paths/api-v1-admin-refunds.yaml' }
+  /api/v1/me/abuse-logs: { $ref: './paths/advanced.yaml#/memberAbuseLogs' }
+  /api/v1/advanced/status: { $ref: './paths/advanced.yaml#/status' }
+  /api/v1/advanced/warning-session: { $ref: './paths/advanced.yaml#/warningSession' }
+  /api/v1/advanced/enable: { $ref: './paths/advanced.yaml#/enable' }
+  /api/v1/advanced/disable: { $ref: './paths/advanced.yaml#/disable' }
+  /api/v1/advanced/network: { $ref: './paths/advanced.yaml#/network' }
+  /api/v1/advanced/abuse-score/breakdown: { $ref: './paths/advanced.yaml#/abuseBreakdown' }
+  /api/v1/xnode/metrics/stream: { $ref: './paths/advanced.yaml#/metricsStream' }
+  /api/v1/admin/xnode/abuse/policy: { $ref: './paths/advanced.yaml#/adminAbusePolicy' }
+  /api/v1/admin/xnode/abuse/override: { $ref: './paths/advanced.yaml#/adminAbuseOverride' }
+  /api/v1/admin/xnode/abuse/events: { $ref: './paths/advanced.yaml#/adminAbuseEvents' }
+  /api/v1/admin/users/{userId}/advanced: { $ref: './paths/advanced.yaml#/adminUserAdvanced' }
+  /api/v1/admin/users/{userId}/advanced/reset: { $ref: './paths/advanced.yaml#/adminUserAdvancedReset' }
+  /api/v1/admin/users/{userId}/advanced/clear-cooldown: { $ref: './paths/advanced.yaml#/adminUserAdvancedClearCooldown' }
+  /api/v1/admin/database/storage-health: { $ref: './paths/advanced.yaml#/adminStorageHealth' }
   /api/v1/admin/database/tables: { $ref: './paths/api-v1-admin-database-tables.yaml' }
   /api/v1/admin/database/tables/{table}/rows: { $ref: './paths/api-v1-admin-database-tables-table-rows.yaml' }
   /api/v1/admin/database/tables/{table}/query: { $ref: './paths/api-v1-admin-database-tables-table-query.yaml' }
@@ -228,6 +239,13 @@ components:
   }
   responses: { BadRequest: { $ref: './components/responses.yaml#/BadRequest' }, Unauthorized: { $ref: './components/responses.yaml#/Unauthorized' }, Forbidden: { $ref: './components/responses.yaml#/Forbidden' }, NotFound: { $ref: './components/responses.yaml#/NotFound' }, Conflict: { $ref: './components/responses.yaml#/Conflict' }, Unprocessable: { $ref: './components/responses.yaml#/Unprocessable' }, PayloadTooLarge: { $ref: './components/responses.yaml#/PayloadTooLarge' }, TooManyRequests: { $ref: './components/responses.yaml#/TooManyRequests' }, InternalFailure: { $ref: './components/responses.yaml#/InternalFailure' }, UpstreamFailure: { $ref: './components/responses.yaml#/UpstreamFailure' }, ServiceUnavailable: { $ref: './components/responses.yaml#/ServiceUnavailable' } }
   schemas: {
+    AdvancedFeatureState: { $ref: './components/schemas/advanced.yaml#/AdvancedFeatureState' },
+    AbuseTierLogEntry: { $ref: './components/schemas/advanced.yaml#/AbuseTierLogEntry' },
+    MemberAbuseLogsView: { $ref: './components/schemas/advanced.yaml#/MemberAbuseLogsView' },
+    AbuseBreakdownView: { $ref: './components/schemas/advanced.yaml#/AbuseBreakdownView' },
+    StorageHealthSnapshot: { $ref: './components/schemas/advanced.yaml#/StorageHealthSnapshot' },
+    AbuseEventRecord: { $ref: './components/schemas/advanced.yaml#/AbuseEventRecord' },
+    TemplateValidationIssue: { $ref: './components/schemas/xnode-routing.yaml#/TemplateValidationIssue' },
     AIAssistedControlOTP: { $ref: './components/schemas/ai-assisted-control.yaml#/AIAssistedControlOTP' },
     AIAssistedControlToken: { $ref: './components/schemas/ai-assisted-control.yaml#/AIAssistedControlToken' },
     AIAssistedControlGrant: { $ref: './components/schemas/ai-assisted-control.yaml#/AIAssistedControlGrant' },

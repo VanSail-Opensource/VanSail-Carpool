@@ -22,16 +22,30 @@ func (m *Master) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "agent controller unavailable", http.StatusServiceUnavailable)
 		return
 	}
+	clientIP := masterClientIP(r)
+	if m.authLimiter != nil && !m.authLimiter.Allow(clientIP, time.Now()) {
+		http.Error(w, "too many authentication failures", http.StatusTooManyRequests)
+		return
+	}
 	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok || len(raw) != 43 {
+		if m.authLimiter != nil {
+			m.authLimiter.RecordFailure(clientIP, time.Now())
+		}
 		http.Error(w, "agent authentication required", http.StatusUnauthorized)
 		return
 	}
 	hash := sha256.Sum256([]byte(raw))
 	node, err := m.service.repo.XNodeNodeByToken(r.Context(), hash[:])
 	if err != nil {
+		if m.authLimiter != nil {
+			m.authLimiter.RecordFailure(clientIP, time.Now())
+		}
 		http.Error(w, "agent authentication required", http.StatusUnauthorized)
 		return
+	}
+	if m.authLimiter != nil {
+		m.authLimiter.RecordSuccess(clientIP)
 	}
 	protocolOK := false
 	for _, protocol := range websocket.Subprotocols(r) {
@@ -45,6 +59,10 @@ func (m *Master) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	compactOffer := r.Header.Get(wire.TelemetryFormatHeader) == wire.CompactTelemetryFormat
+	if !compactOffer {
+		http.Error(w, "X-Node telemetry compact-v2 upgrade required", http.StatusUpgradeRequired)
+		return
+	}
 	openConnectionsOffer := r.Header.Get(wire.OpenConnectionsHeader) == wire.OpenConnectionsFormat
 	activityOffer := r.Header.Get(wire.ActivityObservationsHeader) == wire.ActivityObservationsFormat
 	ddnsOffer := r.Header.Get(wire.DDNSChangesHeader) == wire.DDNSChangesFormat
@@ -116,6 +134,11 @@ func (m *Master) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	peer := &agentPeer{logger: m.logger, nodeID: node.ID, agentID: hello.AgentID, bootID: hello.BootID, socket: socket, queue: queue, ctx: ctx, cancel: cancel, revision: message.Revision, pending: map[string]chan wire.Message{}, lastControls: map[int]bool{}}
 	peer.computePool = r.Header.Get(wire.ComputePoolHeader) == wire.ComputePoolFormat && containsCapability(hello.Capabilities, wire.ComputePoolCapability)
 	peer.compactTelemetry = compactOffer && containsCapability(hello.Capabilities, wire.CompactTelemetryCapability)
+	peer.telemetryL1Seconds = hello.TelemetryL1Seconds
+	if peer.telemetryL1Seconds <= 0 {
+		peer.telemetryL1Seconds = wire.DefaultTelemetryL1Seconds
+	}
+	peer.expandedUsers = map[int]expandedUserState{}
 	peer.openConnections = openConnectionsOffer && containsCapability(hello.Capabilities, wire.OpenConnectionsCapability)
 	peer.activityReports = activityOffer && containsCapability(hello.Capabilities, wire.ActivityObservationsCapability)
 	peer.ddnsChanges = ddnsOffer && containsCapability(hello.Capabilities, wire.DDNSChangesCapability)

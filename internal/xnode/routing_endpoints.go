@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 func (s *Service) loadRoutingEndpoints(ctx context.Context, identity Identity, in *routingInput, choices []RoutingChoice) error {
@@ -71,7 +72,8 @@ func (s *Service) loadRoutingEndpoints(ctx context.Context, identity Identity, i
 		if err != nil {
 			return err
 		}
-		in.nodes = append(in.nodes, RoutingNode{ID: id, Name: node.Name})
+		warpCapable := s.master != nil && containsCapability(s.master.Capabilities(id), wire.WarpOutboundCapability)
+		in.nodes = append(in.nodes, RoutingNode{ID: id, Name: node.Name, WarpCapable: warpCapable})
 	}
 	sort.Slice(in.nodes, func(i, j int) bool { return in.nodes[i].Name < in.nodes[j].Name })
 	return nil
@@ -90,21 +92,52 @@ func routingEndpointView(endpoint Endpoint, available bool) RoutingEndpoint {
 func (in *routingInput) resolveChoices(choices []RoutingChoice) error {
 	in.legacy = true
 	for _, choice := range choices {
-		if !memberTagPattern.MatchString(choice.ID) || choice.InboundNodeID == choice.OutboundNodeID {
+		if !memberTagPattern.MatchString(choice.ID) {
 			return ErrInvalid
 		}
+		kind := choice.OutboundKind
+		if kind == "" {
+			switch choice.OutboundNodeID {
+			case OutboundNodeBlock:
+				kind = OutboundKindBlock
+			case OutboundNodeWarp:
+				kind = OutboundKindWarp
+			default:
+				kind = OutboundKindNode
+			}
+		}
 		in.legacy = in.legacy && choice.InboundEndpointID == "" && choice.OutboundEndpointID == ""
-		source, target := in.byEndpoint[choice.InboundEndpointID], in.byEndpoint[choice.OutboundEndpointID]
+		source := in.byEndpoint[choice.InboundEndpointID]
 		if choice.InboundEndpointID == "" {
 			source = in.endpoints[choice.InboundNodeID]
 		}
+		if source.ID == "" || source.NodeID != choice.InboundNodeID {
+			return fmt.Errorf("%w: %w", ErrInvalid, &routingmatch.Diagnostic{Code: "routing_endpoint_unavailable", Rules: []string{choice.ID}})
+		}
+		choice.InboundEndpointID = source.ID
+		choice.OutboundKind = kind
+		if kind == OutboundKindBlock || kind == OutboundKindWarp {
+			if kind == OutboundKindBlock {
+				choice.OutboundNodeID = OutboundNodeBlock
+			} else {
+				choice.OutboundNodeID = OutboundNodeWarp
+			}
+			choice.OutboundEndpointID = ""
+			in.choices = append(in.choices, choice)
+			in.sources[choice.ID] = source
+			continue
+		}
+		if kind != OutboundKindNode || choice.InboundNodeID == choice.OutboundNodeID {
+			return ErrInvalid
+		}
+		target := in.byEndpoint[choice.OutboundEndpointID]
 		if choice.OutboundEndpointID == "" {
 			target = in.endpoints[choice.OutboundNodeID]
 		}
-		if source.ID == "" || target.ID == "" || source.NodeID != choice.InboundNodeID || target.NodeID != choice.OutboundNodeID {
+		if target.ID == "" || target.NodeID != choice.OutboundNodeID {
 			return fmt.Errorf("%w: %w", ErrInvalid, &routingmatch.Diagnostic{Code: "routing_endpoint_unavailable", Rules: []string{choice.ID}})
 		}
-		choice.InboundEndpointID, choice.OutboundEndpointID = source.ID, target.ID
+		choice.OutboundEndpointID = target.ID
 		in.choices = append(in.choices, choice)
 		in.sources[choice.ID], in.targets[choice.ID] = source, target
 	}
@@ -152,7 +185,9 @@ func selectRoutingInventory(choices []RoutingChoice) routingInventorySelection {
 	}
 	for _, choice := range choices {
 		add(choice.InboundNodeID, choice.InboundEndpointID)
-		add(choice.OutboundNodeID, choice.OutboundEndpointID)
+		if choice.OutboundNodeID != "" && choice.OutboundNodeID != OutboundNodeBlock && choice.OutboundNodeID != OutboundNodeWarp && choice.OutboundKind != OutboundKindBlock && choice.OutboundKind != OutboundKindWarp {
+			add(choice.OutboundNodeID, choice.OutboundEndpointID)
+		}
 	}
 	return nodes
 }

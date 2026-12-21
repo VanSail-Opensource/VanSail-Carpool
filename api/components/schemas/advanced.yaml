@@ -1,0 +1,101 @@
+AdvancedFeatureState:
+  type: object
+  additionalProperties: false
+  required: [enabled, warningAckVersion, fingerprintProfile, eimNatEnabled, revision, updatedAt, accountEligible, accountAgeDays, requiredAgeDays, globalEnabled, hasExistingDiy, readOnlyDiy, fingerprintCapableNodes, eimNatCapableNodes, totalNodes]
+  properties:
+    userId: { type: string }
+    enabled: { type: boolean }
+    enabledAt: { type: [string, 'null'], format: date-time }
+    disabledAt: { type: [string, 'null'], format: date-time }
+    cooldownUntil: { type: [string, 'null'], format: date-time }
+    warningAckVersion: { type: integer }
+    fingerprintProfile: { type: string, enum: ['off', win11, macos, android_cellular] }
+    eimNatEnabled: { type: boolean }
+    revision: { type: integer }
+    updatedAt: { type: string, format: date-time }
+    accountEligible: { type: boolean }
+    eligibleAt: { type: [string, 'null'], format: date-time }
+    accountAgeDays: { type: integer }
+    requiredAgeDays: { type: integer }
+    globalEnabled: { type: boolean }
+    hasExistingDiy: { type: boolean }
+    readOnlyDiy: { type: boolean }
+    fingerprintCapableNodes: { type: integer }
+    eimNatCapableNodes: { type: integer }
+    totalNodes: { type: integer }
+AbuseTierLogEntry:
+  type: object
+  additionalProperties: false
+  required: [id, nodeName, direction, fromTier, toTier, score, actionSummary, occurredAt]
+  properties:
+    id: { type: integer }
+    nodeName: { type: string }
+    direction: { type: string, enum: [escalate, deescalate] }
+    fromTier: { type: integer }
+    toTier: { type: integer }
+    score: { type: number }
+    actionSummary: { type: string }
+    occurredAt: { type: string, format: date-time }
+MemberAbuseLogsView:
+  type: object
+  additionalProperties: false
+  required: [maxTier, available, logs, fetchedAt]
+  properties:
+    maxScore: { type: [number, 'null'] }
+    maxTier: { type: integer }
+    nodeName: { type: string }
+    available: { type: boolean }
+    logs: { type: array, items: { $ref: '#/AbuseTierLogEntry' } }
+    fetchedAt: { type: string, format: date-time }
+AbuseBreakdownView:
+  type: object
+  additionalProperties: false
+  required: [policy, maxScore, maxTier, nodes, fetchedAt]
+  properties:
+    policy: { type: object, additionalProperties: true }
+    maxScore: { type: number }
+    maxTier: { type: integer }
+    nodes:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [nodeName, snapshot]
+        properties:
+          nodeName: { type: string }
+          snapshot: { type: object, additionalProperties: true }
+    fetchedAt: { type: string, format: date-time }
+StorageHealthSnapshot:
+  type: object
+  additionalProperties: false
+  required: [lz4Enabled, brinCount, tables, fetchedAt]
+  properties:
+    lz4Enabled: { type: boolean }
+    brinCount: { type: integer }
+    fetchedAt: { type: string, format: date-time }
+    tables:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [table, totalBytes, liveTuples, deadTuples, deadRatioPct, needsAttention]
+        properties:
+          table: { type: string }
+          totalBytes: { type: string }
+          liveTuples: { type: string }
+          deadTuples: { type: string }
+          deadRatioPct: { type: number }
+          lastAutovacuum: { type: [string, 'null'], format: date-time }
+          needsAttention: { type: boolean }
+AbuseEventRecord:
+  type: object
+  additionalProperties: false
+  required: [id, nodeId, nodeName, eventType, detail, createdAt]
+  properties:
+    id: { type: integer }
+    nodeId: { type: string }
+    nodeName: { type: string }
+    userId: { type: string }
+    eventType: { type: string }
+    detail: { type: object, additionalProperties: true }
+    createdAt: { type: string, format: date-time }

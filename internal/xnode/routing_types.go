@@ -11,6 +11,14 @@ import (
 const RoutingTemplatesKey = "xnode.routing_templates"
 const RoutingOperationKind = "xnode_routing"
 
+const (
+	OutboundKindNode  = "node"
+	OutboundKindBlock = "block"
+	OutboundKindWarp  = "warp"
+	OutboundNodeBlock = "__block__"
+	OutboundNodeWarp  = "__warp__"
+)
+
 type RoutingTemplate struct {
 	ID    string             `json:"id"`
 	Name  string             `json:"name"`
@@ -25,6 +33,7 @@ type RoutingChoice struct {
 	ID                 string `json:"id"`
 	InboundNodeID      string `json:"inboundNodeId"`
 	TemplateID         string `json:"templateId"`
+	OutboundKind       string `json:"outboundKind,omitempty"`
 	OutboundNodeID     string `json:"outboundNodeId"`
 	InboundEndpointID  string `json:"inboundEndpointId,omitempty"`
 	OutboundEndpointID string `json:"outboundEndpointId,omitempty"`
@@ -55,8 +64,9 @@ type RoutingView struct {
 	Endpoints        []RoutingEndpoint   `json:"endpoints"`
 }
 type RoutingNode struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	WarpCapable bool   `json:"warpCapable,omitempty"`
 }
 
 type RoutingEndpoint struct {

@@ -33,6 +33,8 @@ type Service struct {
 	now                  func() time.Time
 	mu                   sync.Mutex
 	templateMu           sync.Mutex
+	warnings             *warningTokenManager
+	warningOnce          sync.Once
 }
 
 func NewService(repo Repository, settings Settings, vault *secret.Vault, publicURL *url.URL, validationQueue *upstreamqueue.Queue) *Service {

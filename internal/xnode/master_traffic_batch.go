@@ -26,6 +26,17 @@ type trafficBatcher struct {
 }
 
 func (m *Master) persistTraffic(ctx context.Context, item TrafficCommit, encodedBytes int) error {
+	if item.Report.BatchID != "" {
+		if repo, ok := m.service.advancedRepo(); ok {
+			fresh, err := repo.RecordTrafficBatchDedupe(ctx, item.NodeID, item.Report.BatchID, m.service.now())
+			if err != nil {
+				return err
+			}
+			if !fresh {
+				return nil // Idempotent duplicate batch_id: ACK without double-billing.
+			}
+		}
+	}
 	m.mu.RLock()
 	batcher := m.trafficBatcher
 	m.mu.RUnlock()

@@ -98,7 +98,6 @@ func TestPAYGJobPublishesOnlyChangedAuthorization(t *testing.T) {
 				ID: 8, AccountingPeriod: account.PeriodID, InboundTags: []string{"in"},
 				Credentials: map[string]json.RawMessage{"in": json.RawMessage(`{"id":"synthetic"}`)},
 			}},
-			Telemetry: DefaultGlobal().Telemetry,
 		},
 	}
 	caps := []string{"traffic_periods_v1", "traffic_period_barriers_v1", "volatile_connection_controls_v1", "measured_user_rates", "authorization_expiry", "member_outbound_guards"}

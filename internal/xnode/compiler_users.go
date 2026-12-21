@@ -72,6 +72,10 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 	if err != nil {
 		return nil, err
 	}
+	var advancedMap map[string]AdvancedFeatureState
+	if advRepo, ok := s.advancedRepo(); ok {
+		advancedMap, _ = advRepo.AllAdvancedFeatureSettings(ctx)
+	}
 	inbounds, ok := native["inbounds"].([]any)
 	if !ok {
 		return nil, ErrInvalid
@@ -121,6 +125,10 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 		}
 		user := wire.User{ID: int(identity.ProxyUserID), UUID: credentials.UUID, InboundTags: tags, AccountingPeriod: period.ID, ValidUntil: &until, Credentials: map[string]json.RawMessage{}}
 		user.ReplacesID = int(identity.ReplacesID)
+		if adv, ok := advancedMap[identity.UserID]; ok && adv.Enabled {
+			user.FingerprintProfile = wire.NormalizeFingerprintProfile(adv.FingerprintProfile)
+			user.EIMNATEnabled = adv.EIMNATEnabled
+		}
 		if s.master != nil {
 			user.BlockNew = s.master.Blocked(user.ID)
 		}

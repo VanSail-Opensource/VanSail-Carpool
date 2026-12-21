@@ -141,7 +141,6 @@ func TestProfileMetricsMarshalJSONPreservesAllFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	value.includeActiveLeases = false
 	raw, err := json.Marshal(value)
 	if err != nil {
 		t.Fatal(err)
@@ -156,20 +155,7 @@ func TestProfileMetricsMarshalJSONPreservesAllFields(t *testing.T) {
 		}
 	}
 	if _, ok := decoded["activeLeases"]; ok {
-		t.Fatalf("unexpected activeLeases when includeActiveLeases is false: %s", string(raw))
-	}
-	value.includeActiveLeases = true
-	value.ActiveLeases = 3
-	withLeases, err := json.Marshal(value)
-	if err != nil {
-		t.Fatal(err)
-	}
-	decoded = nil
-	if err := json.Unmarshal(withLeases, &decoded); err != nil {
-		t.Fatal(err)
-	}
-	if decoded["activeLeases"] != float64(3) {
-		t.Fatalf("expected activeLeases=3, got %v", decoded["activeLeases"])
+		t.Fatalf("retired activeLeases leaked into ProfileMetrics JSON: %s", string(raw))
 	}
 }
 

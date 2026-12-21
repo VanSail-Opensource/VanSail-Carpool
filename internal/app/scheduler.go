@@ -145,6 +145,7 @@ func (a *Application) runScheduler(ctx context.Context, startupComplete chan<- s
 			maintenanceCtx, cancel := context.WithTimeout(ctx, maintenance.RunTimeout)
 			maintenanceNow := time.Now().UTC()
 			maintenanceResult, err := runMaintenanceTask(maintenanceCtx, a.maintenance, maintenanceNow, false)
+			a.pruneV11Storage(maintenanceCtx, maintenanceNow)
 			if err != nil && !errors.Is(err, context.Canceled) {
 				a.logger.Error("daily maintenance failed", "error", err)
 			} else if err == nil {

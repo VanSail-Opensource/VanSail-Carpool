@@ -6,7 +6,7 @@ import OperationStatusNotice from '@/components/common/OperationStatusNotice.vue
 import { operationIsActive } from '@/composables/useOperationReceipt'
 import MemberRoutingGraph from './MemberRoutingGraph.vue'
 import MemberRoutingTemplatesPanel from './MemberRoutingTemplatesPanel.vue'
-import { useMemberRouting } from './useMemberRouting'
+import { OUTBOUND_BLOCK_NODE, OUTBOUND_WARP_NODE, useMemberRouting } from './useMemberRouting'
 import type { MemberRoutingTemplateResult, RoutingChoice, RoutingView } from '@/api/xnodeMember'
 
 const props = defineProps<{ external?: boolean; initial?: RoutingView; disabled?: boolean; previewPaused?: boolean; saving?: boolean; pending?: boolean }>()
@@ -16,11 +16,18 @@ const { t } = useI18n()
 const state = useMemberRouting(props.external ? { initial: () => props.initial, onDraft: value => emit('draft', value), onRefresh: () => emit('refresh'), paused: () => !!props.previewPaused } : undefined)
 const filtered = computed(() => state.choices.value.map((rule, index) => ({ rule, index })).filter(({ rule }) => !state.filterNode.value || rule.inboundNodeId === state.filterNode.value || rule.outboundNodeId === state.filterNode.value))
 const graphNodes = computed(() => { const participating = new Set(state.choices.value.flatMap(choice => [choice.inboundNodeId, choice.outboundNodeId])); return state.current.value?.nodes.filter(node => participating.has(node.id)) ?? [] })
+
+function outboundLabel(rule: RoutingChoice): string {
+  if (rule.outboundKind === 'block' || rule.outboundNodeId === OUTBOUND_BLOCK_NODE) return t('advanced.exits.block')
+  if (rule.outboundKind === 'warp' || rule.outboundNodeId === OUTBOUND_WARP_NODE) return t('advanced.exits.warp')
+  return state.current.value?.nodes.find(node => node.id === rule.outboundNodeId)?.name ?? '—'
+}
+
 const rules = computed(() => filtered.value.map(({ rule, index }) => ({
   rule,
   index,
   inbound: state.current.value?.nodes.find(node => node.id === rule.inboundNodeId)?.name ?? '—',
-  outbound: state.current.value?.nodes.find(node => node.id === rule.outboundNodeId)?.name ?? '—',
+  outbound: outboundLabel(rule),
   template: state.templates.value.find(item => item.value === rule.templateId)?.label ?? '—',
 })))
 const statusLabel = computed(() => t(`managedRouting.routeState.${state.routeStatus.value}`))
@@ -30,7 +37,7 @@ const routingBusy = computed(() => {
   if (receipt && operationIsActive(receipt.status)) return true
   return Boolean(state.locked.value && state.current.value && !state.command.error.value)
 })
-const canAdd = computed(() => !props.disabled && !state.locked.value && state.nodes.value.length >= 2 && state.templates.value.length > 0 && state.choices.value.length < 64)
+const canAdd = computed(() => !props.disabled && !state.locked.value && state.nodes.value.length >= 1 && state.templates.value.length > 0 && state.choices.value.length < 64)
 function onTemplatesChanged(result: MemberRoutingTemplateResult) {
   state.applyTemplatesChange(result)
   emit('templatesChanged', result)
@@ -44,19 +51,18 @@ function onTemplatesChanged(result: MemberRoutingTemplateResult) {
     <UAlert v-if="state.error.value" color="warning" :title="state.error.value" />
     <OperationStatusNotice v-if="state.command.error.value || state.command.receipt.value && !operationIsActive(state.command.receipt.value.status)" :receipt="state.command.receipt.value" :error="state.command.error.value" :checking="state.command.checking.value" @refresh="state.command.refresh" />
     <LoadingPlaceholder v-if="state.loading.value" :variant="state.current.value ? 'compact' : 'form'" />
-    <UButton :data-haptic="external ? 'action' : undefined" v-if="state.error.value" variant="outline" :label="t('common.tryAgain')" @click="state.load" />
+    <UButton v-if="state.error.value" :data-haptic="external ? 'action' : undefined" variant="outline" :label="t('common.tryAgain')" @click="state.load" />
     <template v-else-if="state.current.value">
       <UAlert v-if="state.current.value.plan.reason" color="warning" variant="soft" :title="t('managedRouting.disabled')" />
       <MemberRoutingTemplatesPanel :templates="state.current.value.templates" :choices="state.choices.value" :revision="state.current.value.templateRevision ?? 0" :disabled="disabled || state.locked.value" @changed="onTemplatesChanged" />
       <p v-if="!state.nodes.value.length" class="text-muted">{{ t('memberNodes.noNodes') }}</p>
       <template v-else>
-        <div v-if="state.traceNodes.value.length" class="route-trace-controls grid grid-cols-1 gap-3 sm:grid-cols-3"><UFormField class="min-w-0" :label="t('managedRouting.previewFrom')"><USelect v-model="state.start.value" :items="state.traceNodes.value" icon="i-ph-computer-tower" class="w-full min-w-0" /></UFormField><UFormField class="min-w-0" :label="t('managedRouting.traceHost')"><USelect v-model="state.startEndpoint.value" :items="state.traceEndpoints.value" icon="i-ph-sign-in" :ui="{ value: 'whitespace-normal break-words', itemLabel: 'whitespace-normal break-words' }" class="w-full min-w-0" /></UFormField><UFormField class="min-w-0" :label="t('managedRouting.destination')"><UInput v-model="state.destination.value" icon="i-ph-globe" :placeholder="t('managedRouting.destinationHint')" class="w-full" /></UFormField></div>
         <div class="route-toolbar">
           <span class="route-toolbar__state" :data-status="state.routeStatus.value"><i aria-hidden="true" />{{ statusLabel }}</span>
           <span class="route-toolbar__count">{{ t('managedRouting.ruleCount', { count: state.choices.value.length }) }}</span>
         </div>
-        <MemberRoutingGraph v-if="graphNodes.length" :nodes="graphNodes" :paths="state.paths.value" :trace="state.trace.value" :selected="state.filterNode.value" :choices="state.choices.value" :endpoints="state.endpoints.value" :templates="state.current.value.templates" :status="state.routeStatus.value" :busy="routingBusy" @select="state.selectNode" />
-        <UButton :data-haptic="external ? 'action' : undefined" v-if="state.filterNode.value" class="justify-self-start" color="neutral" variant="ghost" :label="t('managedRouting.showAll')" @click="state.filterNode.value = ''" />
+        <MemberRoutingGraph v-if="graphNodes.length" :nodes="graphNodes" :paths="state.paths.value" :selected="state.filterNode.value" :choices="state.choices.value" :endpoints="state.endpoints.value" :templates="state.current.value.templates" :status="state.routeStatus.value" :busy="routingBusy" @select="state.selectNode" />
+        <UButton v-if="state.filterNode.value" :data-haptic="external ? 'action' : undefined" class="justify-self-start" color="neutral" variant="ghost" :label="t('managedRouting.showAll')" @click="state.filterNode.value = ''" />
         <form class="grid gap-3" @submit.prevent="external ? emit('save') : state.save()">
           <fieldset v-for="row in rules" :key="row.rule.id" :disabled="state.locked.value || disabled" class="route-rule">
             <legend class="sr-only">{{ t('managedRouting.ruleNumber', { number: row.index + 1 }) }}</legend>
@@ -78,7 +84,7 @@ function onTemplatesChanged(result: MemberRoutingTemplateResult) {
             <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
               <UFormField :label="t('managedRouting.inboundHost')"><USelect :model-value="row.rule.inboundEndpointId" :items="state.endpointItems.value.filter(endpoint => endpoint.nodeId !== row.rule.outboundNodeId)" icon="i-ph-sign-in" :ui="{ value: 'whitespace-normal break-words', itemLabel: 'whitespace-normal break-words' }" class="w-full" @update:model-value="state.setEndpoint(row.rule, 'inbound', $event)" /></UFormField>
               <UFormField :label="t('memberNodes.template')"><USelect v-model="row.rule.templateId" :items="state.templates.value" icon="i-ph-funnel" class="w-full" /></UFormField>
-              <UFormField :label="t('managedRouting.outboundHost')"><USelect :model-value="row.rule.outboundEndpointId" :items="state.endpointItems.value.filter(endpoint => endpoint.nodeId !== row.rule.inboundNodeId)" icon="i-ph-sign-out" :ui="{ value: 'whitespace-normal break-words', itemLabel: 'whitespace-normal break-words' }" class="w-full" @update:model-value="state.setEndpoint(row.rule, 'outbound', $event)" /></UFormField>
+              <UFormField :label="t('managedRouting.outboundHost')"><USelect :model-value="state.outboundValueFor(row.rule)" :items="state.outboundItemsFor(row.rule)" icon="i-ph-sign-out" :ui="{ value: 'whitespace-normal break-words', itemLabel: 'whitespace-normal break-words' }" class="w-full" @update:model-value="state.setEndpoint(row.rule, 'outbound', $event)" /></UFormField>
             </div>
           </fieldset>
           <p v-if="!state.choices.value.length" class="text-sm text-muted">{{ t('managedRouting.empty') }}</p>
@@ -98,17 +104,15 @@ function onTemplatesChanged(result: MemberRoutingTemplateResult) {
 </template>
 
 <style scoped>
-.route-trace-controls { padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
 .route-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
 .route-toolbar__state { display: inline-flex; align-items: center; gap: .38rem; min-width: 0; color: var(--text-muted); font-size: .69rem; font-weight: 650; letter-spacing: .045em; text-transform: uppercase; }
 .route-toolbar__state i { width: .4rem; height: .4rem; flex: 0 0 auto; border-radius: 50%; background: var(--ui-text-dimmed); }
 .route-toolbar__state[data-status='active'] i { background: var(--ui-success); }
 .route-toolbar__state[data-status='draft'] i { background: var(--ui-warning); }
-.route-toolbar__state[data-status='deploying'] i { background: var(--ui-warning); animation: route-checking 1.1s ease-in-out infinite; }
-.route-toolbar__state[data-status='checking'] i { background: var(--ui-warning); animation: route-checking 1.1s ease-in-out infinite; }
+.route-toolbar__state[data-status='deploying'] i, .route-toolbar__state[data-status='checking'] i { background: var(--ui-warning); }
 .route-toolbar__state[data-status='error'] i { background: var(--ui-error); }
 .route-toolbar__count { color: var(--text-faint); font: .66rem var(--font-mono); white-space: nowrap; }
-.route-rule { min-width: 0; display: grid; gap: .7rem; padding: .75rem .8rem .85rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface-raised) 62%, transparent); transition: border-color .18s var(--ease-out), background-color .18s var(--ease-out); }
+.route-rule { min-width: 0; display: grid; gap: .7rem; padding: .75rem .8rem .85rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface-raised) 62%, transparent); }
 .route-rule:focus-within { border-color: var(--accent-line); background: var(--surface-raised); }
 .route-rule__header { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .route-rule__index { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; flex: 0 0 auto; border: 1px solid var(--accent-line); border-radius: 50%; color: var(--accent); background: var(--accent-soft); font: 600 .68rem var(--font-mono); }
@@ -120,15 +124,9 @@ function onTemplatesChanged(result: MemberRoutingTemplateResult) {
 .route-rule__actions :deep(button) { min-width: 32px; min-height: 32px; }
 .route-savebar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; padding-top: .8rem; border-top: 1px solid var(--line); }
 .route-savebar__actions { display: flex; gap: .4rem; margin-inline-start: auto; }
-@keyframes route-checking { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 @media (max-width: 599px) {
   .route-rule__header { flex-wrap: wrap; align-items: flex-start; }
   .route-rule__summary { order: 3; flex-basis: 100%; }
   .route-savebar__actions { display: grid; width: 100%; grid-template-columns: 1fr 1fr; }
-  .route-savebar__actions :deep(button) { min-width: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .route-rule { transition: none; }
-  .route-toolbar__state i { animation: none; }
 }
 </style>

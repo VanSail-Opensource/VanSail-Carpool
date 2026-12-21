@@ -8,6 +8,7 @@ import { useI18n } from '@/i18n'
 import AdminSectionState from './AdminSectionState.vue'
 import DatabaseQueryControls from './database/DatabaseQueryControls.vue'
 import DatabaseRecordEditor from './database/DatabaseRecordEditor.vue'
+import DatabaseStorageHealth from './database/DatabaseStorageHealth.vue'
 import DatabaseTablePicker from './database/DatabaseTablePicker.vue'
 import type { DatabaseColumnOption, DatabaseOperatorOption, TextDatabaseFilter } from './database/types'
 
@@ -115,6 +116,7 @@ async function chooseTable(name: string): Promise<void> {
     <header class="admin-panel__heading"><div><h2>{{ t('adminDatabase.title') }}</h2><p>{{ t('adminDatabase.copy') }}</p></div><UButton icon="i-ph-plus" :disabled="!selectedTable || selectedTable.allowInsert === false || busy" :label="t('adminDatabase.insertRow')" @click="openEditor('insert')" /></header>
     <InlineNotice tone="warning" :title="t('adminDatabase.bypassTitle')">{{ t('adminDatabase.bypassCopy') }}</InlineNotice>
     <InlineNotice v-if="lastRescueBackupId" tone="success" :title="t('adminDatabase.appliedTitle')">{{ t('adminDatabase.appliedCopy', { id: lastRescueBackupId }) }}</InlineNotice>
+    <DatabaseStorageHealth />
     <AdminSectionState :loading="loading" :error="error" @retry="loadTables">
       <div class="database-workspace">
         <DatabaseTablePicker :tables="tables" :selected="selectedTableName" :busy="busy" @select="chooseTable" /><section class="database-data" :aria-label="t('adminDatabase.rows')">

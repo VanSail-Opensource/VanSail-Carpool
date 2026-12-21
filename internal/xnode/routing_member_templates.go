@@ -97,6 +97,9 @@ func (s *Service) OwnedRoutingTemplates(ctx context.Context, userID string) (Mem
 }
 
 func (s *Service) CreateOwnedRoutingTemplate(ctx context.Context, userID string, input MemberRoutingTemplateInput) (MemberRoutingTemplateResult, error) {
+	if err := s.requireAdvancedEnabled(ctx, userID); err != nil {
+		return MemberRoutingTemplateResult{}, err
+	}
 	if userID == "" || input.Revision < 0 {
 		return MemberRoutingTemplateResult{}, ErrInvalid
 	}
@@ -112,7 +115,7 @@ func (s *Service) CreateOwnedRoutingTemplate(ctx context.Context, userID string,
 		}
 		id = "utpl-" + hex.EncodeToString(buf)
 	}
-	template, err := normalizeMemberRoutingTemplate(id, input.Name, input.Match)
+	template, err := s.validateMemberRoutingTemplate(ctx, id, input.Name, input.Match)
 	if err != nil {
 		return MemberRoutingTemplateResult{}, err
 	}

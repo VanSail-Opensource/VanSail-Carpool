@@ -89,11 +89,7 @@ func (s *Service) OwnedPAYG(ctx context.Context, user string) (PAYGView, error) 
 	}
 	reportSeconds := 0
 	if s.master != nil {
-		global, e := s.Global(ctx)
-		if e != nil {
-			return out, e
-		}
-		reportSeconds = global.Telemetry.ReportSeconds
+		reportSeconds = 5
 	}
 	total := new(big.Int)
 	spent := int64(0)

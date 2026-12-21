@@ -37,9 +37,5 @@ func (s *Store) retryAttempt_SetXNodeRate(ctx context.Context, nodeID, agent str
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE xnode_nodes SET multiplier_fp=$1 WHERE id=$2`, multiplier, nodeID)
-	if err != nil {
-		return err
-	}
 	return tx.Commit()
 }

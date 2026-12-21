@@ -78,7 +78,6 @@ type GlobalConfig struct {
 	BlockedDomains             []string                  `json:"blockedDomains"`
 	ConnectionLimit            int                       `json:"connectionLimit"`
 	EstablishedConnectionLimit int                       `json:"establishedConnectionLimit"`
-	ActiveIPLimit              int                       `json:"activeIpLimit"`
 	BlockNewAfterSeconds       int                       `json:"blockNewAfterSeconds"`
 	BlockedPorts               string                    `json:"blockedPorts"`
 	GeoIPURL                   string                    `json:"geoIpUrl"`
@@ -87,11 +86,13 @@ type GlobalConfig struct {
 	GeoSiteHash                string                    `json:"geoSiteHash"`
 	GeodataCron                string                    `json:"geodataCron"`
 	Torrent                    wire.TorrentPolicy        `json:"torrent"`
-	Telemetry                  wire.TelemetryPolicy      `json:"telemetry"`
 	Updates                    wire.UpdatePolicy         `json:"updates"`
 	Providers                  map[string]wire.Provider  `json:"providers"`
 	SpeedtestDownloadURL       string                    `json:"speedtestDownloadUrl"`
 	SpeedtestUploadURL         string                    `json:"speedtestUploadUrl"`
+	AdvancedFeaturesEnabled    bool                      `json:"advancedFeaturesEnabled"`
+	AdvancedMinAccountDays     int                       `json:"advancedMinAccountDays"`
+	AbusePolicy                *wire.AbusePolicy         `json:"abusePolicy,omitempty"`
 }
 
 type NodeSettings struct {

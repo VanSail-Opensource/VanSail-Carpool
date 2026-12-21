@@ -21,7 +21,7 @@ func (s *Service) prepareRoutingContexts(ctx context.Context, identity Identity,
 			seen := map[string]bool{}
 			for _, choice := range in.choices {
 				for _, endpoint := range []Endpoint{in.sources[choice.ID], in.targets[choice.ID]} {
-					if endpoint.NodeID == id && !seen[endpoint.ID] {
+					if endpoint.ID != "" && endpoint.NodeID == id && !seen[endpoint.ID] {
 						selected = append(selected, endpoint)
 						seen[endpoint.ID] = true
 					}

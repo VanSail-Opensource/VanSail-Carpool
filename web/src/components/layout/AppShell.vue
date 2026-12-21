@@ -101,7 +101,6 @@ watch(() => [route.path, authorized()] as const, ([path, allowed], [previousPath
         </template>
         <template #footer>
           <footer v-if="!isNewUser" class="side-rail__footer">
-            <SettingsNavigationRow icon="i-ph-sliders-horizontal-bold" :label="$t('diy.title')" path="/settings/diy" compact />
             <SettingsNavigationRow v-if="sessionStore.isAdmin" icon="i-ph-shield-check-bold" :label="$t('browser.adminAccess')" path="/settings/admin-access" compact />
           </footer>
         </template>

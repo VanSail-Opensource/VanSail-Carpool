@@ -5,16 +5,17 @@ import (
 	"net/netip"
 	"strings"
 	"time"
+
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 const (
 	limitReasonActiveConnections      = "global_connection_limit"
 	limitReasonEstablishedConnections = "global_established_connection_limit"
-	limitReasonActiveIPs              = "global_active_ip_limit"
 )
 
 func hasAnyBlockLimit(global GlobalConfig) bool {
-	return global.ConnectionLimit > 0 || global.EstablishedConnectionLimit > 0 || global.ActiveIPLimit > 0
+	return global.ConnectionLimit > 0 || global.EstablishedConnectionLimit > 0
 }
 
 func normalizeActiveIP(raw string) (string, bool) {
@@ -25,12 +26,19 @@ func normalizeActiveIP(raw string) (string, bool) {
 	return addr.Unmap().String(), true
 }
 
+func peerL1Seconds(peer *agentPeer) int {
+	if peer != nil && peer.telemetryL1Seconds > 0 {
+		return peer.telemetryL1Seconds
+	}
+	return wire.DefaultTelemetryL1Seconds
+}
+
 func (m *Master) collectObservedPrincipals(native map[string]bool, now time.Time, global GlobalConfig) []int {
 	observed := map[int]bool{}
 	m.mu.RLock()
 	for id, peer := range m.peers {
 		snapshot := m.live[id]
-		if !native[id] || !activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds) {
+		if !native[id] || !activityAvailable(snapshot, now, peerL1Seconds(peer), 1) {
 			continue
 		}
 		if global.ConnectionLimit > 0 {
@@ -43,13 +51,6 @@ func (m *Master) collectObservedPrincipals(native map[string]bool, now time.Time
 		if global.EstablishedConnectionLimit > 0 && peer.openConnections {
 			for user, count := range snapshot.report.Users.TotalConnections {
 				if count > 0 {
-					observed[user] = true
-				}
-			}
-		}
-		if global.ActiveIPLimit > 0 {
-			for user, ips := range snapshot.report.Users.ActiveIPs {
-				if len(ips) > 0 {
 					observed[user] = true
 				}
 			}
@@ -87,10 +88,9 @@ func (m *Master) evaluateGlobalBlocks(now time.Time, global GlobalConfig, native
 		return peers
 	}
 	activeTotals, establishedTotals := map[string]int64{}, map[string]int64{}
-	ipSets := map[string]map[string]struct{}{}
 	for id, peer := range m.peers {
 		snapshot := m.live[id]
-		if !native[id] || !activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds) {
+		if !native[id] || !activityAvailable(snapshot, now, peerL1Seconds(peer), 1) {
 			continue
 		}
 		if global.ConnectionLimit > 0 {
@@ -99,33 +99,11 @@ func (m *Master) evaluateGlobalBlocks(now time.Time, global GlobalConfig, native
 		if global.EstablishedConnectionLimit > 0 && peer.openConnections {
 			addOwnerCounts(establishedTotals, snapshot.report.Users.TotalConnections, paid)
 		}
-		if global.ActiveIPLimit > 0 {
-			addOwnerIPs(ipSets, snapshot.report.Users.ActiveIPs, paid)
-		}
 	}
-	return m.commitOwnerBlockState(now, global, paid, activeTotals, establishedTotals, ipSets, peers)
+	return m.commitOwnerBlockState(now, global, paid, activeTotals, establishedTotals, peers)
 }
 
-func addOwnerIPs(ipSets map[string]map[string]struct{}, activeIPs map[int][]string, paid map[int]string) {
-	for user, ips := range activeIPs {
-		owner := paid[user]
-		if owner == "" || len(ips) == 0 {
-			continue
-		}
-		set := ipSets[owner]
-		if set == nil {
-			set = map[string]struct{}{}
-			ipSets[owner] = set
-		}
-		for _, rawIP := range ips {
-			if canonical, ok := normalizeActiveIP(rawIP); ok {
-				set[canonical] = struct{}{}
-			}
-		}
-	}
-}
-
-func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid map[int]string, activeTotals, establishedTotals map[string]int64, ipSets map[string]map[string]struct{}, peers []*agentPeer) []*agentPeer {
+func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid map[int]string, activeTotals, establishedTotals map[string]int64, peers []*agentPeer) []*agentPeer {
 	owners := map[string]struct{}{}
 	for _, owner := range paid {
 		if owner != "" {
@@ -141,25 +119,13 @@ func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid 
 	for owner := range m.blockReleaseAt {
 		owners[owner] = struct{}{}
 	}
-	principalsByOwner := map[string][]int64{}
-	for principal, owner := range paid {
-		if owner != "" {
-			principalsByOwner[owner] = append(principalsByOwner[owner], int64(principal))
-		}
-	}
 	nextExceededSince := map[string]time.Time{}
 	nextOwnerBlocks := map[string]bool{}
 	nextOwnerReasons := map[string][]string{}
 	nextReleaseAt := map[string]time.Time{}
 	delay := time.Duration(global.BlockNewAfterSeconds) * time.Second
-	staleAfter := time.Duration(max(30, global.Telemetry.ReportSeconds*5)) * time.Second
 	for owner := range owners {
-		if global.ActiveIPLimit > 0 && len(ipSets[owner]) > global.ActiveIPLimit {
-			// Drop lease records whose address no longer appears in a fresh
-			// report. The reported count still decides whether the block holds.
-			m.automaticLeases.pruneStaleOwnerLeases(principalsByOwner[owner], ipSets[owner], now, staleAfter)
-		}
-		reasons := evaluateOwnerLimitReasons(global, activeTotals[owner], establishedTotals[owner], len(ipSets[owner]))
+		reasons := evaluateOwnerLimitReasons(global, activeTotals[owner], establishedTotals[owner])
 		if len(reasons) > 0 {
 			if m.ownerBlocks[owner] {
 				nextOwnerBlocks[owner] = true
@@ -177,12 +143,7 @@ func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid 
 			}
 			continue
 		}
-		// Every parameter is within its limit. A previously blocked owner
-		// keeps the temporary block for one configured interval, then releases.
-		if !m.ownerBlocks[owner] {
-			continue
-		}
-		if delay <= 0 {
+		if !m.ownerBlocks[owner] || delay <= 0 {
 			continue
 		}
 		releaseAt, ok := m.blockReleaseAt[owner]
@@ -209,21 +170,18 @@ func (m *Master) commitOwnerBlockState(now time.Time, global GlobalConfig, paid 
 	return peers
 }
 
-func evaluateOwnerLimitReasons(global GlobalConfig, active, established int64, activeIPs int) []string {
-	reasons := make([]string, 0, 3)
+func evaluateOwnerLimitReasons(global GlobalConfig, active, established int64) []string {
+	reasons := make([]string, 0, 2)
 	if global.ConnectionLimit > 0 && active > int64(global.ConnectionLimit) {
 		reasons = append(reasons, limitReasonActiveConnections)
 	}
 	if global.EstablishedConnectionLimit > 0 && established > int64(global.EstablishedConnectionLimit) {
 		reasons = append(reasons, limitReasonEstablishedConnections)
 	}
-	if global.ActiveIPLimit > 0 && activeIPs > global.ActiveIPLimit {
-		reasons = append(reasons, limitReasonActiveIPs)
-	}
 	return reasons
 }
 
-func exceededMemberLimitReasons(global GlobalConfig, active int64, total *big.Int, totalsAvailable bool, activeIPs int) []string {
+func exceededMemberLimitReasons(global GlobalConfig, active int64, total *big.Int, totalsAvailable bool) []string {
 	var established int64
 	if totalsAvailable && total != nil && global.EstablishedConnectionLimit > 0 {
 		if total.IsInt64() {
@@ -232,7 +190,7 @@ func exceededMemberLimitReasons(global GlobalConfig, active int64, total *big.In
 			established = int64(global.EstablishedConnectionLimit) + 1
 		}
 	}
-	return evaluateOwnerLimitReasons(global, active, established, activeIPs)
+	return evaluateOwnerLimitReasons(global, active, established)
 }
 
 func (m *Master) isMemberBlockedLocked(userID string, principals []int64) bool {

@@ -20,7 +20,7 @@ func tableProtection(name string) string {
 		return "financialEvidence"
 	case "settings", "sessions", "browser_sessions", "browser_access_links", "api_tokens", "panel_api_tokens", "xnode_identities", "xnode_member_diy", "xnode_routing_plans", "xnode_customizations":
 		return "secrets"
-	case "backup_runs", "restore_jobs", "maintenance_runs", "pricing_worker_watermark", "statistics_snapshots", "connection_ip_blocks", "connection_scans", "database_admin_reviews", "outbox_jobs", "telegram_star_reconciliation", "xnode_compile_revision", "xnode_firewall_clock", "xnode_firewall_members", "xnode_firewall_sources", "xnode_firewall_bans":
+	case "backup_runs", "restore_jobs", "maintenance_runs", "pricing_worker_watermark", "statistics_snapshots", "connection_ip_blocks", "connection_scans", "database_admin_reviews", "outbox_jobs", "telegram_star_reconciliation", "xnode_compile_revision", "xnode_firewall_clock", "xnode_firewall_members", "xnode_firewall_sources", "xnode_firewall_bans", "user_advanced_features", "user_abuse_tier_logs", "xnode_abuse_events", "xnode_traffic_batch_dedupe":
 		return "managedState"
 	}
 	if strings.HasPrefix(name, "pricing_") && name != "pricing_product_settings" && name != "pricing_admin_overrides" && name != "pricing_operational_incidents" {

@@ -25,16 +25,12 @@ func (m *Master) Logs(ctx context.Context, nodeID string) (NodeLogs, error) {
 	if _, err := m.service.repo.XNodeNode(ctx, nodeID); err != nil {
 		return NodeLogs{}, err
 	}
-	global, err := m.service.Global(ctx)
-	if err != nil {
-		return NodeLogs{}, err
-	}
 	now := m.service.now()
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	snapshot := m.live[nodeID]
-	_, connected := m.peers[nodeID]
-	return NodeLogs{NodeID: nodeID, Connected: connected, Stale: !connected || !freshSnapshot(snapshot, now, global.Telemetry.ReportSeconds), Entries: append([]json.RawMessage{}, snapshot.logs...), Dropped: strconv.FormatUint(snapshot.logsDropped, 10), FetchedAt: now}, nil
+	peer, connected := m.peers[nodeID]
+	return NodeLogs{NodeID: nodeID, Connected: connected, Stale: !connected || !freshSnapshot(snapshot, now, peerL1Seconds(peer)), Entries: append([]json.RawMessage{}, snapshot.logs...), Dropped: strconv.FormatUint(snapshot.logsDropped, 10), FetchedAt: now}, nil
 }
 
 // ConfigureLogArchive attaches the durable data directory before Start.

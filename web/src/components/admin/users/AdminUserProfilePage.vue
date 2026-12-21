@@ -28,6 +28,7 @@ import AdminUserIPBlocks from './AdminUserIPBlocks.vue'
 import AdminUserOverview from './AdminUserOverview.vue'
 import AdminUserPM from './AdminUserPM.vue'
 import AdminUserProviderActions from './AdminUserProviderActions.vue'
+import AdminUserAdvancedCard from './AdminUserAdvancedCard.vue'
 import { useAdminUserProfile } from './useAdminUserProfile'
 
 const props = defineProps<{ userId: string }>()
@@ -249,6 +250,7 @@ watch(() => unblockOperation.receipt.value, (receipt) => {
             <AdminUserProviderActions :user-id="userId" :detail="profile.detail.value" @changed="refresh" @queued="queueOperation" />
             <AdminUserCouponActions :user-id="userId" :grants="profile.detail.value.couponWallet" @changed="refresh" />
             <AdminUserIPBlocks :items="profile.detail.value.ipBlocks" :busy="busy" @unblock="openIPUnblock" />
+            <AdminUserAdvancedCard :user-id="userId" />
           </div>
         </template>
       </UTabs>

@@ -1,106 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import type { DeepReadonly } from '@/api/types'
 import type { XNodeUserMetrics } from '@/api/xnodeMember'
-import { useI18n } from '@/i18n'
+import AbuseScoreTile from './AbuseScoreTile.vue'
 import LiveThroughput from './LiveThroughput.vue'
-import MemberMetricValue from './MemberMetricValue.vue'
-import { buildCapacityTiles, type CapacityTile } from './liveMetricItems'
 
-const props = defineProps<{ metrics: DeepReadonly<XNodeUserMetrics> | null }>()
-const { t } = useI18n()
-const capacities = computed(() => buildCapacityTiles(props.metrics))
-const hasLimits = computed(() => capacities.value.some(item => item.limit > 0))
-
-function limitText(row: CapacityTile): string {
-  return t('memberNodes.limitProgress', {
-    label: t(row.labelKey),
-    value: row.value ?? t('common.notAvailable'),
-    limit: row.limit,
-  })
-}
+defineProps<{ metrics: DeepReadonly<XNodeUserMetrics> | null }>()
 </script>
 
 <template>
   <div class="member-live-values">
     <LiveThroughput :metrics="metrics" />
-    <section v-if="hasLimits" class="live-limits" :aria-label="t('memberNodes.capacityGroup')">
-      <div
-        v-for="row in capacities"
-        :key="row.key"
-        class="live-limit"
-        :class="{ 'live-limit--exceeded': row.exceeded }"
-        :data-metric="row.key"
-        :data-level="row.level"
-      >
-        <div class="live-limit__row">
-          <span class="live-limit__label"><UIcon :name="row.icon" aria-hidden="true" /><span>{{ t(row.labelKey) }}</span></span>
-          <span class="live-limit__reading">
-            <span class="live-limit__figure">
-              <strong class="live-limit__value"><MemberMetricValue :value="row.value" /></strong>
-              <small v-if="row.limit > 0">/ {{ row.limit }}</small>
-            </span>
-            <span v-if="row.percent != null" class="live-limit__percent">{{ row.percent }}%</span>
-          </span>
-        </div>
-        <div
-          v-if="row.limit > 0"
-          class="live-limit__meter"
-          role="progressbar"
-          :aria-label="t(row.labelKey)"
-          :aria-valuenow="row.numeric ?? undefined"
-          aria-valuemin="0"
-          :aria-valuemax="row.limit"
-          :aria-valuetext="limitText(row)"
-        >
-          <span :style="{ transform: `scaleX(${row.ratio})` }" />
-        </div>
-      </div>
-    </section>
-    <dl v-else class="live-counts" :aria-label="t('memberNodes.capacityGroup')">
-      <div v-for="row in capacities" :key="row.key" class="live-counts__item" :data-metric="row.key">
-        <dt><UIcon :name="row.icon" aria-hidden="true" /><span>{{ t(row.labelKey) }}</span></dt>
-        <dd><MemberMetricValue :value="row.value" /></dd>
-      </div>
-    </dl>
+    <AbuseScoreTile
+      :score="metrics?.maxAbuseScore"
+      :tier="metrics?.maxAbuseTier"
+      :node-name="metrics?.maxAbuseNodeName"
+      :available="Boolean(metrics?.abuseScoreAvailable)"
+    />
   </div>
 </template>
 
 <style scoped>
-.member-live-values { container: live-values / inline-size; display: grid; gap: .72rem; min-width: 0; }
-.live-limits { display: grid; gap: .62rem; padding-top: .72rem; border-top: 1px solid var(--line); }
-.live-limit { display: grid; gap: .3rem; min-width: 0; }
-.live-limit__row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-width: 0; }
-.live-limit__label { display: inline-flex; align-items: center; gap: .34rem; min-width: 0; color: var(--text-muted); font-size: .73rem; line-height: 1.3; }
-.live-limit__label :deep(.iconify) { flex: 0 0 auto; color: var(--text-faint); font-size: .88rem; }
-.live-limit__label > span { min-width: 0; overflow-wrap: anywhere; }
-.live-limit__reading { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .38rem; color: var(--text); font-variant-numeric: tabular-nums; }
-.live-limit__figure { display: inline-flex; align-items: baseline; gap: .24rem; }
-.live-limit__value { font: 600 .95rem var(--font-mono); }
-.live-limit__reading small { color: var(--text-faint); font: .68rem var(--font-mono); }
-.live-limit__percent { color: var(--text-faint); font: 600 .64rem var(--font-mono); }
-.live-limit[data-level='warn'] .live-limit__percent,
-.live-limit[data-level='warn'] .live-limit__label,
-.live-limit[data-level='warn'] .live-limit__label :deep(.iconify) { color: var(--warning); }
-.live-limit[data-level='critical'] .live-limit__percent,
-.live-limit[data-level='critical'] .live-limit__label,
-.live-limit[data-level='critical'] .live-limit__label :deep(.iconify) { color: var(--danger); }
-.live-limit__meter { height: .32rem; overflow: hidden; border-radius: 999px; background: var(--line); }
-.live-limit__meter > span { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: inherit; background: var(--accent); transition: transform 360ms var(--ease-out), background-color 200ms var(--ease-out); }
-.live-limit[data-level='warn'] .live-limit__meter > span { background: var(--warning); }
-.live-limit[data-level='critical'] .live-limit__meter > span { background: var(--danger); }
-.live-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin: 0; padding-top: .62rem; border-top: 1px solid var(--line); }
-.live-counts__item { display: grid; min-width: 0; gap: .2rem; }
-.live-counts__item dt { display: inline-flex; align-items: center; gap: .28rem; min-width: 0; color: var(--text-faint); font-size: .66rem; line-height: 1.3; }
-.live-counts__item dt :deep(.iconify) { flex: 0 0 auto; color: var(--text-muted); font-size: .82rem; }
-.live-counts__item dt > span { min-width: 0; overflow-wrap: anywhere; }
-.live-counts__item dd { display: flex; align-items: center; gap: .35rem; margin: 0; font-size: 1rem; font-weight: 600; }
-@container live-values (max-width: 300px) {
-  .live-counts { grid-template-columns: 1fr; gap: .32rem; }
-  .live-counts__item { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .live-counts__item dd { justify-content: flex-end; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .live-limit__meter > span { transition: none; }
-}
+.member-live-values { container: live-values / inline-size; display: grid; gap: .78rem; min-width: 0; }
 </style>

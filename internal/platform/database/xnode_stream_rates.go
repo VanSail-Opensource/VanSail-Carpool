@@ -45,8 +45,5 @@ func (s *Store) setXNodeStreamRate(ctx context.Context, node, agent, stream stri
 	if _, err = tx.ExecContext(ctx, `INSERT INTO xnode_stream_rates(agent_id,stream_id,from_sequence,multiplier_fp) VALUES($1,$2,$3,$4) ON CONFLICT(agent_id,stream_id,from_sequence) DO UPDATE SET multiplier_fp=excluded.multiplier_fp`, agent, stream, committed+1, multiplier); err != nil {
 		return err
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE xnode_nodes SET multiplier_fp=$1 WHERE id=$2`, multiplier, node); err != nil {
-		return err
-	}
 	return tx.Commit()
 }

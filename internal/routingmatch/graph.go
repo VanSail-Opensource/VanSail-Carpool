@@ -128,34 +128,3 @@ func excludedRuleIDs(values []compiled) []string {
 	}
 	return out
 }
-func (g *Graph) Trace(start string, d Destination) (Path, error) {
-	p := Path{Nodes: []string{start}, Rules: []string{}, Conditions: []Match{}, Exclusions: []Match{}, ExcludedRules: []string{}}
-	if d.Port == 0 {
-		d.Port = 443
-	}
-	if d.Network == "" {
-		d.Network = "tcp"
-	}
-	for hops := 0; hops < 32; hops++ {
-		node := p.Nodes[len(p.Nodes)-1]
-		found := false
-		for _, i := range g.byNode[node] {
-			if !g.compiled[i].matches(d) {
-				continue
-			}
-			r := g.rules[i]
-			if slices.Contains(p.Nodes, r.To) {
-				return p, &Diagnostic{Code: "routing_loop", Rules: append(p.Rules, r.ID)}
-			}
-			p.Nodes = append(p.Nodes, r.To)
-			p.Rules = append(p.Rules, r.ID)
-			p.Conditions = append(p.Conditions, r.Match)
-			found = true
-			break
-		}
-		if !found {
-			return p, nil
-		}
-	}
-	return p, &Diagnostic{Code: "routing_analysis_limit", Rules: p.Rules}
-}

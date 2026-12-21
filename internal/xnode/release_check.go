@@ -116,14 +116,11 @@ func (m *Master) WaitApplied(ctx context.Context, nodeID string) error {
 		if err != nil {
 			return err
 		}
-		global, err := m.service.Global(ctx)
-		if err != nil {
-			return err
-		}
 		m.mu.RLock()
 		snapshot := m.live[nodeID]
-		connected := m.peers[nodeID] != nil
-		fresh := connected && freshSnapshot(snapshot, m.service.now(), global.Telemetry.ReportSeconds)
+		peer := m.peers[nodeID]
+		connected := peer != nil
+		fresh := connected && freshSnapshot(snapshot, m.service.now(), peerL1Seconds(peer))
 		firewallConfirmed := snapshot.firewallPending == ""
 		report := snapshot.report
 		m.mu.RUnlock()

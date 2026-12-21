@@ -6,6 +6,7 @@ import XNodeGlobalPolicies from './XNodeGlobalPolicies.vue'
 import XNodeGlobalDetection from './XNodeGlobalDetection.vue'
 import XNodeDNSProviders from './XNodeDNSProviders.vue'
 import { useXNodeGlobalSettings } from './useXNodeGlobalSettings'
+
 const { t } = useI18n()
 const { draft, loading, busy, error, canSave, load, save } = useXNodeGlobalSettings()
 const validPolicies = shallowRef(true)
@@ -22,11 +23,17 @@ const validPolicies = shallowRef(true)
         <div class="global-fields">
           <UFormField :label="t('xnode.connectionLimit')" :description="t('xnode.connectionLimitHint')"><UInput v-model.number="draft.connectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
           <UFormField :label="t('xnode.establishedConnectionLimit')" :description="t('xnode.establishedConnectionLimitHint')"><UInput v-model.number="draft.establishedConnectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
-          <UFormField :label="t('xnode.activeIpLimit')" :description="t('xnode.activeIpLimitHint')"><UInput v-model.number="draft.activeIpLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
           <UFormField :label="t('xnode.blockNewAfterSeconds')" :description="t('xnode.blockNewAfterSecondsHint')"><UInput v-model.number="draft.blockNewAfterSeconds" type="number" min="0" max="86400" class="w-full" /></UFormField>
           <UFormField :label="t('xnode.blockedPorts')" :description="t('xnode.blockedPortsHint')"><UInput v-model="draft.blockedPorts" class="w-full" /></UFormField>
           <UFormField><USwitch v-model="draft.torrent.enabled" :label="t('xnode.torrentBlocker')" /></UFormField>
           <UFormField :label="t('xnode.torrentBanSeconds')"><UInput v-model.number="draft.torrent.ban_seconds" type="number" min="1" max="604800" class="w-full" /></UFormField>
+        </div>
+      </fieldset>
+      <fieldset class="global-group">
+        <legend>{{ t('advanced.title') }}</legend>
+        <div class="global-fields">
+          <UFormField><USwitch v-model="draft.advancedFeaturesEnabled" :label="t('advanced.admin.advancedEnabled')" /></UFormField>
+          <UFormField :label="t('advanced.admin.advancedMinDays')"><UInput v-model.number="draft.advancedMinAccountDays" type="number" min="0" max="3650" class="w-full" /></UFormField>
         </div>
       </fieldset>
       <fieldset class="global-group">
@@ -41,8 +48,7 @@ const validPolicies = shallowRef(true)
       <fieldset class="global-group">
         <legend>{{ t('xnode.workspace.agentBehavior') }}</legend>
         <div class="global-fields">
-          <UFormField :label="t('xnode.sampleSeconds')" :description="t('xnode.activitySamplingHint')"><UInput v-model.number="draft.telemetry.sample_seconds" type="number" min="1" max="3600" class="w-full" /></UFormField>
-          <UFormField :label="t('xnode.reportSeconds')"><UInput v-model.number="draft.telemetry.report_seconds" type="number" min="1" max="3600" class="w-full" /></UFormField>
+          <UAlert color="neutral" variant="soft" class="col-span-full" :description="t('advanced.admin.autonomousCadenceNote')" />
           <UFormField><USwitch v-model="draft.updates.enabled" :label="t('xnode.automaticUpdates')" /></UFormField>
           <UFormField :label="t('xnode.updateVersion')"><UInput v-model="draft.updates.version" class="w-full" /></UFormField>
         </div>

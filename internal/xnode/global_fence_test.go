@@ -51,7 +51,7 @@ func TestGlobalValidationRejectsSupersededConfigurationAndAccess(t *testing.T) {
 				t.Fatal(err)
 			}
 			candidate := cloneGlobal(before)
-			candidate.Telemetry.ReportSeconds = 10
+			candidate.BlockedDomains = []string{"domain:candidate.invalid"}
 			var validationErr error
 			done := make(chan struct{})
 			go func() {
@@ -104,8 +104,8 @@ func TestGlobalValidationRejectsSupersededConfigurationAndAccess(t *testing.T) {
 				t.Fatal("superseded validation did not finish")
 			}
 			got, err := service.Global(context.Background())
-			if err != nil || got.Telemetry.ReportSeconds != before.Telemetry.ReportSeconds {
-				t.Fatal("uncommitted candidate was published", got.Telemetry, err)
+			if err != nil || len(got.BlockedDomains) != len(before.BlockedDomains) {
+				t.Fatal("uncommitted candidate was published", got.BlockedDomains, err)
 			}
 			if change == "global" && got.ConnectionLimit != 42 {
 				t.Fatal("later global change was lost")

@@ -3,6 +3,7 @@ export const workspaceSections = [
     { value: 'nodes', label: 'xnode.tabs.nodes' },
     { value: 'metrics', label: 'xnode.workspace.metricsLogs' },
     { value: 'global', label: 'xnode.tabs.global' },
+    { value: 'abuse', label: 'advanced.admin.abuseTab' },
   ] },
   { label: 'xnode.workspace.configuration', items: [
     { value: 'configurations', label: 'xnode.tabs.configurations' },
@@ -14,6 +15,7 @@ export const workspaceSections = [
     { value: 'services', label: 'xnode.tabs.services' },
     { value: 'firewall', label: 'firewall.title' },
     { value: 'leases', label: 'automaticLeases.title' },
+    { value: 'abuse', label: 'advanced.admin.abuseTab' },
   ] },
 ] as const
 
@@ -33,6 +35,7 @@ export const xnodeDomainTabs = [
     { value: 'global', label: 'browser.nav.nodeDefaults' },
     { value: 'firewall', label: 'firewall.title' },
     { value: 'leases', label: 'automaticLeases.title' },
+    { value: 'abuse', label: 'advanced.admin.abuseTab' },
   ] },
 ] as const
 
@@ -48,6 +51,7 @@ const resources: Record<WorkspaceTab, readonly WorkspaceResource[]> = {
   services: ['nodes', 'groups'],
   leases: ['nodes'],
   metrics: ['nodes'],
+  abuse: ['nodes'],
   global: [], templates: [], routing: [], firewall: [],
 }
 
@@ -63,4 +67,4 @@ export function xnodeDomainForTab(tab: WorkspaceTab): XNodeDomainTab {
 }
 
 export const workspaceResources = (tab: WorkspaceTab) => resources[tab]
-export const workspaceNeedsMetrics = (tab: WorkspaceTab) => tab === 'nodes' || tab === 'metrics'
+export const workspaceNeedsMetrics = (tab: WorkspaceTab) => tab === 'nodes' || tab === 'metrics' || tab === 'abuse'

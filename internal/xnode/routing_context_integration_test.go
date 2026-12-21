@@ -121,7 +121,7 @@ func TestManagedRoutingSupportsProductionContextsWithoutWeakeningCycles(t *testi
 			if test.cycle {
 				choices = append(choices, xnode.RoutingChoice{ID: "ba", InboundNodeID: peer.ID, OutboundNodeID: f.node.ID, InboundEndpointID: endpoints[1].ID, OutboundEndpointID: endpoints[0].ID, TemplateID: "ai"})
 			}
-			_, trace, err := f.service.PreviewOwnedRouting(ctx, f.user.ID, choices, f.node.ID, routingmatch.Destination{Domain: "www.google.com"}, endpoints[0].ID)
+			paths, err := f.service.PreviewOwnedRouting(ctx, f.user.ID, choices)
 			if (err == nil) != test.valid {
 				t.Fatalf("valid=%v: %v", test.valid, err)
 			}
@@ -139,14 +139,14 @@ func TestManagedRoutingSupportsProductionContextsWithoutWeakeningCycles(t *testi
 				}
 				return
 			}
-			if trace == nil || !slices.Equal(trace.Nodes, []string{f.node.ID, peer.ID}) {
-				t.Fatal("preview lost the selected hop", trace)
+			if !slices.ContainsFunc(paths, func(p routingmatch.Path) bool { return slices.Equal(p.Nodes, []string{f.node.ID, peer.ID}) }) {
+				t.Fatal("preview lost the selected hop", paths)
 			}
 			// A genuinely overlapping return must still fail even with a safe
 			// context; structural acceptance never bypasses matcher validation.
 			if test.cycle {
 				choices[1].TemplateID = "google"
-				_, _, err = f.service.PreviewOwnedRouting(ctx, f.user.ID, choices, "", routingmatch.Destination{})
+				_, err = f.service.PreviewOwnedRouting(ctx, f.user.ID, choices)
 				var diagnostic *routingmatch.Diagnostic
 				if !errors.As(err, &diagnostic) || diagnostic.Code != "routing_loop" {
 					t.Fatal("overlapping cycle admitted", err)

@@ -107,6 +107,10 @@ func (m *Master) receive(ctx context.Context, peer *agentPeer, message wire.Mess
 		return m.confirmFirewall(ctx, peer, message)
 	case "firewall.events":
 		return m.receiveFirewallEvents(ctx, peer, message)
+	case wire.AbuseTierEventType:
+		return m.receiveAbuseTierTransition(ctx, peer, message)
+	case wire.AbuseDriftEventType:
+		return m.receiveAbuseModelDrift(ctx, peer, message)
 	case "command.cancelled", "admission.rejected", "torrent.detected", "torrent.expired", "agent.error":
 		return nil
 	default:

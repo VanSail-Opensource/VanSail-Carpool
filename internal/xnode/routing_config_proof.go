@@ -52,6 +52,21 @@ func (s *Service) checkRoutingConfig(ctx context.Context, node string, plan Rout
 			choices = append(choices, old.Choices...)
 		}
 		for _, choice := range choices {
+			if choice.OutboundKind == OutboundKindBlock || choice.OutboundNodeID == OutboundNodeBlock || choice.OutboundKind == OutboundKindWarp || choice.OutboundNodeID == OutboundNodeWarp {
+				builtinTag := wire.BuiltinBlockOutboundTag
+				if choice.OutboundKind == OutboundKindWarp || choice.OutboundNodeID == OutboundNodeWarp {
+					builtinTag = wire.BuiltinWarpOutboundTag
+				}
+				matcher := userMatcher(identity.ProxyUserID)
+				for _, rule := range native.Routing.Rules {
+					if rule["outboundTag"] == builtinTag {
+						if users, ok := rule["user"].([]any); ok && slices.ContainsFunc(users, func(v any) bool { return v == matcher }) {
+							return fmt.Errorf("routing_revocation_missing: %w", ErrConflict)
+						}
+					}
+				}
+				continue
+			}
 			tag, err := managedRoutingTag(identity, choice.ID)
 			if err != nil {
 				return err
@@ -96,9 +111,17 @@ func (s *Service) checkRoutingConfig(ctx context.Context, node string, plan Rout
 			targetOwner = identity
 		}
 		if rule.From == node {
-			tag, err := managedRoutingTag(identity, rule.ID)
-			if err != nil {
-				return err
+			tag := ""
+			if rule.To == OutboundNodeBlock {
+				tag = wire.BuiltinBlockOutboundTag
+			} else if rule.To == OutboundNodeWarp {
+				tag = wire.BuiltinWarpOutboundTag
+			} else {
+				var err error
+				tag, err = managedRoutingTag(identity, rule.ID)
+				if err != nil {
+					return err
+				}
 			}
 			expected := managedNativeRule(rule, sourceOwner.ProxyUserID, tag)
 			if !in.legacy {
@@ -108,6 +131,9 @@ func (s *Service) checkRoutingConfig(ctx context.Context, node string, plan Rout
 			if !found || !routingUserPresent(config.Users, sourceOwner.ProxyUserID, source.InboundTag) {
 				return fmt.Errorf("routing_source_missing node %s rule %s: %w", node, rule.ID, ErrConflict)
 			}
+		}
+		if rule.To == OutboundNodeBlock || rule.To == OutboundNodeWarp {
+			continue
 		}
 		if rule.To == node && (plan.Phase == "active" || plan.Phase == "enabling") {
 			_, expected := routingCredentials(doc, targetOwner, routingmatchRule{rule.ID, rule.From, rule.To}, target)

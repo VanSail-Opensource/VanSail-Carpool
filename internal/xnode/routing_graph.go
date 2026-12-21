@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 	"slices"
 )
 
@@ -59,6 +60,13 @@ func (s *Service) routingInputWithTemplates(ctx context.Context, identity Identi
 	if err := in.resolveChoices(choices); err != nil {
 		return in, err
 	}
+	for _, choice := range in.choices {
+		if choice.OutboundKind == OutboundKindWarp || choice.OutboundNodeID == OutboundNodeWarp {
+			if s.master == nil || !containsCapability(s.master.Capabilities(choice.InboundNodeID), wire.WarpOutboundCapability) {
+				return in, fmt.Errorf("node %s: %w", choice.InboundNodeID, &CapabilityError{Capability: wire.WarpOutboundCapability})
+			}
+		}
+	}
 	var assetTemplates []RoutingTemplate
 	usedTemplates := map[string]bool{}
 	for _, choice := range choices {
@@ -94,6 +102,9 @@ func (s *Service) routingInputWithTemplates(ctx context.Context, identity Identi
 		in.rules = append(in.rules, routingmatch.Rule{ID: choice.ID, From: choice.InboundNodeID, To: choice.OutboundNodeID, TemplateID: choice.TemplateID, Match: m})
 		dependencies = append(dependencies, templates[choice.TemplateID])
 		for _, node := range []string{choice.InboundNodeID, choice.OutboundNodeID} {
+			if node == OutboundNodeBlock || node == OutboundNodeWarp {
+				continue
+			}
 			if !slices.Contains(usedNodes, node) {
 				usedNodes = append(usedNodes, node)
 			}
@@ -104,7 +115,9 @@ func (s *Service) routingInputWithTemplates(ctx context.Context, identity Identi
 	if !in.legacy {
 		for index := range proofRules {
 			proofRules[index].From = routingVertex(in.sources[proofRules[index].ID])
-			proofRules[index].To = routingVertex(in.targets[proofRules[index].ID])
+			if proofRules[index].To != OutboundNodeBlock && proofRules[index].To != OutboundNodeWarp {
+				proofRules[index].To = routingVertex(in.targets[proofRules[index].ID])
+			}
 		}
 	}
 	in.graph, err = routingmatch.Build(proofRules, nil)

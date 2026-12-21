@@ -76,6 +76,6 @@ func (s *Service) meteredProbeUser(ctx context.Context, identity Identity, node 
 	user.Credentials[p.InboundTag] = raw
 	user.AccountingPeriod = p.PeriodID
 	user.ValidUntil = &p.ValidUntil
-	user.ConnectionLimit, user.SpeedLimitMbps = 0, 0
+	user.ConnectionLimit = 0
 	return user, nil
 }

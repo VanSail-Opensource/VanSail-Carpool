@@ -70,7 +70,7 @@ func (m *Master) overlayPAYG(ctx context.Context, peer *agentPeer, config wire.C
 	queued := peer.paygRecoveryQueued && now.Sub(peer.paygRecoveryAt) < 30*time.Second
 	peer.mu.Unlock()
 	usable := current && paygCapabilities(caps) && live.report.Ready && live.report.Synchronized && live.firewallPending == ""
-	healthy := usable && freshSnapshot(live, now, config.Telemetry.ReportSeconds)
+	healthy := usable && freshSnapshot(live, now, peerL1Seconds(peer))
 	hold := usable && !healthy && !live.receivedAt.IsZero()
 	byID := make(map[int]*PAYGFunding, len(accounts))
 	for i := range accounts {

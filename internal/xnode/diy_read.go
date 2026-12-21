@@ -31,6 +31,9 @@ func (s *Service) diyProxies(ctx context.Context, user string) ([]subscription.P
 }
 
 func (s *Service) OwnedDIY(ctx context.Context, user string) (DIYView, error) {
+	if err := requireHumanMember(ctx); err != nil {
+		return DIYView{}, err
+	}
 	view := DIYView{}
 	pending, err := s.requestDIYPAYG(ctx, user)
 	if err != nil {

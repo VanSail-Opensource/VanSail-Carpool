@@ -12,19 +12,16 @@ export interface BandwidthTile {
   raw: number | null
 }
 
-export type CapacityLevel = 'safe' | 'warn' | 'critical'
+export type AbuseTierTone = 'emerald' | 'amber' | 'orange' | 'red' | 'darkred'
 
-export interface CapacityTile {
-  key: 'activeConnections' | 'openConnections' | 'activeIps'
-  icon: string
-  labelKey: string
-  value: string | null
-  numeric: number | null
-  limit: number
+export interface AbuseTierMeta {
+  tier: number
+  score: number | null
+  scoreText: string
   ratio: number
-  percent: number | null
-  level: CapacityLevel
-  exceeded: boolean
+  tone: AbuseTierTone
+  labelKey: string
+  nodeName: string
 }
 
 type Translate = (key: string, params?: Record<string, string | number>) => string
@@ -56,77 +53,18 @@ export function buildBandwidthTiles(metrics: DeepReadonly<XNodeUserMetrics> | nu
   ]
 }
 
-function countLimit(value: number | undefined): number {
-  return value != null && Number.isInteger(value) && value > 0 ? value : 0
-}
+const tierTones: readonly AbuseTierTone[] = ['emerald', 'amber', 'orange', 'red', 'darkred']
 
-function ratio(value: number | null, limit: number): number {
-  if (value == null || limit <= 0 || !Number.isFinite(value)) return 0
-  return Math.min(1, Math.max(0, value / limit))
-}
-
-function percent(value: number | null, limit: number): number | null {
-  if (value == null || limit <= 0 || !Number.isFinite(value)) return null
-  return Math.round(Math.min(1, Math.max(0, value / limit)) * 100)
-}
-
-function capacityLevel(value: number | null, limit: number, exceeded: boolean): CapacityLevel {
-  if (limit <= 0 || value == null) return 'safe'
-  if (exceeded || value >= limit * 0.9) return 'critical'
-  if (value >= limit * 0.6) return 'warn'
-  return 'safe'
-}
-
-function openConnectionCount(raw: string | null | undefined): number | null {
-  if (raw == null) return null
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
-}
-
-export function buildCapacityTiles(metrics: DeepReadonly<XNodeUserMetrics> | null): CapacityTile[] {
-  const reasons = metrics?.exceededReasons ?? []
-  const active = metrics?.connections ?? null
-  const open = openConnectionCount(metrics?.totalConnections)
-  const ips = metrics?.activeLeases ?? metrics?.activeIps ?? null
-  const activeLimit = countLimit(metrics?.connectionLimit)
-  const openLimit = countLimit(metrics?.establishedConnectionLimit)
-  const ipLimit = countLimit(metrics?.activeIpLimit)
-  return [
-    {
-      key: 'activeConnections',
-      icon: 'i-ph-lightning',
-      labelKey: 'memberNodes.activeConnections',
-      value: active == null ? null : String(active),
-      numeric: active,
-      limit: activeLimit,
-      ratio: ratio(active, activeLimit),
-      percent: percent(active, activeLimit),
-      level: capacityLevel(active, activeLimit, reasons.includes('global_connection_limit') || (activeLimit > 0 && active != null && active > activeLimit)),
-      exceeded: reasons.includes('global_connection_limit') || (activeLimit > 0 && active != null && active > activeLimit),
-    },
-    {
-      key: 'openConnections',
-      icon: 'i-ph-plugs-connected',
-      labelKey: 'memberNodes.openConnections',
-      value: metrics?.totalConnections ?? null,
-      numeric: open,
-      limit: openLimit,
-      ratio: ratio(open, openLimit),
-      percent: percent(open, openLimit),
-      level: capacityLevel(open, openLimit, reasons.includes('global_established_connection_limit') || (openLimit > 0 && open != null && open > openLimit)),
-      exceeded: reasons.includes('global_established_connection_limit') || (openLimit > 0 && open != null && open > openLimit),
-    },
-    {
-      key: 'activeIps',
-      icon: 'i-ph-devices',
-      labelKey: 'memberNodes.activeIps',
-      value: ips == null ? null : String(ips),
-      numeric: ips,
-      limit: ipLimit,
-      ratio: ratio(ips, ipLimit),
-      percent: percent(ips, ipLimit),
-      level: capacityLevel(ips, ipLimit, reasons.includes('global_active_ip_limit') || (ipLimit > 0 && ips != null && ips > ipLimit)),
-      exceeded: reasons.includes('global_active_ip_limit') || (ipLimit > 0 && ips != null && ips > ipLimit),
-    },
-  ]
+export function abuseTierMeta(score: number | null | undefined, tier: number | undefined, nodeName?: string): AbuseTierMeta {
+  const clampedTier = Math.min(4, Math.max(0, Math.trunc(tier ?? 0)))
+  const validScore = typeof score === 'number' && Number.isFinite(score) ? Math.min(1, Math.max(0, score)) : null
+  return {
+    tier: clampedTier,
+    score: validScore,
+    scoreText: validScore == null ? '—' : validScore.toFixed(2),
+    ratio: validScore ?? 0,
+    tone: tierTones[clampedTier] ?? 'emerald',
+    labelKey: `advanced.abuseScore.tierLabels.${clampedTier}`,
+    nodeName: nodeName ?? '',
+  }
 }

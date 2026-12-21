@@ -42,9 +42,8 @@ func TestPAYGRenewalPrecedesRoutingMaintenance(t *testing.T) {
 			sockets := make(map[string]*websocket.Conn)
 			for _, node := range repo.nodes {
 				config := wire.Config{
-					Xray:      json.RawMessage(`{"inbounds":[],"outbounds":[{"tag":"direct","protocol":"freedom"}]}`),
-					Users:     []wire.User{{ID: 8, AccountingPeriod: "payg-renewal"}},
-					Telemetry: DefaultGlobal().Telemetry,
+					Xray:  json.RawMessage(`{"inbounds":[],"outbounds":[{"tag":"direct","protocol":"freedom"}]}`),
+					Users: []wire.User{{ID: 8, AccountingPeriod: "payg-renewal"}},
 				}
 				peer := &agentPeer{nodeID: node.ID, revision: 1, paygReady: true, forceSync: test.forceSync, compiled: &compiledState{version: 1, config: config}}
 				baseline := config

@@ -70,14 +70,14 @@ func TestAutomaticLeaseSettingsMergeKeepsUnrelatedGlobalState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	previous.Telemetry.SampleSeconds, previous.Telemetry.ReportSeconds = 7, 11
 	previous.ConnectionLimit = 37
+	previous.AdvancedMinAccountDays = 45
 	service.globalSettings.publish(previous)
 	if err := service.SaveAutomaticWhitelist(context.Background(), "lease-admin", AutomaticWhitelistConfig{Enabled: false, DurationHours: 72}); err != nil {
 		t.Fatal(err)
 	}
 	current, _ := service.Global(context.Background())
-	if current.Telemetry != previous.Telemetry || current.ConnectionLimit != 37 || current.AutomaticWhitelist.Enabled || current.AutomaticWhitelist.DurationHours != 72 {
+	if current.AdvancedMinAccountDays != 45 || current.ConnectionLimit != 37 || current.AutomaticWhitelist.Enabled || current.AutomaticWhitelist.DurationHours != 72 {
 		t.Fatal("lease update replaced unrelated desired state", current)
 	}
 }

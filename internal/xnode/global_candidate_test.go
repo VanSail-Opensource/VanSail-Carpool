@@ -32,11 +32,10 @@ func TestFleetCompileUsesPrivateCandidateWithoutReadingObsoleteSettings(t *testi
 		t.Fatal(err)
 	}
 	candidate := DefaultGlobal()
-	candidate.Telemetry.ReportSeconds = 10
 	candidate.BlockedDomains = []string{"domain:example.org"}
 	config, err := service.compile(context.Background(), "node", nil, nil, &candidate, nil)
-	if err != nil || config.Telemetry.ReportSeconds != 10 || len(config.BlockedDomains) != 1 || config.BlockedDomains[0] != candidate.BlockedDomains[0] {
-		t.Fatal("candidate compilation consulted obsolete global settings", config.Telemetry, err)
+	if err != nil || len(config.BlockedDomains) != 1 || config.BlockedDomains[0] != candidate.BlockedDomains[0] {
+		t.Fatal("candidate compilation consulted obsolete global settings", err)
 	}
 	config.BlockedDomains[0] = "full:changed.invalid"
 	if candidate.BlockedDomains[0] != "domain:example.org" {

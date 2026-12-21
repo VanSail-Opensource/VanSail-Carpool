@@ -14,6 +14,8 @@ import (
 )
 
 type Master struct {
+	telemetryResyncTotal   atomic.Uint64
+	authLimiter            *masterAuthLimiter
 	logArchive             *nodelogs.Archive
 	purgedActivity         map[int]*purgeActivityFence // mu; bounded volatile presentation fences
 	purgeActivityScopes    int
@@ -64,7 +66,7 @@ func NewMaster(service *Service, logger *slog.Logger) *Master {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
-	m := &Master{service: service, logger: logger, peers: map[string]*agentPeer{}, live: map[string]liveSnapshot{}, globalBlocks: map[int]bool{}, ownerBlocks: map[string]bool{}, ownerBlockReasons: map[string][]string{}, exceededSince: map[string]time.Time{}, blockReleaseAt: map[string]time.Time{}, automaticLeases: newAutomaticLeaseManager(rand.Text())}
+	m := &Master{authLimiter: newMasterAuthLimiter(), service: service, logger: logger, peers: map[string]*agentPeer{}, live: map[string]liveSnapshot{}, globalBlocks: map[int]bool{}, ownerBlocks: map[string]bool{}, ownerBlockReasons: map[string][]string{}, exceededSince: map[string]time.Time{}, blockReleaseAt: map[string]time.Time{}, automaticLeases: newAutomaticLeaseManager(rand.Text())}
 	m.compute = newComputePool(m)
 	service.master = m
 	m.stateWake = make(chan struct{}, 1)

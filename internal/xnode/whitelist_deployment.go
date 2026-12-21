@@ -15,7 +15,7 @@ type whitelistNodeState struct {
 }
 
 func (m *Master) recordWhitelistState(peer *agentPeer, config wire.Config, revision uint64) {
-	state := whitelistNodeState{firewallEnabled: config.Firewall.Enabled, observing: config.Firewall.Enabled && config.Firewall.Protect && config.Firewall.MasterControlled, revision: revision, interval: config.Telemetry.ReportSeconds, exemptions: map[string]time.Time{}}
+	state := whitelistNodeState{firewallEnabled: config.Firewall.Enabled, observing: config.Firewall.Enabled && config.Firewall.Protect && config.Firewall.MasterControlled, revision: revision, interval: peerL1Seconds(peer), exemptions: map[string]time.Time{}}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.peers[peer.nodeID] != peer {

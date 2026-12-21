@@ -33,19 +33,16 @@ XNodeProfileUsage:
 XNodeProfileMetrics:
   type: object
   additionalProperties: false
-  required: [connections, uploadBytesPerSecond, downloadBytesPerSecond, incomplete, limited, reasons, fetchedAt, nodes, usage, usedTrafficBytes, lifetimeTrafficBytes, paygHistory]
+  required: [uploadBytesPerSecond, downloadBytesPerSecond, incomplete, limited, reasons, fetchedAt, nodes, usage, usedTrafficBytes, lifetimeTrafficBytes, paygHistory]
   properties:
     activityStatus: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activityStatus' }
     activityExpiresAt: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activityExpiresAt' }
-    connections: { type: integer, minimum: 0 }
-    totalConnections: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/totalConnections' }
-    activeIps: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeIps' }
-    activeLeases: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeLeases' }
-    connectionLimit: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/connectionLimit' }
-    establishedConnectionLimit: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/establishedConnectionLimit' }
-    activeIpLimit: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/activeIpLimit' }
-    uploadBytesPerSecond: { type: number, minimum: 0 }
-    downloadBytesPerSecond: { type: number, minimum: 0 }
+    uploadBytesPerSecond: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/uploadBytesPerSecond' }
+    downloadBytesPerSecond: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/downloadBytesPerSecond' }
+    maxAbuseScore: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/maxAbuseScore' }
+    maxAbuseTier: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/maxAbuseTier' }
+    maxAbuseNodeName: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/maxAbuseNodeName' }
+    abuseScoreAvailable: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/abuseScoreAvailable' }
     incomplete: { type: boolean }
     limited: { type: boolean }
     reasons: { $ref: './xnode.yaml#/XNodeUserMetrics/properties/reasons' }

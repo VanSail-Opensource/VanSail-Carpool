@@ -71,6 +71,9 @@ func (s *Service) OwnedRoutingPlan(ctx context.Context, user string) (RoutingVie
 	return view, nil
 }
 func (s *Service) QueueOwnedRouting(ctx context.Context, user, key string, revision int64, choices []RoutingChoice) (model.OperationReceipt, error) {
+	if err := s.requireAdvancedEnabled(ctx, user); err != nil {
+		return model.OperationReceipt{}, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	if choices == nil {

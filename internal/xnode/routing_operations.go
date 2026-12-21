@@ -33,6 +33,9 @@ func (s *Service) routingPlanNodes(plans ...RoutingPlan) ([]string, error) {
 			}
 			for _, r := range doc.Choices {
 				for _, n := range []string{r.InboundNodeID, r.OutboundNodeID} {
+					if n == "" || n == OutboundNodeBlock || n == OutboundNodeWarp {
+						continue
+					}
 					if !slices.Contains(nodes, n) {
 						nodes = append(nodes, n)
 					}

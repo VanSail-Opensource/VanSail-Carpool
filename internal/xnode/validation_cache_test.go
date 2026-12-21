@@ -23,7 +23,6 @@ func TestNativeValidationCachePreservesSectionsAndAgentDependencies(t *testing.T
 	for i := 0; i < 20; i++ {
 		copy := wire.Clone(config)
 		copy.Users[0].BlockNew = i%2 == 0
-		copy.Users[0].SpeedLimitMbps = i
 		if result := service.validateCompiledCached("node-a", copy); !result.Valid {
 			t.Fatal(result)
 		}

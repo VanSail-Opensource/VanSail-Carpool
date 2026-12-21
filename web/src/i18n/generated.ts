@@ -1,4 +1,6 @@
 import enUserPrices from '../../locales/en/user-prices.json'
+import enAdvanced from '../../locales/en/advanced.json'
+import zhAdvanced from '../../locales/zh-CN/advanced.json'
 import enKnowledge from '../../locales/en/knowledge.json'
 import zhKnowledge from '../../locales/zh-CN/knowledge.json'
 import enAdminEndpoints from '../../locales/en/admin-endpoints.json'
@@ -143,8 +145,8 @@ const zhCN: typeof en = {
 }
 
 export const localeMessages = {
-  en: { ...enAdminEndpoints, ...en, ...enBrowser, ...enMemberNodes, ...enNodeAdmin, ...enNodeTemplates, ...enFirewall, ...enNodeForms, ...enManagedRouting, ...enNativeMetrics, ...enDIY, ...enDIYFields, ...enPAYG, ...enHourly, ...enUsageBreakdown },
-  'zh-CN': { ...zhAdminEndpoints, ...zhCN, ...zhBrowser, ...zhMemberNodes, ...zhNodeAdmin, ...zhNodeTemplates, ...zhFirewall, ...zhNodeForms, ...zhManagedRouting, ...zhNativeMetrics, ...zhDIY, ...zhDIYFields, ...zhPAYG, ...zhHourly, ...zhUsageBreakdown },
+  en: { ...enAdvanced, ...enAdminEndpoints, ...en, ...enBrowser, ...enMemberNodes, ...enNodeAdmin, ...enNodeTemplates, ...enFirewall, ...enNodeForms, ...enManagedRouting, ...enNativeMetrics, ...enDIY, ...enDIYFields, ...enPAYG, ...enHourly, ...enUsageBreakdown },
+  'zh-CN': { ...zhAdvanced, ...zhAdminEndpoints, ...zhCN, ...zhBrowser, ...zhMemberNodes, ...zhNodeAdmin, ...zhNodeTemplates, ...zhFirewall, ...zhNodeForms, ...zhManagedRouting, ...zhNativeMetrics, ...zhDIY, ...zhDIYFields, ...zhPAYG, ...zhHourly, ...zhUsageBreakdown },
 } as const
 
 export type Locale = keyof typeof localeMessages

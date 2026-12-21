@@ -51,7 +51,16 @@ watch(() => props.metrics, value => {
     </dl>
     <p v-if="!pending && !liveNodes.length" class="text-muted">{{ t('xnode.noMetrics') }}</p>
     <div class="metric-rows">
-      <XNodeMetricRow v-for="node in liveNodes" :key="node.nodeId" :node="node" :name="names.get(node.nodeId) ?? node.nodeId" :cpu="series[`${node.nodeId}:cpu`] ?? []" :memory="series[`${node.nodeId}:memory`] ?? []" @logs="viewLogs(node.nodeId)" />
+      <XNodeMetricRow
+        v-for="node in liveNodes"
+        :key="node.nodeId"
+        v-memo="[node.nodeId, node.reportedAt, node.connected, node.ready, node.stale, node.telemetryL1Seconds]"
+        :node="node"
+        :name="names.get(node.nodeId) ?? node.nodeId"
+        :cpu="series[`${node.nodeId}:cpu`] ?? []"
+        :memory="series[`${node.nodeId}:memory`] ?? []"
+        @logs="viewLogs(node.nodeId)"
+      />
       <div v-for="node in withoutReports" :key="node.id" class="metric-unreported">
         <strong>{{ node.name }}</strong>
         <UButton color="neutral" variant="ghost" icon="i-ph-terminal-window" :label="t('xnode.logs')" :aria-label="t('xnode.viewLogs', { name: node.name })" @click="viewLogs(node.id)" />

@@ -11,6 +11,13 @@ const items = [
   { to: '/community', labelKey: 'community.title', noteKey: 'community.subtitle', icon: 'i-ph-users-three' },
 ]
 
+const advancedChips = [
+  { to: '/advanced/diy', labelKey: 'advanced.hub.diyCard' },
+  { to: '/advanced/fingerprint', labelKey: 'advanced.hub.fingerprintCard' },
+  { to: '/advanced/eim-nat', labelKey: 'advanced.hub.eimNatCard' },
+  { to: '/advanced/abuse-score', labelKey: 'advanced.abuseScore.title' },
+]
+
 const { enabled: ipLookupEnabled } = useIPLookupAvailability()
 const visibleItems = computed(() => [
   { to: '/ai-assisted-control', labelKey: 'knowledge.title', noteKey: 'knowledge.subtitle', icon: 'i-ph-robot-bold' },
@@ -26,12 +33,40 @@ function goTo(to: string): void {
 </script>
 
 <template>
-  <section v-if="visibleItems.length" class="section-block home-around">
+  <section class="section-block home-around">
     <div class="section-heading">
       <h2>{{ $t('dashboard.aroundTx') }}</h2>
       <span class="section-heading__meta">{{ $t('dashboard.memberTools') }}</span>
     </div>
     <div class="home-around__links">
+      <div class="home-around__advanced">
+        <UButton
+          type="button"
+          color="neutral"
+          variant="ghost"
+          class="home-around__link"
+          data-haptic="navigate"
+          @click="goTo('/advanced')"
+        >
+          <span class="feature-icon feature-icon--small"><UIcon name="i-ph-sliders-horizontal-bold" /></span>
+          <span>
+            <strong class="inline-flex items-center gap-1.5">{{ $t('advanced.title') }} <UBadge size="xs" variant="subtle" color="primary">{{ $t('advanced.badgeNew') }}</UBadge></strong>
+            <small>{{ $t('advanced.subtitle') }}</small>
+          </span>
+          <UIcon name="i-ph-arrow-right" />
+        </UButton>
+        <div class="home-around__chips">
+          <UButton
+            v-for="chip in advancedChips"
+            :key="chip.to"
+            :to="chip.to"
+            size="xs"
+            color="neutral"
+            variant="soft"
+            :label="$t(chip.labelKey)"
+          />
+        </div>
+      </div>
       <UButton
         v-for="item in visibleItems"
         :key="item.to"
@@ -51,5 +86,7 @@ function goTo(to: string): void {
 </template>
 
 <style scoped>
+.home-around__advanced { display: grid; gap: .45rem; }
+.home-around__chips { display: flex; flex-wrap: wrap; gap: .35rem; padding-inline: .75rem .5rem; }
 @media (min-width: 900px) { .home-around { display: none; } }
 </style>

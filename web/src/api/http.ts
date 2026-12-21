@@ -18,14 +18,16 @@ export class ApiError extends Error {
   readonly code: string
   readonly details?: Record<string, string>
   readonly requestId?: string
+  readonly issues?: Array<{ field: string; line?: number; value?: string; code: string; message: string }>
 
-  constructor(status: number, body: ApiErrorBody) {
+  constructor(status: number, body: ApiErrorBody & { issues?: Array<{ field: string; line?: number; value?: string; code: string; message: string }> }) {
     super(body.message)
     this.name = 'ApiError'
     this.status = status
     this.code = body.code
     this.details = body.details
     this.requestId = body.requestId
+    this.issues = body.issues
   }
 }
 

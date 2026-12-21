@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, useTemplateRef, watch } from 'vue'
-import { gsap } from 'gsap'
 
 import { useMotionPreferences } from '@/composables/useMotionPreferences'
 import { previewPrizes, selectedPreviewIndex, type DrawPresenterProps } from '../selection'
@@ -16,33 +15,45 @@ const rowHeight = 52
 const rows = computed(() => Array.from({ length: 5 }, (_, cycle) =>
   visible.value.map((prize) => ({ key: `${cycle}:${prize.id}`, label: prize.name })),
 ).flat())
-let loop: gsap.core.Tween | undefined
-let stopping: gsap.core.Tween | undefined
+let loopAnim: globalThis.Animation | undefined
+let stopAnim: globalThis.Animation | undefined
 let release: ReturnType<typeof globalThis.setTimeout> | undefined
 let settled = false
 
+function currentOffsetY(el: globalThis.HTMLElement): number {
+  const transform = globalThis.getComputedStyle(el).transform
+  if (!transform || transform === 'none') return 0
+  const m = new globalThis.DOMMatrixReadOnly(transform)
+  return m.m42
+}
+
 function start(): void {
-  if (!reel.value || !visible.value.length || reducedMotion.value) return
-  loop = gsap.to(reel.value, {
-    y: -visible.value.length * rowHeight,
-    duration: Math.max(0.9, visible.value.length * 0.15),
-    repeat: -1, ease: 'none',
-  })
+  if (!reel.value || !visible.value.length || reducedMotion.value || typeof reel.value.animate !== 'function') return
+  const distance = -visible.value.length * rowHeight
+  loopAnim = reel.value.animate(
+    [{ transform: 'translateY(0px)' }, { transform: `translateY(${distance}px)` }],
+    { duration: Math.max(900, visible.value.length * 150), iterations: Infinity, easing: 'linear' },
+  )
 }
 
 function settle(): void {
   if (settled || !props.result) return
   settled = true
-  loop?.kill()
+  const el = reel.value
+  const fromY = el ? currentOffsetY(el) : 0
+  loopAnim?.cancel()
+  loopAnim = undefined
   const target = selectedPreviewIndex(visible.value, props.result)
-  if (!reel.value || target < 0 || reducedMotion.value) { emit('finished'); return }
+  if (!el || target < 0 || reducedMotion.value || typeof el.animate !== 'function') { emit('finished'); return }
   const count = visible.value.length
-  const current = -Number(gsap.getProperty(reel.value, 'y')) / rowHeight
+  const current = -fromY / rowHeight
   const end = (Math.ceil(current / count) + 2) * count + target
-  stopping = gsap.to(reel.value, {
-    y: -end * rowHeight, duration: 2.1, ease: 'power3.out',
-    onComplete: () => emit('finished'),
-  })
+  const toY = -end * rowHeight
+  stopAnim = el.animate(
+    [{ transform: `translateY(${fromY}px)` }, { transform: `translateY(${toY}px)` }],
+    { duration: 2100, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+  )
+  stopAnim.onfinish = () => emit('finished')
 }
 
 function pull(): void {
@@ -52,7 +63,7 @@ function pull(): void {
   if (release) globalThis.clearTimeout(release)
   release = globalThis.setTimeout(() => { pulled.value = false }, 430)
   if (props.result) settle()
-  else loop?.timeScale(2.4)
+  else if (loopAnim) loopAnim.playbackRate = 2.4
 }
 
 onMounted(start)
@@ -61,11 +72,11 @@ watch(() => props.result, async (value) => {
   await nextTick()
   if (engaged) settle()
 })
-watch(reducedMotion, (value) => { if (value) { loop?.kill(); if (props.result && engaged) settle() } })
+watch(reducedMotion, (value) => { if (value) { loopAnim?.cancel(); if (props.result && engaged) settle() } })
 onScopeDispose(() => {
   if (release) globalThis.clearTimeout(release)
-  loop?.kill()
-  stopping?.kill()
+  loopAnim?.cancel()
+  stopAnim?.cancel()
 })
 </script>
 

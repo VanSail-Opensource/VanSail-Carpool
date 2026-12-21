@@ -35,6 +35,12 @@ func (m *Master) receiveActivity(peer *agentPeer, message wire.Message) error {
 		return rejectTelemetry("peer_replaced", ErrConflict)
 	}
 	report = m.filterPurgeActivityLocked(peer, report)
+	report, needResync := m.mergeTelemetryV2Locked(peer, report)
+	if needResync {
+		m.mu.Unlock()
+		m.sendTelemetryResync(peer, "sequence_gap")
+		return nil
+	}
 	snapshot := m.live[peer.nodeID]
 	if previous := snapshot.report.Users.SampledAt; previous != nil && (report.Users.SampledAt == nil || report.Users.SampledAt.Before(*previous)) {
 		m.mu.Unlock()

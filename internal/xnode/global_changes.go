@@ -10,11 +10,12 @@ func globalRuntimeKey(config GlobalConfig) [32]byte {
 	// speedtest endpoint settings are not inputs to a serving native document.
 	config.ConnectionLimit = 0
 	config.EstablishedConnectionLimit = 0
-	config.ActiveIPLimit = 0
 	config.BlockNewAfterSeconds = 0
 	config.AutomaticWhitelist = nil
 	config.SpeedtestDownloadURL = ""
 	config.SpeedtestUploadURL = ""
+	config.AdvancedFeaturesEnabled = false
+	config.AdvancedMinAccountDays = 0
 	raw, _ := json.Marshal(config)
 	return sha256.Sum256(raw)
 }

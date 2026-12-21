@@ -39,52 +39,7 @@ subscriptionHostName:
       '404': { $ref: '../openapi.yaml#/components/responses/NotFound' }
       '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
 
-diy:
-  get:
-    tags: [AI assisted control]
-    operationId: aiAssistedGetDIY
-    summary: Read the owner’s DIY center settings, hosts, routing and compatibility
-    security: [{ aiAssistedToken: [] }]
-    responses:
-      '200': { $ref: './api-v1-xnode-diy.yaml#/get/responses/200' }
-      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
-      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
-      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
-  put:
-    tags: [AI assisted control]
-    operationId: aiAssistedSaveDIY
-    summary: Queue a revision-checked DIY save for the owner
-    description: Settings-only saves complete locally; a changed routing draft queues the existing durable deployment. Follow the operation receipt when one is returned.
-    security: [{ aiAssistedToken: [] }]
-    parameters:
-      - in: header
-        name: Idempotency-Key
-        required: true
-        schema: { type: string, minLength: 1, maxLength: 128 }
-    requestBody: { $ref: './api-v1-xnode-diy.yaml#/put/requestBody' }
-    responses:
-      '200': { $ref: './api-v1-xnode-diy.yaml#/put/responses/200' }
-      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
-      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
-      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
-      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
-      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
-      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
-
-diyPreview:
-  post:
-    tags: [AI assisted control]
-    operationId: aiAssistedPreviewDIY
-    summary: Validate the owner’s requested DIY draft without saving it
-    security: [{ aiAssistedToken: [] }]
-    requestBody: { $ref: './api-v1-xnode-diy-preview.yaml#/post/requestBody' }
-    responses:
-      '200': { $ref: './api-v1-xnode-diy-preview.yaml#/post/responses/200' }
-      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
-      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
-      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
-      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
-      '503': { $ref: '../openapi.yaml#/components/responses/ServiceUnavailable' }
+# DIY routes physically removed from AI-assisted control in v1.1.
 
 groupMemberTag:
   get:

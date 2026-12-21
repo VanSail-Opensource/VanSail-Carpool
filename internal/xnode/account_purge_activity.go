@@ -160,9 +160,6 @@ func (m *Master) filterPurgeActivityLocked(peer *agentPeer, report wire.Telemetr
 	for id := range report.Users.Status {
 		check(id)
 	}
-	for id := range report.Users.Speed {
-		check(id)
-	}
 	for id := range report.Users.Rates {
 		check(id)
 	}

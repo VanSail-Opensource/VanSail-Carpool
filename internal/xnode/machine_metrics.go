@@ -43,24 +43,20 @@ func (m *Master) MachineMetrics(ctx context.Context) ([]NodeMachineMetrics, erro
 	if err != nil {
 		return nil, err
 	}
-	global, err := m.service.Global(ctx)
-	if err != nil {
-		return nil, err
-	}
 	now := m.service.now()
 	observations := m.captureNodeObservations(nodes)
 	result := make([]NodeMachineMetrics, 0, len(nodes))
 	for _, node := range nodes {
 		live := observations[node.ID]
 		snapshot := live.snapshot
-		fresh := node.Enabled && live.peer != nil && freshSnapshot(snapshot, now, global.Telemetry.ReportSeconds)
+		fresh := node.Enabled && live.peer != nil && freshSnapshot(snapshot, now, peerL1Seconds(live.peer))
 		item := NodeMachineMetrics{
 			NodeID: node.ID, Enabled: node.Enabled, Connected: live.peer != nil,
 			Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "",
 			Stale: !fresh, ReceivedAt: snapshot.receivedAt, Machine: json.RawMessage(`{}`),
 		}
 		if !snapshot.receivedAt.IsZero() {
-			item.ValidUntil = snapshot.receivedAt.Add(reportWindow(global.Telemetry.ReportSeconds))
+			item.ValidUntil = snapshot.receivedAt.Add(reportWindow(peerL1Seconds(live.peer)))
 		}
 		if fresh {
 			at := snapshot.report.Time

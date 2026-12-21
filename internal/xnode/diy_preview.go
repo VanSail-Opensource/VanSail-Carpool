@@ -10,6 +10,9 @@ import (
 )
 
 func (s *Service) PreviewOwnedDIY(ctx context.Context, user string, input DIYWrite) (DIYPreview, error) {
+	if err := requireHumanMember(ctx); err != nil {
+		return DIYPreview{}, err
+	}
 	proxies, err := s.diyProxies(ctx, user)
 	if err != nil {
 		return DIYPreview{}, err
@@ -34,7 +37,7 @@ func (s *Service) PreviewOwnedDIY(ctx context.Context, user string, input DIYWri
 	}
 	result.Compatibility = subscription.TuningCompatibility(input.Overrides, proxies)
 	if len(input.Choices) > 0 {
-		paths, _, err := s.PreviewOwnedRouting(ctx, user, input.Choices, "", routingmatch.Destination{})
+		paths, err := s.PreviewOwnedRouting(ctx, user, input.Choices)
 		if err != nil {
 			var diagnostic *routingmatch.Diagnostic
 			if errors.As(err, &diagnostic) {

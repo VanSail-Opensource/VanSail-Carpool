@@ -32,7 +32,7 @@ func (m *Master) reconcile(ctx context.Context) error {
 	}
 	peers := m.evaluateGlobalBlocks(now, global, native, paid)
 	syncCtx, cancelSync := syncPassContext(ctx)
-	err = m.syncPeers(syncCtx, peers, now, global.Telemetry.ReportSeconds)
+	err = m.syncPeers(syncCtx, peers, now, wire.DefaultTelemetryL1Seconds)
 	cancelSync()
 	if ctx.Err() != nil {
 		return ctx.Err()
@@ -41,7 +41,7 @@ func (m *Master) reconcile(ctx context.Context) error {
 	// or fail. Delivered traffic settles independently in the journal transaction.
 	if err == nil {
 		peers = slices.DeleteFunc(peers, func(peer *agentPeer) bool { return !native[peer.nodeID] })
-		err = m.observePAYG(ctx, peers, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
+		err = m.observePAYG(ctx, peers, wire.DefaultTelemetryL1Seconds, 1)
 	}
 	// Routing maintenance can rebuild member inventories and fetch assets. Keep
 	// it after short authorization renewals so a slow refresh cannot exhaust the
@@ -127,7 +127,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, req peerSy
 	for i := range normalized.Users {
 		normalized.Users[i].BlockNew = controls[normalized.Users[i].ID]
 	}
-	if req.allowReplay && same && maps.Equal(controls, oldControls) && m.canReplayAppliedState(peer, previous, normalized.Telemetry.ReportSeconds) {
+	if req.allowReplay && same && maps.Equal(controls, oldControls) && m.canReplayAppliedState(peer, previous, peerL1Seconds(peer)) {
 		return m.replayAppliedState(ctx, peer, normalized, previous)
 	}
 	revision, err := m.service.repo.AdvanceXNodeRevision(ctx, peer.nodeID, previous)

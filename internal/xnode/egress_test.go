@@ -162,19 +162,12 @@ func TestEnsureIPv4DefaultRequiresUseIPv4AndPlacesFirst(t *testing.T) {
 }
 
 func TestUserMetricsOmitsActiveLeasesUnlessEnabled(t *testing.T) {
-	disabledJSON, err := json.Marshal(UserMetrics{ActiveIPs: 2, ActiveLeases: 0})
+	raw, err := json.Marshal(UserMetrics{ActivityStatus: "offline"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(disabledJSON), "activeLeases") {
-		t.Fatalf("disabled whitelist leaked activeLeases: %s", disabledJSON)
-	}
-	enabledJSON, err := json.Marshal(UserMetrics{ActiveIPs: 2, ActiveLeases: 1, includeActiveLeases: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(enabledJSON), `"activeLeases":1`) {
-		t.Fatalf("enabled whitelist missing activeLeases: %s", enabledJSON)
+	if strings.Contains(string(raw), "activeLeases") || strings.Contains(string(raw), "activeIps") {
+		t.Fatalf("retired member metric fields leaked: %s", raw)
 	}
 }
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
+import { advancedApi } from '@/api/advanced'
 import { selectionHaptic } from '@/utils/telegramHaptics'
 import { useI18n } from '@/i18n'
 import MemberRoutingEditor from '@/components/subscription/MemberRoutingEditor.vue'
@@ -14,6 +15,8 @@ import { useScrollableTabs } from './useScrollableTabs'
 
 const { t } = useI18n()
 const state = useDIY()
+const advancedEnabled = shallowRef(true)
+onMounted(() => { void advancedApi.status().then(st => { advancedEnabled.value = st.enabled }).catch(() => {}) })
 const tabIcons = { connection: 'i-ph-plugs-connected', xhttp: 'i-ph-arrows-left-right', routing: 'i-ph-path', compatibility: 'i-ph-devices' }
 const tabs = computed(() => Object.entries(tabIcons).map(([value, icon]) => ({ value, icon, label: t(`diy.tabs.${value}`) })))
 const activeTab = shallowRef<string | number>('connection')
@@ -36,6 +39,11 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
         <UButton icon="i-ph-arrow-clockwise" variant="ghost" color="neutral" data-haptic="refresh" :aria-label="t('common.refresh')" :loading="state.loading.value" :disabled="state.submitting.value" @click="state.load(true)" />
       </div>
     </header>
+    <UAlert v-if="!advancedEnabled" color="info" variant="soft" :description="t('advanced.readOnlyDiyBanner')">
+      <template #actions>
+        <UButton to="/advanced" size="xs" variant="outline" :label="t('advanced.title')" />
+      </template>
+    </UAlert>
     <LoadingPlaceholder v-if="state.loading.value || state.view.value?.inventoryPending" :variant="state.view.value ? 'compact' : 'form'" :rows="6" />
     <UAlert v-if="state.error.value" color="warning" variant="soft" :title="state.error.value" />
     <UButton v-if="state.error.value && !state.view.value" class="justify-self-start" variant="outline" :label="t('common.tryAgain')" @click="state.load(true)" />
@@ -64,7 +72,7 @@ const routingError = computed(() => state.errors.value.routing ? t(`managedRouti
       <OperationStatusNotice :receipt="state.tracker.receipt.value" :error="state.tracker.error.value" :checking="state.tracker.checking.value" @refresh="state.tracker.refresh" />
       <Transition name="diy-feedback"><p v-if="state.saved.value && !state.tracker.receipt.value && !state.tracker.error.value" role="status" class="diy-saved text-sm text-success"><UIcon name="i-ph-check-circle" aria-hidden="true" />{{ t('diy.saved') }}</p></Transition>
       <div class="diy-save">
-        <div class="diy-save-actions"><UButton data-haptic="action" variant="ghost" color="neutral" icon="i-ph-arrow-u-up-left" :label="t('diy.reset')" :title="t('diy.resetHint')" :disabled="state.submitting.value" @click="state.reset" /><UButton data-haptic="confirm" icon="i-ph-floppy-disk" :label="t('common.save')" :loading="state.submitting.value" :disabled="state.submitting.value || state.loading.value || !state.confirmed.value || state.invalid.value || state.autoPreview.pending.value" @click="state.save" /></div>
+        <div class="diy-save-actions"><UButton data-haptic="action" variant="ghost" color="neutral" icon="i-ph-arrow-u-up-left" :label="t('diy.reset')" :title="t('diy.resetHint')" :disabled="state.submitting.value || !advancedEnabled" @click="state.reset" /><UButton data-haptic="confirm" icon="i-ph-floppy-disk" :label="t('common.save')" :loading="state.submitting.value" :disabled="!advancedEnabled || state.submitting.value || state.loading.value || !state.confirmed.value || state.invalid.value || state.autoPreview.pending.value" @click="state.save" /></div>
       </div>
     </template>
   </div>

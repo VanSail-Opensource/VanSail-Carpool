@@ -42,22 +42,19 @@ func (s *Server) xnodeSaveRoutingPlan(w http.ResponseWriter, r *http.Request) {
 }
 func (s *Server) xnodePreviewRoutingPlan(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Choices       []xnode.RoutingChoice    `json:"choices"`
-		Start         string                   `json:"start"`
-		StartEndpoint string                   `json:"startEndpointId,omitempty"`
-		Destination   routingmatch.Destination `json:"destination"`
+		Choices []xnode.RoutingChoice `json:"choices"`
 	}
 	if decodeJSON(w, r, &input) != nil || input.Choices == nil {
 		s.xnodeError(w, r, xnode.ErrInvalid)
 		return
 	}
-	paths, trace, err := s.deps.XNode.PreviewOwnedRouting(r.Context(), currentUser(r).ID, input.Choices, input.Start, input.Destination, input.StartEndpoint)
+	paths, err := s.deps.XNode.PreviewOwnedRouting(r.Context(), currentUser(r).ID, input.Choices)
 	if err != nil {
 		s.xnodeRoutingError(w, r, err)
 		return
 	}
 	privateSubscriptionHeaders(w)
-	writeJSON(w, http.StatusOK, map[string]any{"paths": paths, "trace": trace})
+	writeJSON(w, http.StatusOK, map[string]any{"paths": paths})
 }
 func (s *Server) xnodeRoutingTemplateConfig(w http.ResponseWriter, r *http.Request) {
 	value, err := s.deps.XNode.RoutingTemplateConfig(r.Context())
@@ -85,6 +82,24 @@ func (s *Server) xnodeSaveRoutingTemplateConfig(w http.ResponseWriter, r *http.R
 func (s *Server) xnodeRoutingError(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, aiassisted.ErrCredential) {
 		s.aiAssistedFailure(w, r, err)
+		return
+	}
+	if errors.Is(err, xnode.ErrAIAssistedForbidden) {
+		s.writeError(w, r, http.StatusForbidden, "AI_ASSISTED_FORBIDDEN", "This action requires your signed member session and cannot be performed by an AI agent.")
+		return
+	}
+	if errors.Is(err, xnode.ErrAdvancedRequired) {
+		s.writeError(w, r, http.StatusForbidden, "ADVANCED_FEATURE_REQUIRED", "Enable Advanced Features before modifying DIY routing or templates.")
+		return
+	}
+	var valErr *xnode.TemplateValidationError
+	if errors.As(err, &valErr) {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{
+			"code":      "ROUTING_TEMPLATE_VALIDATION_FAILED",
+			"message":   "Routing template validation failed. Fix the highlighted lines and try again.",
+			"issues":    valErr.Issues,
+			"requestId": middleware.GetReqID(r.Context()),
+		})
 		return
 	}
 	var inUse *xnode.RoutingTemplateInUseError

@@ -80,7 +80,7 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 		users = append(users, wire.User{
 			ID: bridgeID, UUID: uuid, InboundTags: []string{AutoReversePortalTag},
 			Credentials:     map[string]json.RawMessage{AutoReversePortalTag: account},
-			ConnectionLimit: 0, SpeedLimitMbps: 0,
+			ConnectionLimit: 0,
 		})
 		bridges = append(bridges, reverseBridgeRule{proxyID: proxyID, tag: tag, inbounds: inboundsByProxy[proxyID]})
 	}

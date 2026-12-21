@@ -27,7 +27,11 @@ type agentPeer struct {
 	paygPublished         map[int]publishedPAYGLease // syncMu; last sent full baseline on this socket
 	paygHeld              bool                       // syncMu; unchanged-only projection during a report gap
 	publicIP              string
-	compactTelemetry      bool                // immutable, negotiated upgrade header plus hello capability
+	compactTelemetry      bool // immutable, negotiated compact_telemetry_v2
+	telemetryL1Seconds    int
+	lastTelemetrySeq      uint64
+	baseKeyframeSeq       uint64
+	expandedUsers         map[int]expandedUserState
 	reportDecoder         *wire.ReportDecoder // owned by the socket reader, nil for legacy peers
 	trafficStreams        bool                // immutable, boot-scoped traffic negotiation
 	openConnections       bool                // immutable, independently negotiated open client counts

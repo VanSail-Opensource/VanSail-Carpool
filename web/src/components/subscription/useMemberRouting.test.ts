@@ -16,7 +16,7 @@ it('labels distinct billing identities and does not report stale active routes a
       { id: 'payg', nodeId: 'a', name: 'Same listener', address: 'node.example', port: 443, billingMode: 'payg' },
     ],
   }
-  vi.spyOn(xnodeMemberApi, 'previewRouting').mockResolvedValue({ paths: [], trace: null })
+  vi.spyOn(xnodeMemberApi, 'previewRouting').mockResolvedValue({ paths: [] })
   const { state, wrapper } = mountRouting({ initial: () => initial, onDraft: vi.fn(), onRefresh: vi.fn() })
   try {
     await flushPromises()
@@ -38,7 +38,7 @@ it('resumes an existing deployment, refreshes its phase and retains a local draf
   const initial = shallowRef<RoutingView>({ plan: { revision: 1, phase: 'revoking', operationId: 'existing', choices: [] }, nodes: [], endpoints: [], templates: [], paths: [] })
   const receipt = { id: 'existing', kind: 'xnode_diy', status: 'processing' as const, createdAt: '', updatedAt: '' }
   const getOperation = vi.spyOn(memberOperationsApi, 'getOperation').mockResolvedValueOnce(receipt).mockResolvedValue({ ...receipt, status: 'succeeded' })
-  vi.spyOn(xnodeMemberApi, 'previewRouting').mockResolvedValue({ paths: [], trace: null })
+  vi.spyOn(xnodeMemberApi, 'previewRouting').mockResolvedValue({ paths: [] })
   const onRefresh = vi.fn(() => { initial.value = { ...initial.value, plan: { ...initial.value.plan, phase: 'active' } } })
   const { state, wrapper } = mountRouting({ initial: () => initial.value, onDraft: vi.fn(), onRefresh })
   try {
@@ -59,7 +59,7 @@ it('retains a recovered review receipt without polling or unlocking its unfinish
   vi.useFakeTimers()
   const initial: RoutingView = { plan: { revision: 1, phase: 'revoking', operationId: 'review', choices: [] }, nodes: [], endpoints: [], templates: [], paths: [] }
   const getOperation = vi.spyOn(memberOperationsApi, 'getOperation').mockResolvedValue({ id: 'review', kind: 'xnode_routing', status: 'pending_review', createdAt: '', updatedAt: '' })
-  vi.spyOn(xnodeMemberApi, 'previewRouting').mockResolvedValue({ paths: [], trace: null })
+  vi.spyOn(xnodeMemberApi, 'previewRouting').mockResolvedValue({ paths: [] })
   const onRefresh = vi.fn()
   const { state, wrapper } = mountRouting({ initial: () => initial, onDraft: vi.fn(), onRefresh })
   try {
@@ -77,7 +77,7 @@ it('waits for live DIY confirmation before previewing and discards a preview sup
   const paused = shallowRef(true)
   const initial: RoutingView = { plan: { revision: 1, phase: 'active', choices: [] }, nodes: [], endpoints: [], templates: [], paths: [] }
   let finish!: (value: Awaited<ReturnType<typeof xnodeMemberApi.previewRouting>>) => void
-  const preview = vi.spyOn(xnodeMemberApi, 'previewRouting').mockImplementationOnce(() => new Promise(resolve => { finish = resolve })).mockResolvedValue({ paths: [], trace: null })
+  const preview = vi.spyOn(xnodeMemberApi, 'previewRouting').mockImplementationOnce(() => new Promise(resolve => { finish = resolve })).mockResolvedValue({ paths: [] })
   const { state, wrapper } = mountRouting({ initial: () => initial, onDraft: vi.fn(), onRefresh: vi.fn(), paused: () => paused.value })
   try {
     await flushPromises()
@@ -88,7 +88,7 @@ it('waits for live DIY confirmation before previewing and discards a preview sup
     expect(preview).toHaveBeenCalledOnce()
     paused.value = true
     await flushPromises()
-    finish({ paths: [{ nodes: ['obsolete'], rules: [], conditions: [], exclusions: [], excludedRules: [] }], trace: null })
+    finish({ paths: [{ nodes: ['obsolete'], rules: [], conditions: [], exclusions: [], excludedRules: [] }] })
     await flushPromises()
     expect(state.paths.value).toEqual([])
     expect(state.previewing.value).toBe(false)

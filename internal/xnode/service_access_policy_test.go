@@ -57,7 +57,7 @@ func TestStandaloneAuthorizationKeepsQuotaAndGroupPolicies(t *testing.T) {
 				}
 				return
 			}
-			if len(compiled.Users) != 1 || compiled.Users[0].AccountingPeriod != identity.CurrentPeriodID || compiled.Users[0].ConnectionLimit != 0 || compiled.Users[0].SpeedLimitMbps != 0 {
+			if len(compiled.Users) != 1 || compiled.Users[0].AccountingPeriod != identity.CurrentPeriodID || compiled.Users[0].ConnectionLimit != 0 {
 				t.Fatal("standalone account inherited probe limits or lost accounting")
 			}
 		})

@@ -9,7 +9,7 @@ import (
 
 func (m *Master) configureAutomaticLeases(global GlobalConfig) {
 	m.automaticLeases.configure(*global.AutomaticWhitelist)
-	m.automaticFreshness.Store(int64(reportWindow(max(global.Telemetry.SampleSeconds, global.Telemetry.ReportSeconds))))
+	m.automaticFreshness.Store(int64(reportWindow(wire.DefaultTelemetryL1Seconds)))
 	m.notifyAutomaticLeases()
 }
 

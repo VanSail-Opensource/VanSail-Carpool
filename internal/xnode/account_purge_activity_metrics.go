@@ -7,7 +7,6 @@ func filterPurgeMetrics(users wire.UserMetrics, owned map[int]bool) wire.UserMet
 	users.TotalConnections = withoutPurgeKeys(users.TotalConnections, owned)
 	users.ActiveIPs = withoutPurgeKeys(users.ActiveIPs, owned)
 	users.Status = withoutPurgeKeys(users.Status, owned)
-	users.Speed = withoutPurgeKeys(users.Speed, owned)
 	users.Rates = withoutPurgeKeys(users.Rates, owned)
 	for _, ip := range users.ActiveIPObservations {
 		if owned[ip.UserID] {

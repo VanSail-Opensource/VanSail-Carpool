@@ -14,6 +14,8 @@ import XNodeAccessGroups from './XNodeAccessGroups.vue'
 import XNodeMetrics from './XNodeMetrics.vue'
 import XNodeSubscriptionTemplates from './XNodeSubscriptionTemplates.vue'
 import XNodeRoutingTemplates from './XNodeRoutingTemplates.vue'
+import XNodeAbusePolicy from './XNodeAbusePolicy.vue'
+import XNodeAbuseMonitor from './XNodeAbuseMonitor.vue'
 import { useXNodeWorkspace } from './useXNodeWorkspace'
 import { workspaceTab, workspaceNeedsMetrics } from './workspaceTabs'
 
@@ -62,6 +64,10 @@ const workspace = useXNodeWorkspace(() => tab.value)
         <XNodeConfigurations v-else-if="tab === 'configurations'" :configurations="workspace.configurations.value" :snippets="workspace.snippets.value" :busy="workspace.busy.value" :perform="workspace.perform" :save-error="workspace.actionError.value" />
         <XNodeAccessGroups v-else-if="tab === 'groups'" :configurations="workspace.configurations.value" :save-error="workspace.actionError.value" :groups="workspace.groups.value" :endpoints="workspace.endpoints.value" :nodes="workspace.nodes.value" :busy="workspace.busy.value" :perform="workspace.perform" @refresh="workspace.load" />
         <XNodeMetrics v-else-if="tab === 'metrics'" :metrics="workspace.metrics.value" :pending="workspace.metricPending.value" :nodes="workspace.nodes.value" />
+        <div v-else-if="tab === 'abuse'" class="grid gap-4">
+          <XNodeAbusePolicy :nodes="workspace.nodes.value" :metrics="workspace.metrics.value" />
+          <XNodeAbuseMonitor />
+        </div>
       </AdminSectionState>
     </div>
   </section>

@@ -11,11 +11,23 @@ import (
 
 func DefaultGlobal() GlobalConfig {
 	hours := 24
-	return GlobalConfig{AutomaticWhitelist: defaultAutomaticWhitelist(), FirewallDetection: DefaultFirewallDetection(), GeodataIntervalHours: &hours, SourceGeoIP: SourceGeoIPConfig{Selectors: []string{"geoip:cn"}}, BlockedDomains: []string{}, Providers: map[string]wire.Provider{}, Telemetry: wire.TelemetryPolicy{SampleSeconds: 1, ReportSeconds: 2}, Torrent: wire.TorrentPolicy{BanSeconds: 600}}
+	policy := wire.DefaultAbusePolicy()
+	return GlobalConfig{
+		AutomaticWhitelist:      defaultAutomaticWhitelist(),
+		FirewallDetection:       DefaultFirewallDetection(),
+		GeodataIntervalHours:    &hours,
+		SourceGeoIP:             SourceGeoIPConfig{Selectors: []string{"geoip:cn"}},
+		BlockedDomains:          []string{},
+		Providers:               map[string]wire.Provider{},
+		Torrent:                 wire.TorrentPolicy{BanSeconds: 600},
+		AdvancedFeaturesEnabled: true,
+		AdvancedMinAccountDays:  30,
+		AbusePolicy:             &policy,
+	}
 }
 
 // DecodeGlobal reads saved global settings after the Settings facade decrypts
-// them. Live writes decode the current typed GlobalConfig strictly at the API.
+// them, transparently stripping retired activeIpLimit and telemetry cadence keys.
 func DecodeGlobal(raw string) (GlobalConfig, error) {
 	config := DefaultGlobal()
 	if len(raw) > wire.MaxFrameBytes {
@@ -24,34 +36,15 @@ func DecodeGlobal(raw string) (GlobalConfig, error) {
 	if strings.TrimSpace(raw) == "" {
 		return config, nil
 	}
-	// Existing saved documents that omitted the interval retain their historical
-	// five-second effective default. Only a newly created configuration uses two.
-	config.Telemetry.ReportSeconds = 5
-	config.GeodataIntervalHours = nil // Saved legacy cron/disabled schedules require explicit conversion.
+	config.GeodataIntervalHours = nil
 	var document map[string]json.RawMessage
 	if json.Unmarshal([]byte(raw), &document) != nil {
 		return config, ErrInvalid
 	}
 	delete(document, "firewallUnbanPrice")
 	delete(document, "firewallExemptionHours")
-	if rawTelemetry := document["telemetry"]; len(rawTelemetry) > 0 {
-		var telemetry map[string]json.RawMessage
-		if json.Unmarshal(rawTelemetry, &telemetry) != nil {
-			return config, ErrInvalid
-		}
-		if retired, exists := telemetry["include_active_ips"]; exists {
-			var ignored bool
-			if json.Unmarshal(retired, &ignored) != nil {
-				return config, ErrInvalid
-			}
-			delete(telemetry, "include_active_ips")
-			canonical, err := json.Marshal(telemetry)
-			if err != nil {
-				return config, err
-			}
-			document["telemetry"] = canonical
-		}
-	}
+	delete(document, "activeIpLimit")
+	delete(document, "telemetry")
 	clean, err := json.Marshal(document)
 	if err != nil {
 		return config, err
@@ -59,17 +52,22 @@ func DecodeGlobal(raw string) (GlobalConfig, error) {
 	if err := wire.Decode(clean, &config); err != nil {
 		return config, ErrInvalid
 	}
-	if config.Telemetry.ReportSeconds == 0 {
-		config.Telemetry.ReportSeconds = 5
-	}
 	if config.AutomaticWhitelist == nil {
 		config.AutomaticWhitelist = defaultAutomaticWhitelist()
+	}
+	if config.AdvancedMinAccountDays <= 0 {
+		config.AdvancedMinAccountDays = 30
+	}
+	if config.AbusePolicy == nil {
+		policy := wire.DefaultAbusePolicy()
+		config.AbusePolicy = &policy
 	}
 	if err := ValidateGlobal(config); err != nil {
 		return config, err
 	}
 	return config, nil
 }
+
 func ValidateGlobal(config GlobalConfig) error {
 	if config.AutomaticWhitelist != nil && (config.AutomaticWhitelist.DurationHours < 1 || config.AutomaticWhitelist.DurationHours > 8760) {
 		return ErrInvalid
@@ -80,18 +78,22 @@ func ValidateGlobal(config GlobalConfig) error {
 	if err := validateNativeGlobal(config); err != nil {
 		return err
 	}
-
 	if config.ConnectionLimit < 0 || config.ConnectionLimit > 1000000 {
 		return ErrInvalid
 	}
 	if config.EstablishedConnectionLimit < 0 || config.EstablishedConnectionLimit > 1000000 {
 		return ErrInvalid
 	}
-	if config.ActiveIPLimit < 0 || config.ActiveIPLimit > 1000000 {
-		return ErrInvalid
-	}
 	if config.BlockNewAfterSeconds < 0 || config.BlockNewAfterSeconds > 86400 {
 		return ErrInvalid
+	}
+	if config.AdvancedMinAccountDays < 0 || config.AdvancedMinAccountDays > 3650 {
+		return ErrInvalid
+	}
+	if config.AbusePolicy != nil {
+		if err := config.AbusePolicy.Validate(); err != nil {
+			return ErrInvalid
+		}
 	}
 	if _, err := ParseBlockedPorts(config.BlockedPorts); err != nil {
 		return err
@@ -109,12 +111,13 @@ func ValidateGlobal(config GlobalConfig) error {
 			}
 		}
 	}
-	validation := wire.Config{Xray: json.RawMessage(`{"inbounds":[]}`), Users: []wire.User{}, Providers: config.Providers, Torrent: config.Torrent, Telemetry: config.Telemetry, Updates: config.Updates}
+	validation := wire.Config{Xray: json.RawMessage(`{"inbounds":[]}`), Users: []wire.User{}, Providers: config.Providers, Torrent: config.Torrent, Updates: config.Updates, AbusePolicy: config.AbusePolicy}
 	if err := validation.Validate(); err != nil {
 		return ErrInvalid
 	}
 	return nil
 }
+
 func validHTTPS(raw string) bool {
 	u, err := url.Parse(raw)
 	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.Fragment == ""

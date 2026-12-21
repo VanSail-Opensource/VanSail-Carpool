@@ -61,6 +61,7 @@ export function desktopNavigationItems(t: Translate, _isAdmin: boolean, showArou
       value: 'around-tx', label: t('nav.aroundTx'), icon: 'i-ph-sparkle', type: 'trigger', defaultOpen: true, popover: true,
       children: [
         assistantControl,
+        { value: 'advanced', label: t('advanced.title'), to: '/advanced', icon: 'i-ph-sliders-horizontal-bold', badge: t('advanced.badgeNew') },
         ...(showIPLookup ? [{ value: 'ip-lookup', label: t('ipLookup.title'), to: '/ip-lookup', icon: 'i-ph-globe-hemisphere-west' }] : []),
         ...(showAroundTX ? [
         { value: 'affiliates', label: t('affiliates.title'), to: '/affiliates', icon: 'i-ph-users-three' },

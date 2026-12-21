@@ -41,11 +41,6 @@ type ProfileMetrics struct {
 // MarshalJSON overrides promoted UserMetrics.MarshalJSON so profile fields are preserved.
 func (m ProfileMetrics) MarshalJSON() ([]byte, error) {
 	type userAlias UserMetrics
-	var activeLeases *int
-	if m.UserMetrics.includeActiveLeases {
-		value := m.UserMetrics.ActiveLeases
-		activeLeases = &value
-	}
 	nodes := m.Nodes
 	if nodes == nil {
 		nodes = []UserNodeMetric{}
@@ -56,7 +51,6 @@ func (m ProfileMetrics) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(struct {
 		userAlias
-		ActiveLeases         *int             `json:"activeLeases,omitempty"`
 		Nodes                []UserNodeMetric `json:"nodes"`
 		Usage                []ProfileUsage   `json:"usage"`
 		UsedTrafficBytes     string           `json:"usedTrafficBytes"`
@@ -64,7 +58,6 @@ func (m ProfileMetrics) MarshalJSON() ([]byte, error) {
 		PAYGHistory          PAYGNodeHistory  `json:"paygHistory"`
 	}{
 		userAlias:            userAlias(m.UserMetrics),
-		ActiveLeases:         activeLeases,
 		Nodes:                nodes,
 		Usage:                usage,
 		UsedTrafficBytes:     m.UsedTrafficBytes,
@@ -87,10 +80,6 @@ func (m *Master) UserNodeMetrics(ctx context.Context, userID string) ([]UserNode
 		return nil, err
 	}
 	nodes, err := m.service.Nodes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	global, err := m.service.Global(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +110,7 @@ func (m *Master) UserNodeMetrics(ctx context.Context, userID string) ([]UserNode
 		live := captured[node.ID]
 		snapshot := live.snapshot
 		item := UserNodeMetric{NodeID: node.ID, Name: node.Name, CountryCode: node.CountryCode, Connections: "0", UploadBytes: "0", DownloadBytes: "0", WeightedBytes: "0", NativeWeightedBytes: "0", ActiveIPStatus: "unavailable", ActiveIPs: []ProfileIPObservation{}}
-		item.Available = owned && node.Enabled && live.peer != nil && activityAvailable(snapshot, now, global.Telemetry.ReportSeconds, global.Telemetry.SampleSeconds)
+		item.Available = owned && node.Enabled && live.peer != nil && activityAvailable(snapshot, now, peerL1Seconds(live.peer), 1)
 		profileNodeActivity(&item, snapshot, live.peer, principals, now, ipBudget)
 		ipBudget -= len(item.ActiveIPs)
 		if item.Available {

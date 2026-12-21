@@ -1,7 +1,12 @@
 // Secondary routes share their loader with optional idle preloading.
 export const memberViews = {
   '/subscription': () => import('@/views/SubscriptionView.vue'),
-  '/settings/diy': () => import('@/views/DIYView.vue'),
+  '/abuse-logs': () => import('@/views/AbuseLogsView.vue'),
+  '/advanced': () => import('@/views/AdvancedHubView.vue'),
+  '/advanced/diy': () => import('@/views/DIYView.vue'),
+  '/advanced/fingerprint': () => import('@/views/AdvancedFingerprintView.vue'),
+  '/advanced/eim-nat': () => import('@/views/AdvancedEimNatView.vue'),
+  '/advanced/abuse-score': () => import('@/views/AdvancedAbuseScoreView.vue'),
   '/connections': () => import('@/views/ConnectionsView.vue'),
   '/affiliates': () => import('@/views/AffiliatesView.vue'),
   '/community': () => import('@/views/CommunityView.vue'),
@@ -52,7 +57,7 @@ export function preloadMemberViews(): void {
   if (saveData()) return
   const current = generation
   // Settings/admin-access is deliberately absent: only member code is warmed.
-  const queue: MemberPath[] = ['/catalog', '/subscription', '/ai-assisted-control', '/settings/diy', '/connections', '/affiliates', '/community']
+  const queue: MemberPath[] = ['/catalog', '/subscription', '/ai-assisted-control', '/advanced', '/connections', '/affiliates', '/community']
   function schedule(): void {
     if (generation !== current || !queue.length) return
     const work = () => {

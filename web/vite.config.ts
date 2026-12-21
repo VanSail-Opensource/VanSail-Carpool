@@ -219,7 +219,18 @@ export default defineConfig({
     entries: ['index.html', 'admin.html', 'subscription.html'],
   },
   build: {
-    rolldownOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)), subscription: fileURLToPath(new URL('./subscription.html', import.meta.url)) } },
+    rolldownOptions: {
+      input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)), subscription: fileURLToPath(new URL('./subscription.html', import.meta.url)) },
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-charts', test: /node_modules[\\/]@unovis[\\/]/ },
+            { name: 'vendor-qr', test: /node_modules[\\/]qrcode[\\/]/ },
+            { name: 'vendor-ui', test: /node_modules[\\/](@nuxt[\\/]ui|reka-ui)[\\/]/ },
+          ],
+        },
+      },
+    },
     target: 'es2020',
     outDir: '../internal/webui/dist',
     emptyOutDir: true,

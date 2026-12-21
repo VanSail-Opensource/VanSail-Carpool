@@ -13,8 +13,12 @@ type NodeMetrics struct {
 	ReceivedAt             time.Time                   `json:"-"`
 	Available              bool                        `json:"available"`
 	TelemetryAvailable     bool                        `json:"telemetryAvailable"`
-	Firewall               *wire.FirewallState         `json:"firewall,omitempty"`
-	NodeID                 string                      `json:"nodeId"`
+	Firewall               *wire.FirewallState                 `json:"firewall,omitempty"`
+	Pressure               *wire.NodePressure                  `json:"pressure,omitempty"`
+	Abuse                  *wire.AbuseSummary                  `json:"abuse,omitempty"`
+	FeatureStates          map[string]wire.FeatureRuntimeState `json:"featureStates,omitempty"`
+	TelemetryL1Seconds     int                                 `json:"telemetryL1Seconds,omitempty"`
+	NodeID                 string                              `json:"nodeId"`
 	Connected              bool                        `json:"connected"`
 	Ready                  bool                        `json:"ready"`
 	Synchronized           bool                        `json:"synchronized"`
@@ -41,40 +45,21 @@ type LimitCountdown struct {
 }
 
 type UserMetrics struct {
-	ActivityStatus      string     `json:"activityStatus"`
-	ActivityExpiresAt   *time.Time `json:"activityExpiresAt"`
-	Connections         int64      `json:"connections"`
-	TotalConnections    *string    `json:"totalConnections"`
-	ActiveIPs           int        `json:"activeIps"`
-	ActiveLeases        int        `json:"activeLeases"`
-	includeActiveLeases bool
-	// Admission limits mirror the committed global policy. Zero means the
-	// metric is unlimited, so members can render usage without inventing caps.
-	ConnectionLimit            int             `json:"connectionLimit"`
-	EstablishedConnectionLimit int             `json:"establishedConnectionLimit"`
-	ActiveIPLimit              int             `json:"activeIpLimit"`
-	UploadBytesPerSecond       float64         `json:"uploadBytesPerSecond"`
-	DownloadBytesPerSecond     float64         `json:"downloadBytesPerSecond"`
-	Incomplete                 bool            `json:"incomplete"`
-	Limited                    bool            `json:"limited"`
-	Reasons                    []UserLimit     `json:"reasons"`
-	ExceededReasons            []string        `json:"exceededReasons"`
-	BlockPendingSeconds        *int            `json:"blockPendingSeconds"`
-	LimitCountdown             *LimitCountdown `json:"limitCountdown,omitempty"`
-	FetchedAt                  time.Time       `json:"fetchedAt"`
-}
-
-func (m UserMetrics) MarshalJSON() ([]byte, error) {
-	type alias UserMetrics
-	var activeLeases *int
-	if m.includeActiveLeases {
-		value := m.ActiveLeases
-		activeLeases = &value
-	}
-	return json.Marshal(struct {
-		alias
-		ActiveLeases *int `json:"activeLeases,omitempty"`
-	}{alias: alias(m), ActiveLeases: activeLeases})
+	ActivityStatus         string          `json:"activityStatus"`
+	ActivityExpiresAt      *time.Time      `json:"activityExpiresAt"`
+	UploadBytesPerSecond   float64         `json:"uploadBytesPerSecond"`
+	DownloadBytesPerSecond float64         `json:"downloadBytesPerSecond"`
+	MaxAbuseScore          *float64        `json:"maxAbuseScore"`
+	MaxAbuseTier           uint8           `json:"maxAbuseTier"`
+	MaxAbuseNodeName       string          `json:"maxAbuseNodeName,omitempty"`
+	AbuseScoreAvailable    bool            `json:"abuseScoreAvailable"`
+	Incomplete             bool            `json:"incomplete"`
+	Limited                bool            `json:"limited"`
+	Reasons                []UserLimit     `json:"reasons"`
+	ExceededReasons        []string        `json:"exceededReasons"`
+	BlockPendingSeconds    *int            `json:"blockPendingSeconds"`
+	LimitCountdown         *LimitCountdown `json:"limitCountdown,omitempty"`
+	FetchedAt              time.Time       `json:"fetchedAt"`
 }
 
 type UserLimit struct {

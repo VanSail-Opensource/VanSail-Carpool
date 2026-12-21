@@ -9,6 +9,9 @@ import (
 )
 
 func (s *Service) UpdateOwnedRoutingTemplate(ctx context.Context, userID, templateID string, input MemberRoutingTemplateInput) (MemberRoutingTemplateResult, error) {
+	if err := s.requireAdvancedEnabled(ctx, userID); err != nil {
+		return MemberRoutingTemplateResult{}, err
+	}
 	templateID = strings.TrimSpace(templateID)
 	if userID == "" || templateID == "" || input.Revision < 0 {
 		return MemberRoutingTemplateResult{}, ErrInvalid
@@ -17,7 +20,7 @@ func (s *Service) UpdateOwnedRoutingTemplate(ctx context.Context, userID, templa
 	if !ok {
 		return MemberRoutingTemplateResult{}, ErrUnavailable
 	}
-	template, err := normalizeMemberRoutingTemplate(templateID, input.Name, input.Match)
+	template, err := s.validateMemberRoutingTemplate(ctx, templateID, input.Name, input.Match)
 	if err != nil {
 		return MemberRoutingTemplateResult{}, err
 	}
@@ -71,6 +74,9 @@ func (s *Service) UpdateOwnedRoutingTemplate(ctx context.Context, userID, templa
 }
 
 func (s *Service) DeleteOwnedRoutingTemplate(ctx context.Context, userID, templateID string, revision int64) (MemberRoutingTemplateResult, error) {
+	if err := s.requireAdvancedEnabled(ctx, userID); err != nil {
+		return MemberRoutingTemplateResult{}, err
+	}
 	templateID = strings.TrimSpace(templateID)
 	if userID == "" || templateID == "" || revision < 0 {
 		return MemberRoutingTemplateResult{}, ErrInvalid

@@ -16,7 +16,7 @@ func (s *Service) serviceUser(ctx context.Context, identity Identity, node Node,
 	if err != nil {
 		return wire.User{}, err
 	}
-	user := wire.User{ID: int(identity.ProxyUserID), UUID: credentials.UUID, InboundTags: []string{}, Credentials: map[string]json.RawMessage{}, ConnectionLimit: 10, SpeedLimitMbps: 1000}
+	user := wire.User{ID: int(identity.ProxyUserID), UUID: credentials.UUID, InboundTags: []string{}, Credentials: map[string]json.RawMessage{}, ConnectionLimit: 10}
 	if identity.AccessDisabled {
 		return user, nil
 	}
@@ -29,7 +29,7 @@ func (s *Service) serviceUser(ctx context.Context, identity Identity, node Node,
 			return user, nil
 		}
 		user.AccountingPeriod = period.ID
-		user.ConnectionLimit, user.SpeedLimitMbps = 0, 0
+		user.ConnectionLimit = 0
 	}
 	bindings, err := s.serviceBindings(ctx, identity, credentials.ServiceAccess)
 	if err != nil {

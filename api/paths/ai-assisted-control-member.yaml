@@ -206,41 +206,12 @@ routing:
   get:
     tags: [AI assisted control]
     operationId: aiAssistedGetRouting
-    summary: Read the member’s routing choices and available paths
+    summary: Read the member’s routing choices and available paths (read-only)
     security: [{ aiAssistedToken: [] }]
     responses:
       '200': { $ref: './api-v1-xnode-routing.yaml#/get/responses/200' }
       '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
       '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
-      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
-  put:
-    tags: [AI assisted control]
-    operationId: aiAssistedSaveRouting
-    summary: Queue a revision-checked update to the member’s routing plan
-    security: [{ aiAssistedToken: [] }]
-    parameters: [{ $ref: '../openapi.yaml#/components/parameters/IdempotencyKey' }]
-    requestBody: { $ref: './api-v1-xnode-routing.yaml#/put/requestBody' }
-    responses:
-      '202': { $ref: './api-v1-xnode-routing.yaml#/put/responses/202' }
-      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
-      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
-      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
-      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
-      '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
-
-preview:
-  post:
-    tags: [AI assisted control]
-    operationId: aiAssistedPreviewRouting
-    summary: Preview the member’s requested routing choices
-    security: [{ aiAssistedToken: [] }]
-    requestBody: { $ref: './api-v1-xnode-routing-preview.yaml#/post/requestBody' }
-    responses:
-      '200': { $ref: './api-v1-xnode-routing-preview.yaml#/post/responses/200' }
-      '400': { $ref: '../openapi.yaml#/components/responses/BadRequest' }
-      '401': { $ref: '../openapi.yaml#/components/responses/Unauthorized' }
-      '403': { $ref: '../openapi.yaml#/components/responses/Forbidden' }
-      '409': { $ref: '../openapi.yaml#/components/responses/Conflict' }
       '422': { $ref: '../openapi.yaml#/components/responses/Unprocessable' }
 
 operation:

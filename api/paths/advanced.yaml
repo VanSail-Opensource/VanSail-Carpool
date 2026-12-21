@@ -1,0 +1,223 @@
+memberAbuseLogs:
+  get:
+    tags: [Advanced]
+    operationId: getMemberAbuseLogs
+    responses:
+      '200':
+        description: Rolling 10 abuse tier transition logs and current max score.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/MemberAbuseLogsView' }
+status:
+  get:
+    tags: [Advanced]
+    operationId: getAdvancedStatus
+    responses:
+      '200':
+        description: Current member Advanced Features state.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+warningSession:
+  post:
+    tags: [Advanced]
+    operationId: createAdvancedWarningSession
+    responses:
+      '200':
+        description: One-use warning session token.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warningToken, minReadSeconds, expiresAt, warningAckVersion]
+              properties:
+                warningToken: { type: string }
+                minReadSeconds: { type: integer }
+                expiresAt: { type: string, format: date-time }
+                warningAckVersion: { type: integer }
+enable:
+  post:
+    tags: [Advanced]
+    operationId: enableAdvancedFeatures
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [warningToken]
+            properties:
+              warningToken: { type: string }
+    responses:
+      '200':
+        description: Enabled state.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+disable:
+  post:
+    tags: [Advanced]
+    operationId: disableAdvancedFeatures
+    parameters: [{ $ref: '../openapi.yaml#/components/parameters/IdempotencyKey' }]
+    responses:
+      '200':
+        description: Disabled and reset state.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+network:
+  put:
+    tags: [Advanced]
+    operationId: updateAdvancedNetwork
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [fingerprintProfile, eimNatEnabled]
+            properties:
+              fingerprintProfile: { type: string, enum: ['off', win11, macos, android_cellular] }
+              eimNatEnabled: { type: boolean }
+    responses:
+      '200':
+        description: Updated network settings.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+abuseBreakdown:
+  get:
+    tags: [Advanced]
+    operationId: getAdvancedAbuseBreakdown
+    responses:
+      '200':
+        description: Per-node raw abuse feature breakdown.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AbuseBreakdownView' }
+metricsStream:
+  get:
+    tags: [XNode]
+    operationId: streamMemberXNodeMetrics
+    responses:
+      '200':
+        description: Server-Sent Events stream of member live metrics.
+        content:
+          text/event-stream:
+            schema: { type: string }
+adminAbusePolicy:
+  get:
+    tags: [Admin XNode]
+    operationId: adminGetAbusePolicy
+    responses:
+      '200':
+        description: Current fleet abuse policy.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+  put:
+    tags: [Admin XNode]
+    operationId: adminUpdateAbusePolicy
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
+    responses:
+      '200':
+        description: Updated fleet abuse policy.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+adminAbuseOverride:
+  post:
+    tags: [Admin XNode]
+    operationId: adminAbuseOverride
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [userId, action]
+            properties:
+              userId: { type: string }
+              action: { type: string, enum: [exempt, deescalate, unban, reset] }
+              reason: { type: string }
+              durationSeconds: { type: integer }
+    responses:
+      '200':
+        description: Override queued.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ok: { type: boolean }
+adminAbuseEvents:
+  get:
+    tags: [Admin XNode]
+    operationId: adminListAbuseEvents
+    parameters:
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
+    responses:
+      '200':
+        description: Fleet abuse events.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                events: { type: array, items: { $ref: '../openapi.yaml#/components/schemas/AbuseEventRecord' } }
+adminUserAdvanced:
+  get:
+    tags: [Admin Users]
+    operationId: adminGetUserAdvanced
+    parameters: [{ name: userId, in: path, required: true, schema: { type: string } }]
+    responses:
+      '200':
+        description: Member advanced features and abuse logs for admin audit.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state, logs]
+              properties:
+                state: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+                maxScore: { type: [number, 'null'] }
+                maxTier: { type: integer }
+                nodeName: { type: string }
+                logs: { type: array, items: { $ref: '../openapi.yaml#/components/schemas/AbuseTierLogEntry' } }
+adminUserAdvancedReset:
+  post:
+    tags: [Admin Users]
+    operationId: adminResetUserAdvanced
+    parameters: [{ name: userId, in: path, required: true, schema: { type: string } }]
+    responses:
+      '200':
+        description: Disabled and reset state.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+adminUserAdvancedClearCooldown:
+  post:
+    tags: [Admin Users]
+    operationId: adminClearUserAdvancedCooldown
+    parameters: [{ name: userId, in: path, required: true, schema: { type: string } }]
+    responses:
+      '200':
+        description: Updated state with cleared cooldown.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/AdvancedFeatureState' }
+adminStorageHealth:
+  get:
+    tags: [Admin Database]
+    operationId: adminGetDatabaseStorageHealth
+    responses:
+      '200':
+        description: Database storage health snapshot.
+        content:
+          application/json:
+            schema: { $ref: '../openapi.yaml#/components/schemas/StorageHealthSnapshot' }
