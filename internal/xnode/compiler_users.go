@@ -125,10 +125,7 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 		}
 		user := wire.User{ID: int(identity.ProxyUserID), UUID: credentials.UUID, InboundTags: tags, AccountingPeriod: period.ID, ValidUntil: &until, Credentials: map[string]json.RawMessage{}}
 		user.ReplacesID = int(identity.ReplacesID)
-		if adv, ok := advancedMap[identity.UserID]; ok && adv.Enabled {
-			user.FingerprintProfile = wire.NormalizeFingerprintProfile(adv.FingerprintProfile)
-			user.EIMNATEnabled = adv.EIMNATEnabled
-		}
+		applyAdvancedFeatures(&user, advancedMap, identity.UserID)
 		for _, tag := range tags {
 			inbound := byTag[tag]
 			if inbound == nil {
@@ -142,10 +139,20 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 		}
 		users = append(users, user)
 	}
-	payg, err := s.paygUsers(ctx, node, byTag)
+	payg, err := s.paygUsersWithAdvanced(ctx, node, byTag, advancedMap)
 	if err != nil {
 		return nil, err
 	}
-	hourly, err := s.hourlyUsers(ctx, node, byTag)
+	hourly, err := s.hourlyUsersWithAdvanced(ctx, node, byTag, advancedMap)
 	return append(append(users, payg...), hourly...), err
+}
+
+func applyAdvancedFeatures(user *wire.User, advancedMap map[string]AdvancedFeatureState, userID string) {
+	if user == nil || len(advancedMap) == 0 {
+		return
+	}
+	if adv, ok := advancedMap[userID]; ok && adv.Enabled {
+		user.FingerprintProfile = wire.NormalizeFingerprintProfile(adv.FingerprintProfile)
+		user.EIMNATEnabled = adv.EIMNATEnabled
+	}
 }

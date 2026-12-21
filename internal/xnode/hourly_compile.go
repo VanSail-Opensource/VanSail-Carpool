@@ -12,6 +12,10 @@ import (
 // Hourly authorization uses the committed paid boundary directly. No short PAYG
 // lease or legacy continuity allowance may extend it beyond purchased access.
 func (s *Service) hourlyUsers(ctx context.Context, node Node, inbounds map[string]map[string]any) ([]wire.User, error) {
+	return s.hourlyUsersWithAdvanced(ctx, node, inbounds, nil)
+}
+
+func (s *Service) hourlyUsersWithAdvanced(ctx context.Context, node Node, inbounds map[string]map[string]any, advancedMap map[string]AdvancedFeatureState) ([]wire.User, error) {
 	result := []wire.User{}
 	if node.RemovingAt != nil || node.RetiredAt != nil {
 		return result, nil
@@ -74,6 +78,7 @@ func (s *Service) hourlyUsers(ctx context.Context, node Node, inbounds map[strin
 		until := p.PaidThrough.UTC()
 		user := wire.User{ID: int(p.ProxyUserID), UUID: credentials.UUID, AccountingPeriod: p.PeriodID, ValidUntil: &until, Credentials: map[string]json.RawMessage{}}
 		user.BlockNew = preview
+		applyAdvancedFeatures(&user, advancedMap, p.OwnerID)
 		seen := map[string]bool{}
 		for _, binding := range group.Bindings {
 			if binding.NodeID != node.ID || seen[binding.InboundTag] {

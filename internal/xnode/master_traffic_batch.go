@@ -26,17 +26,10 @@ type trafficBatcher struct {
 }
 
 func (m *Master) persistTraffic(ctx context.Context, item TrafficCommit, encodedBytes int) error {
-	if item.Report.BatchID != "" {
-		if repo, ok := m.service.advancedRepo(); ok {
-			fresh, err := repo.RecordTrafficBatchDedupe(ctx, item.NodeID, item.Report.BatchID, m.service.now())
-			if err != nil {
-				return err
-			}
-			if !fresh {
-				return nil // Idempotent duplicate batch_id: ACK without double-billing.
-			}
-		}
-	}
+	// Idempotency is enforced transactionally in recordXNodeTrafficTx by
+	// (agent_id, stream_id, sequence) and payload digest. Pre-transaction
+	// dedupe on BatchID must not run here because older agents emit BatchID
+	// without stream_id, which resets to :1 on restart and drops traffic.
 	m.mu.RLock()
 	batcher := m.trafficBatcher
 	m.mu.RUnlock()

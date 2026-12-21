@@ -11,6 +11,10 @@ import (
 // Financial eligibility and short leases are overlaid at synchronization, not
 // compiled into native Xray documents or persisted as member preferences.
 func (s *Service) paygUsers(ctx context.Context, node Node, inbounds map[string]map[string]any) ([]wire.User, error) {
+	return s.paygUsersWithAdvanced(ctx, node, inbounds, nil)
+}
+
+func (s *Service) paygUsersWithAdvanced(ctx context.Context, node Node, inbounds map[string]map[string]any, advancedMap map[string]AdvancedFeatureState) ([]wire.User, error) {
 	out := []wire.User{}
 	r, ok := s.paygRepository()
 	if !ok {
@@ -77,6 +81,7 @@ func (s *Service) paygUsers(ctx context.Context, node Node, inbounds map[string]
 			return nil, e
 		}
 		u := wire.User{ID: int(i.ProxyUserID), UUID: c.UUID, AccountingPeriod: a.PeriodID, InboundTags: []string{}, Credentials: map[string]json.RawMessage{}}
+		applyAdvancedFeatures(&u, advancedMap, a.UserID)
 		seen := map[string]bool{}
 		for _, b := range group.Bindings {
 			if b.NodeID != node.ID || seen[b.InboundTag] {

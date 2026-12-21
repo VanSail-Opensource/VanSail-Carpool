@@ -32,7 +32,17 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 			l1Seconds = live.peer.telemetryL1Seconds
 		}
 		fresh := node.Enabled && connected && freshSnapshot(snapshot, now, l1Seconds)
-		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: append([]string{}, snapshot.hello.Capabilities...), Pressure: snapshot.report.Pressure, Abuse: snapshot.report.Abuse, FeatureStates: snapshot.hello.FeatureStates, TelemetryL1Seconds: l1Seconds, Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}
+		var featureStates map[string]wire.FeatureRuntimeState
+		if len(snapshot.hello.FeatureStates) > 0 || (snapshot.report.Abuse != nil && snapshot.report.Abuse.Mode != "") {
+			featureStates = make(map[string]wire.FeatureRuntimeState, len(snapshot.hello.FeatureStates)+1)
+			for k, v := range snapshot.hello.FeatureStates {
+				featureStates[k] = v
+			}
+			if snapshot.report.Abuse != nil && snapshot.report.Abuse.Mode != "" {
+				featureStates["abuse_engine"] = wire.FeatureRuntimeState{Mode: snapshot.report.Abuse.Mode}
+			}
+		}
+		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: append([]string{}, snapshot.hello.Capabilities...), Pressure: snapshot.report.Pressure, Abuse: snapshot.report.Abuse, FeatureStates: featureStates, TelemetryL1Seconds: l1Seconds, Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}
 		if len(summary) == 0 || !summary[0] {
 			item.Logs = append(item.Logs, snapshot.logs...)
 		}
