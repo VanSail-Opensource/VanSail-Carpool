@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { onMounted, shallowRef } from 'vue'
 import { adminAdvancedApi, type AdminUserAdvancedView } from '@/api/advanced'
+import { splitFingerprintProfile } from '@/components/advanced/fingerprintProfiles'
 import { localizedError, useI18n } from '@/i18n'
 import { formatDateTime } from '@/utils/format'
 
 const props = defineProps<{ userId: string }>()
 const { t } = useI18n()
+function profileLabel(value?: string | null): string {
+  const { os, network } = splitFingerprintProfile(value)
+  const osLabel = t(`advanced.fingerprint.profiles.${os}.title`)
+  return os === 'off' ? osLabel : `${osLabel} · ${t(`advanced.fingerprint.network.${network}.title`)}`
+}
 const data = shallowRef<AdminUserAdvancedView | null>(null)
 const loading = shallowRef(true)
 const busy = shallowRef(false)
@@ -64,7 +70,7 @@ onMounted(() => void load())
     <template v-if="data">
       <dl class="admin-adv-grid">
         <div><dt>{{ t('advanced.title') }}</dt><dd><UBadge :color="data.state.enabled ? 'success' : 'neutral'" variant="subtle">{{ data.state.enabled ? t('advanced.admin.modeOn') : t('advanced.admin.modeOff') }}</UBadge></dd></div>
-        <div><dt>{{ t('advanced.hub.fingerprintCard') }}</dt><dd>{{ t(`advanced.fingerprint.profiles.${data.state.fingerprintProfile || 'off'}.title`) }}</dd></div>
+        <div><dt>{{ t('advanced.hub.fingerprintCard') }}</dt><dd>{{ profileLabel(data.state.fingerprintProfile) }}</dd></div>
         <div><dt>{{ t('advanced.hub.eimNatCard') }}</dt><dd>{{ data.state.eimNatEnabled ? t('advanced.admin.modeOn') : t('advanced.admin.modeOff') }}</dd></div>
         <div><dt>{{ t('advanced.abuseScore.maxScore') }}</dt><dd class="font-mono">{{ data.maxScore != null ? data.maxScore.toFixed(2) : '—' }} <span v-if="data.nodeName" class="text-xs text-muted">({{ data.nodeName }})</span></dd></div>
         <div v-if="data.state.cooldownUntil"><dt>{{ t('advanced.warning.cooldownTitle') }}</dt><dd class="text-xs font-mono">{{ formatDateTime(data.state.cooldownUntil) }}</dd></div>

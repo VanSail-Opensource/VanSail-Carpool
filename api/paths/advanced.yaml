@@ -77,7 +77,7 @@ network:
             type: object
             required: [fingerprintProfile, eimNatEnabled]
             properties:
-              fingerprintProfile: { type: string, enum: ['off', win11, macos, android_cellular] }
+              fingerprintProfile: { type: string, enum: ['off', win11, win11_cellular, macos, macos_cellular, ios, ios_cellular, android, android_cellular] }
               eimNatEnabled: { type: boolean }
     responses:
       '200':

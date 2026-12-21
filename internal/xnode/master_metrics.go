@@ -49,7 +49,7 @@ func (m *Master) Metrics(ctx context.Context, summary ...bool) (MetricsSummary, 
 				featureStates["warp_outbound"] = wire.FeatureRuntimeState{Mode: wire.FeatureModeOff, Reason: "warp_unconfigured"}
 			}
 		}
-		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: append([]string{}, snapshot.hello.Capabilities...), Pressure: snapshot.report.Pressure, Abuse: snapshot.report.Abuse, FeatureStates: featureStates, TelemetryL1Seconds: l1Seconds, Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}
+		item := NodeMetrics{NodeID: node.ID, Enabled: node.Enabled, ReceivedAt: snapshot.receivedAt, Connected: connected, Ready: snapshot.report.Ready, Synchronized: snapshot.report.Synchronized && snapshot.firewallPending == "", Stale: !fresh, Version: snapshot.hello.Version, XrayVersion: snapshot.hello.XrayVersion, Capabilities: effectiveCapabilities(snapshot.hello.Capabilities, warpEnabled), Pressure: snapshot.report.Pressure, Abuse: snapshot.report.Abuse, FeatureStates: featureStates, TelemetryL1Seconds: l1Seconds, Machine: json.RawMessage(`{}`), Certificates: json.RawMessage(`{}`), Logs: []json.RawMessage{}}
 		if len(summary) == 0 || !summary[0] {
 			item.Logs = append(item.Logs, snapshot.logs...)
 		}

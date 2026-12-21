@@ -152,6 +152,8 @@ declare module 'vue' {
     EarlyActivationDialog: typeof import('./src/components/settings/EarlyActivationDialog.vue')['default']
     EntitlementSummary: typeof import('./src/components/dashboard/EntitlementSummary.vue')['default']
     ExploreModeHero: typeof import('./src/components/catalog/ExploreModeHero.vue')['default']
+    FingerprintNetworkSwitch: typeof import('./src/components/advanced/FingerprintNetworkSwitch.vue')['default']
+    FingerprintPreview: typeof import('./src/components/advanced/FingerprintPreview.vue')['default']
     FirewallFilterCondition: typeof import('./src/components/admin/xnode/FirewallFilterCondition.vue')['default']
     FirewallFilterGroup: typeof import('./src/components/admin/xnode/FirewallFilterGroup.vue')['default']
     GiftPresenter: typeof import('./src/components/activity/draw/presenters/GiftPresenter.vue')['default']

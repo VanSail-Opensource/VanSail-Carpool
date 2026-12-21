@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
-	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 func (s *Service) loadRoutingEndpoints(ctx context.Context, identity Identity, in *routingInput, choices []RoutingChoice) error {
@@ -67,12 +66,13 @@ func (s *Service) loadRoutingEndpoints(ctx context.Context, identity Identity, i
 		return nil
 	}
 	sort.Slice(in.available, func(i, j int) bool { return in.available[i].ID < in.available[j].ID })
+	global, _ := s.Global(ctx)
 	for id := range in.endpoints {
 		node, err := projection.readNode(ctx, id)
 		if err != nil {
 			return err
 		}
-		warpCapable := s.master != nil && containsCapability(s.master.Capabilities(id), wire.WarpOutboundCapability)
+		warpCapable := s.master != nil && nodeWarpCapable(global, s.master.Capabilities(id))
 		in.nodes = append(in.nodes, RoutingNode{ID: id, Name: node.Name, WarpCapable: warpCapable})
 	}
 	sort.Slice(in.nodes, func(i, j int) bool { return in.nodes[i].Name < in.nodes[j].Name })

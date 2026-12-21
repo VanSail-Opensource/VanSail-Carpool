@@ -3,15 +3,21 @@ import { computed } from 'vue'
 
 const props = defineProps<{
   scene: 'diy' | 'fingerprint' | 'eim-nat'
-  profile?: 'off' | 'win11' | 'macos' | 'android_cellular'
+  profile?: string
+  cellular?: boolean
   active?: boolean
 }>()
 
+const baseOs = computed(() => (props.profile ?? 'off').replace(/_cellular$/, ''))
+const isCellular = computed(() => props.cellular ?? Boolean(props.profile?.endsWith('_cellular')))
+
 const fpBars = computed(() => {
-  switch (props.profile) {
-    case 'win11': return { ttl: 0.84, mss: 0.92, win: 0.72 }
-    case 'macos': return { ttl: 0.48, mss: 0.92, win: 0.58 }
-    case 'android_cellular': return { ttl: 0.48, mss: 0.76, win: 0.66 }
+  const mss = isCellular.value ? 0.68 : 0.94
+  switch (baseOs.value) {
+    case 'win11': return { ttl: 0.88, mss, win: 0.72 }
+    case 'macos': return { ttl: 0.48, mss, win: 0.58 }
+    case 'ios': return { ttl: 0.48, mss, win: 0.58 }
+    case 'android': return { ttl: 0.48, mss, win: 0.66 }
     default: return { ttl: 0.36, mss: 0.6, win: 0.44 }
   }
 })
@@ -57,6 +63,11 @@ const fpBars = computed(() => {
       <rect x="0" y="58" width="24" height="3" rx="1.5" fill="rgb(255 255 255 / 0.16)" />
       <rect x="30" y="58" width="16" height="3" rx="1.5" fill="currentColor" fill-opacity="0.35" />
     </g>
+    <g v-if="isCellular && baseOs !== 'off'" class="cell-waves" stroke="#90d4b2" stroke-width="1.6" stroke-linecap="round">
+      <path d="M180 86 Q188 92 180 98" class="cell-wave cell-wave--1" />
+      <path d="M186 82 Q198 92 186 102" class="cell-wave cell-wave--2" />
+      <circle cx="173" cy="92" r="2.2" fill="#90d4b2" stroke="none" />
+    </g>
   </svg>
 
   <svg v-else class="hero-svg" :class="{ 'is-active': active }" viewBox="0 0 210 124" fill="none" aria-hidden="true">
@@ -86,6 +97,8 @@ const fpBars = computed(() => {
   .flow-path--c { animation-duration: 3.4s; }
   .is-active .cone-ray { stroke-dasharray: 7 6; animation: dash-flow 1.8s linear infinite; }
   .scan-bar { animation: fp-scan 2.8s ease-in-out infinite alternate; }
+  .cell-wave--1 { animation: wave-ping 1.8s ease-in-out infinite; }
+  .cell-wave--2 { animation: wave-ping 1.8s ease-in-out infinite 0.35s; }
   .pulse-dot { transform-box: fill-box; transform-origin: center; animation: dot-pulse 2.2s ease-in-out infinite; }
   .prism-node { transform-box: fill-box; transform-origin: center; animation: prism-breathe 3.6s ease-in-out infinite; }
   .packet-dot--1 { offset-path: path("M18 56 H78 C108 56 112 24 148 24 H178"); animation: packet-travel 2.8s linear infinite; }
@@ -97,6 +110,7 @@ const fpBars = computed(() => {
 }
 @keyframes dash-flow { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
 @keyframes fp-scan { from { transform: translateY(0); opacity: 0.25; } 50% { opacity: 0.95; } to { transform: translateY(72px); opacity: 0.25; } }
+@keyframes wave-ping { 0%, 100% { opacity: 0.28; } 50% { opacity: 0.95; } }
 @keyframes dot-pulse { 0%, 100% { transform: scale(1); opacity: 0.95; } 50% { transform: scale(1.22); opacity: 0.68; } }
 @keyframes prism-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 @keyframes packet-travel { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }

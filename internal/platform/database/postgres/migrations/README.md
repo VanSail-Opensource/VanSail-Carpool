@@ -265,3 +265,8 @@ the retired `xnode_nodes.multiplier_fp` trigger/column (preserving historical
 rate evidence), enables LZ4 TOAST compression on large columns on PostgreSQL
 14+, tunes fillfactor/autovacuum on high-churn tables, and adds compact BRIN
 indexes for append-only retention scans.
+
+[`00062_fingerprint_ios_and_network.sql`](00062_fingerprint_ios_and_network.sql)
+expands the `user_advanced_features.fingerprint_profile` CHECK constraint to
+include `ios`, `android`, and `*_cellular` network variants alongside legacy
+`android_cellular` (no rows rewritten).

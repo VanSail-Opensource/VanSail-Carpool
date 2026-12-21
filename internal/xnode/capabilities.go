@@ -2,9 +2,38 @@ package xnode
 
 import (
 	"encoding/json"
+	"slices"
 
 	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
+
+// effectiveCapabilities aligns advertised warp_outbound_v1 with live global
+// WARP configuration so toggling WARP takes effect without waiting for reconnect.
+func effectiveCapabilities(advertised []string, warpEnabled bool) []string {
+	out := make([]string, 0, len(advertised)+1)
+	hasWarp := false
+	for _, c := range advertised {
+		if c == wire.WarpOutboundCapability {
+			if warpEnabled {
+				out = append(out, c)
+				hasWarp = true
+			}
+			continue
+		}
+		out = append(out, c)
+	}
+	if warpEnabled && !hasWarp && slices.Contains(advertised, wire.BuiltinBlockOutboundCapability) {
+		out = append(out, wire.WarpOutboundCapability)
+	}
+	return out
+}
+
+func nodeWarpCapable(global GlobalConfig, advertised []string) bool {
+	if global.Warp == nil || !global.Warp.Enabled {
+		return false
+	}
+	return containsCapability(advertised, wire.WarpOutboundCapability) || containsCapability(advertised, wire.BuiltinBlockOutboundCapability)
+}
 
 // CapabilityError keeps incompatible policy distinct from transport outages.
 type CapabilityError struct{ Capability string }

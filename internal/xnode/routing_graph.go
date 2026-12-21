@@ -62,7 +62,7 @@ func (s *Service) routingInputWithTemplates(ctx context.Context, identity Identi
 	}
 	for _, choice := range in.choices {
 		if choice.OutboundKind == OutboundKindWarp || choice.OutboundNodeID == OutboundNodeWarp {
-			if s.master == nil || !containsCapability(s.master.Capabilities(choice.InboundNodeID), wire.WarpOutboundCapability) {
+			if s.master == nil || !nodeWarpCapable(global, s.master.Capabilities(choice.InboundNodeID)) {
 				return in, fmt.Errorf("node %s: %w", choice.InboundNodeID, &CapabilityError{Capability: wire.WarpOutboundCapability})
 			}
 		}
