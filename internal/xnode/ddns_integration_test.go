@@ -28,7 +28,7 @@ func TestDDNSAcknowledgmentStagesBypassBeforeFreeRoutingRedistribution(t *testin
 	if _, err := f.store.EnableAdvancedFeatures(ctx, f.user.ID, xnode.WarningAckVersion, time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
-	choices := []xnode.RoutingChoice{{ID: "path", InboundNodeID: f.node.ID, OutboundNodeID: peer.ID, InboundEndpointID: source.ID, OutboundEndpointID: target.ID, TemplateID: "search"}}
+	choices := []xnode.RoutingChoice{{ID: "path", InboundNodeID: f.node.ID, OutboundKind: xnode.OutboundKindNode, OutboundNodeID: peer.ID, InboundEndpointID: source.ID, OutboundEndpointID: target.ID, TemplateID: "search"}}
 	if _, err := f.service.QueueOwnedRouting(ctx, f.user.ID, "ddns-initial", 0, choices); err != nil {
 		t.Fatal(err)
 	}
