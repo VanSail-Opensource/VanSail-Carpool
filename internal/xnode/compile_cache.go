@@ -118,20 +118,6 @@ func (m *Master) compileMayBackoff() bool {
 	return m.ctx == nil || m.ctx.Err() == nil
 }
 
-func (m *Master) connectionControls(config wire.Config) map[int]bool {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	if len(m.globalBlocks) == 0 {
-		return nil
-	}
-	var controls map[int]bool
-	for _, user := range config.Users {
-		if m.globalBlocks[user.ID] {
-			if controls == nil {
-				controls = make(map[int]bool)
-			}
-			controls[user.ID] = true
-		}
-	}
-	return controls
+func (m *Master) connectionControls(wire.Config) map[int]bool {
+	return nil
 }

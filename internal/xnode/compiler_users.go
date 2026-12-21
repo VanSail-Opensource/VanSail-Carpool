@@ -129,9 +129,6 @@ func (s *Service) nodeUsers(ctx context.Context, node Node, native map[string]an
 			user.FingerprintProfile = wire.NormalizeFingerprintProfile(adv.FingerprintProfile)
 			user.EIMNATEnabled = adv.EIMNATEnabled
 		}
-		if s.master != nil {
-			user.BlockNew = s.master.Blocked(user.ID)
-		}
 		for _, tag := range tags {
 			inbound := byTag[tag]
 			if inbound == nil {

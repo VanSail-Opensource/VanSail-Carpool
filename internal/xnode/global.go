@@ -45,6 +45,9 @@ func DecodeGlobal(raw string) (GlobalConfig, error) {
 	delete(document, "firewallExemptionHours")
 	delete(document, "activeIpLimit")
 	delete(document, "telemetry")
+	delete(document, "connectionLimit")
+	delete(document, "establishedConnectionLimit")
+	delete(document, "blockNewAfterSeconds")
 	clean, err := json.Marshal(document)
 	if err != nil {
 		return config, err
@@ -78,15 +81,6 @@ func ValidateGlobal(config GlobalConfig) error {
 	if err := validateNativeGlobal(config); err != nil {
 		return err
 	}
-	if config.ConnectionLimit < 0 || config.ConnectionLimit > 1000000 {
-		return ErrInvalid
-	}
-	if config.EstablishedConnectionLimit < 0 || config.EstablishedConnectionLimit > 1000000 {
-		return ErrInvalid
-	}
-	if config.BlockNewAfterSeconds < 0 || config.BlockNewAfterSeconds > 86400 {
-		return ErrInvalid
-	}
 	if config.AdvancedMinAccountDays < 0 || config.AdvancedMinAccountDays > 3650 {
 		return ErrInvalid
 	}
@@ -111,7 +105,7 @@ func ValidateGlobal(config GlobalConfig) error {
 			}
 		}
 	}
-	validation := wire.Config{Xray: json.RawMessage(`{"inbounds":[]}`), Users: []wire.User{}, Providers: config.Providers, Torrent: config.Torrent, Updates: config.Updates, AbusePolicy: config.AbusePolicy}
+	validation := wire.Config{Xray: json.RawMessage(`{"inbounds":[]}`), Users: []wire.User{}, Providers: config.Providers, Torrent: config.Torrent, Updates: config.Updates, AbusePolicy: config.AbusePolicy, Warp: config.Warp}
 	if err := validation.Validate(); err != nil {
 		return ErrInvalid
 	}

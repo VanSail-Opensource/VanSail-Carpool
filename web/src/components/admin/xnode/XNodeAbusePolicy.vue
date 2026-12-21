@@ -10,7 +10,7 @@ const { t } = useI18n()
 
 const policySchema = z.object({
   mode: z.enum(['off', 'on']),
-  bias: z.number().finite(),
+  intercept: z.number().finite(),
   p2p_mode: z.enum(['allow', 'isolate', 'block']),
 }).passthrough()
 
@@ -56,7 +56,7 @@ const isOn = computed({
   get: () => policy.value?.mode === 'on',
   set: (v: boolean) => { if (policy.value) policy.value.mode = v ? 'on' : 'off' },
 })
-const p2pOptions = ['allow', 'isolate', 'block'].map(value => ({ value, label: value.toUpperCase() }))
+const p2pOptions = computed(() => ['allow', 'isolate', 'block'].map(value => ({ value, label: t(`advanced.admin.p2pModes.${value}`) })))
 const exitSummary = computed(() => {
   const reports = new Map(props.metrics?.nodes.map(n => [n.nodeId, n.capabilities ?? []]) ?? [])
   return props.nodes.map(node => {
@@ -91,8 +91,8 @@ onMounted(() => void load())
         <UFormField :label="t('advanced.admin.p2pMode')">
           <USelect v-model="(policy.p2p_mode as string)" :items="p2pOptions" class="w-full" />
         </UFormField>
-        <UFormField :label="t('advanced.admin.bias')">
-          <UInput v-model.number="(policy.bias as number)" type="number" step="0.05" class="w-full font-mono" />
+        <UFormField :label="t('advanced.admin.intercept')">
+          <UInput v-model.number="(policy.intercept as number)" type="number" step="0.05" class="w-full font-mono" />
         </UFormField>
       </div>
       <div class="flex justify-end">

@@ -11,8 +11,44 @@ interface BreakdownRow {
   label: string
   raw: number
   threshold: number
-  phi: number
+  phi: number | null
 }
+
+interface RawSnapshot {
+  unique_ips?: number
+  unique_ports?: number
+  risk_port_hits?: number
+  short_conn_ratio?: number
+  dial_fail_ratio?: number
+  nosni_ratio?: number
+  conn_rate?: number
+  active_conns?: number
+  upload_ratio?: number
+}
+
+interface BreakdownSnapshot {
+  raw?: RawSnapshot
+  phi?: number[]
+  logit?: number
+  gamma?: number
+  r_inst?: number
+  score_prev?: number
+  score_curr?: number
+  alpha_used?: number
+  sample_attempts?: number
+  hard_rule_triggered?: string
+}
+
+const featureSpecs: Array<{ key: keyof RawSnapshot; index: number; logScaled: boolean }> = [
+  { key: 'unique_ips', index: 0, logScaled: true },
+  { key: 'unique_ports', index: 1, logScaled: true },
+  { key: 'short_conn_ratio', index: 2, logScaled: false },
+  { key: 'dial_fail_ratio', index: 3, logScaled: false },
+  { key: 'nosni_ratio', index: 4, logScaled: false },
+  { key: 'conn_rate', index: 5, logScaled: true },
+  { key: 'active_conns', index: 6, logScaled: true },
+  { key: 'upload_ratio', index: 7, logScaled: false },
+]
 
 const { t } = useI18n()
 const view = shallowRef<AbuseBreakdownView | null>(null)
@@ -44,25 +80,37 @@ async function load(): Promise<void> {
 }
 
 const activeNode = computed(() => view.value?.nodes.find(n => n.nodeName === selectedNode.value) ?? view.value?.nodes[0] ?? null)
+const snapshot = computed(() => (activeNode.value?.snapshot ?? {}) as BreakdownSnapshot)
+const engineOff = computed(() => view.value?.policy?.mode === 'off')
 const hero = computed(() => abuseTierMeta(view.value?.maxScore, view.value?.maxTier, activeNode.value?.nodeName))
-const metricKeys = [
-  'uniqDstIP1m', 'uniqDstPort1m', 'connRate1m', 'shortConnRatio',
-  'udpPortFanout', 'activeConns', 'failedHandshakeRate', 'uploadRatio', 'p2pHits',
-] as const
 
 const rows = computed<BreakdownRow[]>(() => {
-  const snap = (activeNode.value?.snapshot ?? {}) as Record<string, unknown>
-  const raw = (snap.raw ?? {}) as Record<string, number>
-  const contrib = (snap.phi ?? {}) as Record<string, number>
-  const policyFeatures = ((view.value?.policy ?? {}).features ?? {}) as Record<string, { threshold?: number }>
-  return metricKeys.map(key => ({
-    key,
-    label: t(`advanced.abuseScore.metrics.${key}`),
-    raw: raw[key] ?? 0,
-    threshold: policyFeatures[key]?.threshold ?? 0,
-    phi: contrib[key] ?? 0,
-  }))
+  const raw = snapshot.value.raw ?? {}
+  const phiList = Array.isArray(snapshot.value.phi) ? snapshot.value.phi : []
+  const policyFeatures = Array.isArray(view.value?.policy?.features)
+    ? (view.value?.policy?.features as Array<{ threshold?: number }>)
+    : []
+  const featureRows: BreakdownRow[] = featureSpecs.map(({ key, index, logScaled }) => {
+    const rawThreshold = policyFeatures[index]?.threshold ?? 0
+    return {
+      key,
+      label: t(`advanced.abuseScore.metrics.${key}`),
+      raw: Number(raw[key] ?? 0),
+      threshold: logScaled ? Math.expm1(rawThreshold) : rawThreshold,
+      phi: Number(phiList[index] ?? 0),
+    }
+  })
+  featureRows.push({
+    key: 'risk_port_hits',
+    label: t('advanced.abuseScore.metrics.risk_port_hits'),
+    raw: Number(raw.risk_port_hits ?? 0),
+    threshold: 50,
+    phi: null,
+  })
+  return featureRows
 })
+
+const formatNum = (value: number | undefined, digits = 3): string => Number(value ?? 0).toFixed(digits)
 
 onMounted(() => void load())
 </script>
@@ -79,6 +127,7 @@ onMounted(() => void load())
 
     <LoadingPlaceholder v-if="loading && !view" variant="form" :rows="5" />
     <UAlert v-if="error" color="warning" variant="soft" :title="error" />
+    <UAlert v-if="engineOff" color="neutral" variant="soft" icon="i-ph-pause-circle" :title="t('advanced.abuseScore.engineOffNotice')" />
 
     <template v-if="view">
       <section class="bd-hero" :data-tone="hero.tone">
@@ -104,24 +153,30 @@ onMounted(() => void load())
         <div class="bd-table-wrap">
           <UTable :data="rows" :columns="columns" class="bd-table" role="region" tabindex="0" :aria-label="t('advanced.abuseScore.breakdownTitle')">
             <template #raw-cell="{ row }">
-              <span class="font-mono">{{ Number(row.original.raw).toFixed(2) }}</span>
+              <span class="font-mono">{{ row.original.raw.toFixed(2) }}</span>
             </template>
             <template #threshold-cell="{ row }">
-              <span class="font-mono">{{ Number(row.original.threshold).toFixed(2) }}</span>
+              <span class="font-mono">{{ row.original.threshold.toFixed(2) }}</span>
             </template>
             <template #phi-cell="{ row }">
-              <span class="font-mono">{{ Number(row.original.phi).toFixed(3) }}</span>
+              <span class="font-mono">{{ row.original.phi === null ? '—' : row.original.phi.toFixed(3) }}</span>
             </template>
           </UTable>
         </div>
 
         <section class="bd-formula">
-          <h2>{{ t('advanced.abuseScore.formulaTitle') }}</h2>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2>{{ t('advanced.abuseScore.formulaTitle') }}</h2>
+            <span class="text-xs font-mono text-muted">{{ t('advanced.abuseScore.sampleAttempts', { count: snapshot.sample_attempts ?? 0 }) }}</span>
+          </div>
+          <p v-if="snapshot.hard_rule_triggered" class="text-xs font-mono text-warning">
+            {{ t('advanced.abuseScore.hardRule', { rule: snapshot.hard_rule_triggered }) }}
+          </p>
           <ol>
-            <li>{{ t('advanced.abuseScore.stepLogit') }}</li>
-            <li>{{ t('advanced.abuseScore.stepGamma') }}</li>
-            <li>{{ t('advanced.abuseScore.stepInst') }}</li>
-            <li>{{ t('advanced.abuseScore.stepEwma') }}</li>
+            <li>{{ t('advanced.abuseScore.stepLogit') }} = {{ formatNum(snapshot.logit) }}</li>
+            <li>{{ t('advanced.abuseScore.stepGamma') }} = {{ formatNum(snapshot.gamma) }}</li>
+            <li>{{ t('advanced.abuseScore.stepInst') }} = {{ formatNum(snapshot.r_inst) }}</li>
+            <li>{{ t('advanced.abuseScore.stepEwma') }} = {{ formatNum(snapshot.score_curr) }} (α={{ formatNum(snapshot.alpha_used) }}, prev={{ formatNum(snapshot.score_prev) }})</li>
           </ol>
         </section>
       </template>

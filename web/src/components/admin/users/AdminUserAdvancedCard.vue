@@ -64,7 +64,7 @@ onMounted(() => void load())
     <template v-if="data">
       <dl class="admin-adv-grid">
         <div><dt>{{ t('advanced.title') }}</dt><dd><UBadge :color="data.state.enabled ? 'success' : 'neutral'" variant="subtle">{{ data.state.enabled ? t('advanced.admin.modeOn') : t('advanced.admin.modeOff') }}</UBadge></dd></div>
-        <div><dt>{{ t('advanced.hub.fingerprintCard') }}</dt><dd class="font-mono">{{ data.state.fingerprintProfile }}</dd></div>
+        <div><dt>{{ t('advanced.hub.fingerprintCard') }}</dt><dd>{{ t(`advanced.fingerprint.profiles.${data.state.fingerprintProfile || 'off'}.title`) }}</dd></div>
         <div><dt>{{ t('advanced.hub.eimNatCard') }}</dt><dd>{{ data.state.eimNatEnabled ? t('advanced.admin.modeOn') : t('advanced.admin.modeOff') }}</dd></div>
         <div><dt>{{ t('advanced.abuseScore.maxScore') }}</dt><dd class="font-mono">{{ data.maxScore != null ? data.maxScore.toFixed(2) : '—' }} <span v-if="data.nodeName" class="text-xs text-muted">({{ data.nodeName }})</span></dd></div>
         <div v-if="data.state.cooldownUntil"><dt>{{ t('advanced.warning.cooldownTitle') }}</dt><dd class="text-xs font-mono">{{ formatDateTime(data.state.cooldownUntil) }}</dd></div>

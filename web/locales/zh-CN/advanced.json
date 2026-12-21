@@ -74,25 +74,28 @@
       "breakdownTitle": "风险分数拆解",
       "breakdownSubtitle": "来自在线节点的原始行为特征与 EWMA 计算管线。",
       "noNodes": "当前没有在线节点支持实时分数拆解。",
+      "engineOffNotice": "集群反滥用评分引擎当前处于关闭状态，重新开启前实时风险分保持为 0。",
+      "sampleAttempts": "窗口样本数：{count}",
+      "hardRule": "已触发硬规则：{rule}",
       "formulaTitle": "四步评分管线",
       "stepLogit": "1. Logit：sum(w_i * phi(x_i, threshold_i))",
-      "stepGamma": "2. 交互放大：+ gamma 交叉项",
-      "stepInst": "3. 瞬时风险：r_inst = sigmoid(z)",
+      "stepGamma": "2. 样本置信度：gamma",
+      "stepInst": "3. 瞬时风险：r_inst = gamma * sigmoid(z)",
       "stepEwma": "4. EWMA 平滑：S_t = alpha * r_inst + (1 - alpha) * S_(t-1)",
       "metric": "指标",
       "raw": "原始值",
       "threshold": "阈值",
       "contribution": "phi",
       "metrics": {
-        "uniqDstIP1m": "1 分钟目标 IP 数",
-        "uniqDstPort1m": "1 分钟目标端口数",
-        "connRate1m": "1 分钟新建连接速率",
-        "shortConnRatio": "短连接占比",
-        "udpPortFanout": "UDP 端口扇出",
-        "activeConns": "活跃连接数",
-        "failedHandshakeRate": "握手失败率",
-        "uploadRatio": "上传占比",
-        "p2pHits": "P2P 命中次数"
+        "unique_ips": "1 分钟目标 IP 数",
+        "unique_ports": "1 分钟目标端口数",
+        "short_conn_ratio": "短连接占比",
+        "dial_fail_ratio": "拨号失败率",
+        "nosni_ratio": "无 SNI 占比",
+        "conn_rate": "新建连接速率 (/s)",
+        "active_conns": "活跃连接数",
+        "upload_ratio": "上传占比",
+        "risk_port_hits": "高危端口命中 (1m)"
       }
     },
     "abuseLogs": {
@@ -141,7 +144,18 @@
       "deadRatio": "死元组 %",
       "needsAttention": "建议 Vacuum",
       "p2pMode": "P2P 策略",
-      "bias": "模型偏置 (Bias)",
+      "p2pModes": {
+        "allow": "允许",
+        "isolate": "隔离",
+        "block": "阻断"
+      },
+      "actions": {
+        "exempt": "临时豁免",
+        "deescalate": "强制降级",
+        "unban": "解除封禁",
+        "reset": "重置分数与等级"
+      },
+      "intercept": "模型截距 (Intercept)",
       "userId": "用户 ID",
       "colNode": "节点",
       "colType": "类型",
@@ -154,6 +168,20 @@
       "advancedEnabled": "全局开启高级功能",
       "advancedMinDays": "最低注册天数",
       "autonomousCadenceNote": "遥测采集周期已由 X-Node 节点自治控制（L1 自适应 2s–5s，L2 60s）。"
+    },
+    "warp": {
+      "title": "内置 WARP 出站",
+      "enabled": "启用 _xnode_warp 出站",
+      "hint": "配置供成员 DIY 规则与反滥用隔离共用的 WireGuard 出站。",
+      "endpoint": "对端地址",
+      "publicKey": "对端公钥",
+      "secretKey": "私钥",
+      "secretKeyHint": "保存时留空将保留已存储的私钥。",
+      "addresses": "接口地址",
+      "reserved": "Reserved 字节",
+      "reservedHint": "三个逗号分隔的整数（0-255）。",
+      "mtu": "MTU",
+      "healthHost": "健康检查域名（可选）"
     }
   }
 }

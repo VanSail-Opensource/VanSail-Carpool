@@ -43,22 +43,22 @@ func TestGlobalSnapshotPublishesOnlyCommittedSettings(t *testing.T) {
 		t.Fatal("settings miss was not coalesced", settings.reads)
 	}
 	next, _ := s.Global(context.Background())
-	next.ConnectionLimit = 42
+	next.AdvancedMinAccountDays = 42
 	settings.fail = true
 	if err := s.SaveGlobal(context.Background(), "admin", next); err == nil {
 		t.Fatal("failed write succeeded")
 	}
 	got, _ := s.Global(context.Background())
-	if got.ConnectionLimit != 0 {
-		t.Fatal("uncommitted admission setting was published", got.ConnectionLimit)
+	if got.AdvancedMinAccountDays != 30 {
+		t.Fatal("uncommitted admission setting was published", got.AdvancedMinAccountDays)
 	}
 	settings.fail = false
 	if err := s.SaveGlobal(context.Background(), "admin", next); err != nil {
 		t.Fatal(err)
 	}
 	got, _ = s.Global(context.Background())
-	if got.ConnectionLimit != 42 || settings.reads != 1 {
-		t.Fatal("committed setting absent or reread", got.ConnectionLimit, settings.reads)
+	if got.AdvancedMinAccountDays != 42 || settings.reads != 1 {
+		t.Fatal("committed setting absent or reread", got.AdvancedMinAccountDays, settings.reads)
 	}
 }
 

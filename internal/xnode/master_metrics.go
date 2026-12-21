@@ -121,7 +121,6 @@ func reportWindow(reportSeconds int) time.Duration {
 	return maximum
 }
 
-func (m *Master) Blocked(id int) bool { m.mu.RLock(); defer m.mu.RUnlock(); return m.globalBlocks[id] }
 func (m *Master) Capabilities(nodeID string) []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

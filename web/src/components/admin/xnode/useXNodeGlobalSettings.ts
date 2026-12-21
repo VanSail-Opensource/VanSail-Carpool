@@ -5,8 +5,6 @@ import { createLatestRequest } from '@/utils/latestRequest'
 
 const normalizeDraft = (value: XNodeGlobal): XNodeGlobal => ({
   ...value,
-  establishedConnectionLimit: value.establishedConnectionLimit ?? 0,
-  blockNewAfterSeconds: value.blockNewAfterSeconds ?? 0,
   automaticWhitelist: value.automaticWhitelist ?? { enabled: true, durationHours: 24 },
   sourceGeoIp: value.sourceGeoIp ?? { enabled: false, selectors: ['geoip:cn'] },
   blockedDomains: value.blockedDomains ?? [],

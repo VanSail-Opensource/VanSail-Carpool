@@ -13,24 +13,17 @@ func (m *Master) reconcile(ctx context.Context) error {
 	if err := m.refreshDDNSProtection(ctx); err != nil {
 		return err
 	}
-	global, err := m.service.Global(ctx)
-	if err != nil {
-		return err
-	}
 	native, err := m.service.nativeAvailability(ctx)
 	if err != nil {
 		return err
 	}
 	now := m.service.now()
-	paid := map[int]string{}
-	if hasAnyBlockLimit(global) {
-		ids := m.collectObservedPrincipals(native, now, global)
-		paid, err = m.service.observedPrincipalOwners(ctx, ids)
-		if err != nil {
-			return err
-		}
+	m.mu.RLock()
+	peers := make([]*agentPeer, 0, len(m.peers))
+	for _, peer := range m.peers {
+		peers = append(peers, peer)
 	}
-	peers := m.evaluateGlobalBlocks(now, global, native, paid)
+	m.mu.RUnlock()
 	syncCtx, cancelSync := syncPassContext(ctx)
 	err = m.syncPeers(syncCtx, peers, now, wire.DefaultTelemetryL1Seconds)
 	cancelSync()

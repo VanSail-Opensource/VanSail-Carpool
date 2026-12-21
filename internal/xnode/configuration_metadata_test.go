@@ -82,7 +82,7 @@ func TestMetadataEditsRetainCipherAndSkipNativeRevalidation(t *testing.T) {
 func TestAdmissionCommerceAndProbeSettingsDoNotInvalidateNativeGlobals(t *testing.T) {
 	base := DefaultGlobal()
 	next := base
-	next.ConnectionLimit = 20
+	next.AdvancedMinAccountDays = 20
 	next.SpeedtestDownloadURL = "https://example.com/down"
 	next.SpeedtestUploadURL = "https://example.com/up"
 	if globalRuntimeKey(base) != globalRuntimeKey(next) || globalPoliciesKey(base) != globalPoliciesKey(next) {

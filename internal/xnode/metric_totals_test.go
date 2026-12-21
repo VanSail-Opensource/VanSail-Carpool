@@ -32,7 +32,6 @@ func aggregateMetricMaster(t *testing.T) *Master {
 	service := NewService(aggregateMetricRepository{}, cacheTestSettings{}, nil, nil, nil)
 	service.now = func() time.Time { return now }
 	global := DefaultGlobal()
-	global.ConnectionLimit = 2
 	service.globalSettings.publish(global)
 	master := NewMaster(service, nil)
 	for _, node := range []string{"node", "second"} {
@@ -75,19 +74,5 @@ func TestFleetAggregationKeepsCountsConservativeAndRatesFinite(t *testing.T) {
 		if _, err := json.Marshal(value); err != nil {
 			t.Fatal("finite input reports produced unencodable metrics", err)
 		}
-	}
-}
-
-func TestCrossNodeOverflowCannotReopenConnectionLimit(t *testing.T) {
-	master := aggregateMetricMaster(t)
-	if err := master.reconcile(context.Background()); err != nil || !master.Blocked(1) {
-		t.Fatal("cross-node connection overflow disabled enforcement", err)
-	}
-	for node, snapshot := range master.live {
-		snapshot.report.Users.Connections = map[int]int{1: 0}
-		master.live[node] = snapshot
-	}
-	if err := master.reconcile(context.Background()); err != nil || master.Blocked(1) {
-		t.Fatal("fresh cleared snapshots failed to release the limit", err)
 	}
 }

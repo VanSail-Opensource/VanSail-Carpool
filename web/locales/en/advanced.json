@@ -74,25 +74,28 @@
       "breakdownTitle": "Risk Score Breakdown",
       "breakdownSubtitle": "Raw behavioral signals and EWMA scoring formula from connected nodes.",
       "noNodes": "No connected node supports live breakdown inspection yet.",
+      "engineOffNotice": "The fleet abuse engine is currently turned off; live scores stay at zero until re-enabled.",
+      "sampleAttempts": "Window samples: {count}",
+      "hardRule": "Hard rule triggered: {rule}",
       "formulaTitle": "4-Step Scoring Pipeline",
       "stepLogit": "1. Logit: sum(w_i * phi(x_i, threshold_i))",
-      "stepGamma": "2. Interaction boost: + gamma cross-terms",
-      "stepInst": "3. Instant risk: r_inst = sigmoid(z)",
+      "stepGamma": "2. Sample confidence: gamma",
+      "stepInst": "3. Instant risk: r_inst = gamma * sigmoid(z)",
       "stepEwma": "4. EWMA smoothing: S_t = alpha * r_inst + (1 - alpha) * S_(t-1)",
       "metric": "Metric",
       "raw": "Value",
       "threshold": "Threshold",
       "contribution": "phi",
       "metrics": {
-        "uniqDstIP1m": "Unique Dest IPs (1m)",
-        "uniqDstPort1m": "Unique Dest Ports (1m)",
-        "connRate1m": "New Conn Rate (1m)",
-        "shortConnRatio": "Short Conn Ratio",
-        "udpPortFanout": "UDP Port Fanout",
-        "activeConns": "Active Connections",
-        "failedHandshakeRate": "Failed Handshakes",
-        "uploadRatio": "Upload Ratio",
-        "p2pHits": "P2P Signals"
+        "unique_ips": "Unique Dest IPs (1m)",
+        "unique_ports": "Unique Dest Ports (1m)",
+        "short_conn_ratio": "Short Conn Ratio",
+        "dial_fail_ratio": "Dial Failure Ratio",
+        "nosni_ratio": "No-SNI Ratio",
+        "conn_rate": "Conn Rate (/s)",
+        "active_conns": "Active Connections",
+        "upload_ratio": "Upload Ratio",
+        "risk_port_hits": "Risk Port Hits (1m)"
       }
     },
     "abuseLogs": {
@@ -141,7 +144,18 @@
       "deadRatio": "Dead %",
       "needsAttention": "Vacuum Needed",
       "p2pMode": "P2P Mode",
-      "bias": "Model Bias",
+      "p2pModes": {
+        "allow": "Allow",
+        "isolate": "Isolate",
+        "block": "Block"
+      },
+      "actions": {
+        "exempt": "Exempt",
+        "deescalate": "Force de-escalate",
+        "unban": "Unban",
+        "reset": "Reset score & tier"
+      },
+      "intercept": "Model Intercept",
       "userId": "User ID",
       "colNode": "Node",
       "colType": "Type",
@@ -154,6 +168,20 @@
       "advancedEnabled": "Enable Advanced Features globally",
       "advancedMinDays": "Minimum account age (days)",
       "autonomousCadenceNote": "Telemetry cadence is now autonomous on each X-Node agent (L1 adaptive 2s–5s, L2 60s)."
+    },
+    "warp": {
+      "title": "Built-in WARP Outbound",
+      "enabled": "Enable _xnode_warp outbound",
+      "hint": "Configures the WireGuard outbound used by member DIY rules and abuse isolation across managed nodes.",
+      "endpoint": "Endpoint",
+      "publicKey": "Peer public key",
+      "secretKey": "Private key",
+      "secretKeyHint": "Leave blank when saving to keep the stored private key.",
+      "addresses": "Interface addresses",
+      "reserved": "Reserved bytes",
+      "reservedHint": "Three comma-separated integers (0-255).",
+      "mtu": "MTU",
+      "healthHost": "Health check host (optional)"
     }
   }
 }

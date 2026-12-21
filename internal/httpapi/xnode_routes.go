@@ -111,6 +111,11 @@ func (s *Server) xnodeGlobal(w http.ResponseWriter, r *http.Request) {
 		}
 		config.Providers[name] = provider
 	}
+	if config.Warp != nil {
+		copy := *config.Warp
+		copy.SecretKey = ""
+		config.Warp = &copy
+	}
 	writeJSON(w, http.StatusOK, config)
 }
 func (s *Server) xnodeSaveGlobal(w http.ResponseWriter, r *http.Request) {

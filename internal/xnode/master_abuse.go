@@ -6,6 +6,8 @@ import (
 	"errors"
 	"slices"
 	"sort"
+	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/upstreamqueue"
@@ -44,7 +46,6 @@ func (m *Master) InspectUserAbuseBreakdown(ctx context.Context, userID string) (
 	if err != nil || len(principals) == 0 {
 		return view, nil
 	}
-	principalID := int(principals[0])
 	nodes, err := m.service.repo.XNodeNodes(ctx)
 	if err != nil {
 		return view, err
@@ -62,38 +63,64 @@ func (m *Master) InspectUserAbuseBreakdown(ctx context.Context, userID string) (
 	}
 	m.mu.RUnlock()
 
-	callCtx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+	callCtx, cancel := context.WithTimeout(ctx, 900*time.Millisecond)
 	defer cancel()
-	args, _ := json.Marshal(wire.AbuseInspectArgs{UserID: principalID})
-	results := make(chan NodeAbuseBreakdown, len(targets))
+	totalCalls := len(targets) * len(principals)
+	results := make(chan NodeAbuseBreakdown, totalCalls)
 	for _, peer := range targets {
-		go func(p *agentPeer) {
-			resp, err := m.sendCommand(callCtx, p, wire.AbuseInspectCommand, args)
-			if err != nil {
-				return
-			}
-			var snap wire.AbuseBreakdownSnapshot
-			if json.Unmarshal(resp, &snap) == nil {
-				results <- NodeAbuseBreakdown{NodeName: names[p.nodeID], Snapshot: snap}
-			}
-		}(peer)
+		for _, principal := range principals {
+			args, _ := json.Marshal(wire.AbuseInspectArgs{UserID: int(principal)})
+			go func(p *agentPeer, payload []byte) {
+				resp, err := m.sendCommand(callCtx, p, wire.AbuseInspectCommand, payload)
+				if err != nil {
+					results <- NodeAbuseBreakdown{}
+					return
+				}
+				var snap wire.AbuseBreakdownSnapshot
+				if json.Unmarshal(resp, &snap) == nil {
+					results <- NodeAbuseBreakdown{NodeName: names[p.nodeID], Snapshot: snap}
+					return
+				}
+				results <- NodeAbuseBreakdown{}
+			}(peer, args)
+		}
 	}
-	for i := 0; i < len(targets); i++ {
+	bestByNode := make(map[string]NodeAbuseBreakdown, len(targets))
+	for i := 0; i < totalCalls; i++ {
 		select {
 		case item := <-results:
-			view.Nodes = append(view.Nodes, item)
-			if item.Snapshot.ScoreCurr > view.MaxScore {
-				view.MaxScore = item.Snapshot.ScoreCurr
-				view.MaxTier = item.Snapshot.Tier
+			if item.NodeName == "" {
+				continue
+			}
+			prev, exists := bestByNode[item.NodeName]
+			if !exists || betterBreakdown(item.Snapshot, prev.Snapshot) {
+				bestByNode[item.NodeName] = item
 			}
 		case <-callCtx.Done():
-			i = len(targets)
+			i = totalCalls
+		}
+	}
+	for _, item := range bestByNode {
+		view.Nodes = append(view.Nodes, item)
+		if item.Snapshot.ScoreCurr > view.MaxScore {
+			view.MaxScore = item.Snapshot.ScoreCurr
+			view.MaxTier = item.Snapshot.Tier
 		}
 	}
 	sort.Slice(view.Nodes, func(i, j int) bool {
 		return view.Nodes[i].Snapshot.ScoreCurr > view.Nodes[j].Snapshot.ScoreCurr
 	})
 	return view, nil
+}
+
+func betterBreakdown(candidate, current wire.AbuseBreakdownSnapshot) bool {
+	if candidate.Active != current.Active {
+		return candidate.Active
+	}
+	if candidate.ScoreCurr != current.ScoreCurr {
+		return candidate.ScoreCurr > current.ScoreCurr
+	}
+	return candidate.SampleAttempts > current.SampleAttempts
 }
 
 func (m *Master) PushAbusePolicy(policy wire.AbusePolicy) error {
@@ -149,8 +176,10 @@ func (m *Master) SendAbuseOverride(ctx context.Context, userID, action, reason s
 	return nil
 }
 
+var commandSeq atomic.Uint64
+
 func (m *Master) sendCommand(ctx context.Context, peer *agentPeer, name string, args json.RawMessage) (json.RawMessage, error) {
-	id := name + "-" + time.Now().UTC().Format("20060102150405.000000000")
+	id := name + "-" + strconv.FormatUint(commandSeq.Add(1), 10) + "-" + time.Now().UTC().Format("20060102150405.000000000")
 	ch := make(chan wire.Message, 4)
 	peer.mu.Lock()
 	peer.pending[id] = ch

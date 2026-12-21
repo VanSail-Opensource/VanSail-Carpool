@@ -392,6 +392,7 @@ declare module 'vue' {
     XNodeGlobalDetection: typeof import('./src/components/admin/xnode/XNodeGlobalDetection.vue')['default']
     XNodeGlobalPolicies: typeof import('./src/components/admin/xnode/XNodeGlobalPolicies.vue')['default']
     XNodeGlobalSettings: typeof import('./src/components/admin/xnode/XNodeGlobalSettings.vue')['default']
+    XNodeGlobalWarp: typeof import('./src/components/admin/xnode/XNodeGlobalWarp.vue')['default']
     XNodeInventory: typeof import('./src/components/admin/xnode/XNodeInventory.vue')['default']
     XNodeLogs: typeof import('./src/components/admin/xnode/XNodeLogs.vue')['default']
     XNodeMetricDetails: typeof import('./src/components/admin/xnode/XNodeMetricDetails.vue')['default']

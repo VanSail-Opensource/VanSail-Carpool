@@ -208,7 +208,7 @@ func BenchmarkXNodeSteadyState(b *testing.B) {
 			}
 		})
 		b.Run(fmt.Sprintf("nodes-%d/after", nodes), func(b *testing.B) {
-			master := &Master{globalBlocks: map[int]bool{}}
+			master := &Master{}
 			for b.Loop() {
 				for range nodes {
 					_ = master.connectionControls(config)

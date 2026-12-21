@@ -17,7 +17,7 @@ const overrideForm = reactive({
   durationSeconds: 3600,
 })
 const sending = shallowRef(false)
-const actionItems = ['exempt', 'deescalate', 'unban', 'reset'].map(value => ({ value, label: value }))
+const actionItems = computed(() => ['exempt', 'deescalate', 'unban', 'reset'].map(value => ({ value, label: t(`advanced.admin.actions.${value}`) })))
 
 const columns = computed<TableColumn<AbuseEventRecord>[]>(() => [
   { accessorKey: 'nodeName', header: t('advanced.admin.colNode') },

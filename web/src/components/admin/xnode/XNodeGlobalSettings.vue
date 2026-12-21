@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n'
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import XNodeGlobalPolicies from './XNodeGlobalPolicies.vue'
 import XNodeGlobalDetection from './XNodeGlobalDetection.vue'
+import XNodeGlobalWarp from './XNodeGlobalWarp.vue'
 import XNodeDNSProviders from './XNodeDNSProviders.vue'
 import { useXNodeGlobalSettings } from './useXNodeGlobalSettings'
 
@@ -21,14 +22,12 @@ const validPolicies = shallowRef(true)
       <fieldset class="global-group">
         <legend>{{ t('xnode.workspace.trafficPolicy') }}</legend>
         <div class="global-fields">
-          <UFormField :label="t('xnode.connectionLimit')" :description="t('xnode.connectionLimitHint')"><UInput v-model.number="draft.connectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
-          <UFormField :label="t('xnode.establishedConnectionLimit')" :description="t('xnode.establishedConnectionLimitHint')"><UInput v-model.number="draft.establishedConnectionLimit" type="number" min="0" max="1000000" class="w-full" /></UFormField>
-          <UFormField :label="t('xnode.blockNewAfterSeconds')" :description="t('xnode.blockNewAfterSecondsHint')"><UInput v-model.number="draft.blockNewAfterSeconds" type="number" min="0" max="86400" class="w-full" /></UFormField>
           <UFormField :label="t('xnode.blockedPorts')" :description="t('xnode.blockedPortsHint')"><UInput v-model="draft.blockedPorts" class="w-full" /></UFormField>
           <UFormField><USwitch v-model="draft.torrent.enabled" :label="t('xnode.torrentBlocker')" /></UFormField>
           <UFormField :label="t('xnode.torrentBanSeconds')"><UInput v-model.number="draft.torrent.ban_seconds" type="number" min="1" max="604800" class="w-full" /></UFormField>
         </div>
       </fieldset>
+      <XNodeGlobalWarp v-model="draft" />
       <fieldset class="global-group">
         <legend>{{ t('advanced.title') }}</legend>
         <div class="global-fields">

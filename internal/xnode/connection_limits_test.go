@@ -31,7 +31,6 @@ type limitTestRepository struct {
 	profileMetricRepository
 	nodes      []Node
 	groups     []Group
-	owners     map[int]string
 	missingIDs map[string]bool
 }
 
@@ -59,17 +58,7 @@ func (r *limitTestRepository) XNodeGroups(context.Context) ([]Group, error) {
 	return r.groups, nil
 }
 
-func (r *limitTestRepository) XNodeObservedPrincipalOwners(_ context.Context, ids []int) (map[int]string, error) {
-	out := make(map[int]string, len(ids))
-	for _, id := range ids {
-		if owner := r.owners[id]; owner != "" {
-			out[id] = owner
-		}
-	}
-	return out, nil
-}
-
-func newLimitTestHarness(global GlobalConfig) (*Master, *limitTestSettings, *time.Time) {
+func newLimitTestHarness(global GlobalConfig) (*Master, *time.Time) {
 	now := time.Unix(1700000100, 0).UTC()
 	settings := &limitTestSettings{global: global}
 	repo := &limitTestRepository{
@@ -86,14 +75,13 @@ func newLimitTestHarness(global GlobalConfig) (*Master, *limitTestSettings, *tim
 				{NodeID: "node-b", InboundTag: "vless"},
 			},
 		}},
-		owners: map[int]string{1: "member"},
 	}
 	svc := NewService(repo, settings, nil, nil, nil)
 	svc.now = func() time.Time { return now }
 	master := NewMaster(svc, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	master.peers["node-a"] = &agentPeer{nodeID: "node-a", openConnections: true}
 	master.peers["node-b"] = &agentPeer{nodeID: "node-b", openConnections: true}
-	return master, settings, &now
+	return master, &now
 }
 
 func setNodeReport(master *Master, nodeID string, reportTime time.Time, active, established int, ips []string) {
@@ -124,151 +112,32 @@ func setNodeReport(master *Master, nodeID string, reportTime time.Time, active, 
 	}
 }
 
-func TestGlobalBlockDelayAndMultiMetricLimits(t *testing.T) {
-	global := GlobalConfig{
-		ConnectionLimit:            5,
-		EstablishedConnectionLimit: 10,
-		BlockNewAfterSeconds:       10,
-	}
-	master, _, now := newLimitTestHarness(global)
-	setNodeReport(master, "node-a", *now, 3, 5, []string{"192.0.2.1"})
-	setNodeReport(master, "node-b", *now, 2, 5, []string{"::ffff:192.0.2.1", "192.0.2.2"})
-
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if master.Blocked(1) {
-		t.Fatal("exact limit values must not trigger block")
-	}
-
-	// Exceed active connections (> 5) temporarily: streak starts, still unblocked before 10s.
-	setNodeReport(master, "node-a", *now, 3, 5, []string{"192.0.2.1"})
-	setNodeReport(master, "node-b", *now, 3, 5, []string{"::ffff:192.0.2.1", "192.0.2.2"})
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if master.Blocked(1) {
-		t.Fatal("exceedance must wait X seconds before blocking")
-	}
-	metrics, err := master.UserMetrics(context.Background(), "member")
+func TestDecodeGlobalStripsRetiredConnectionLimitsAndPreservesWarpSecret(t *testing.T) {
+	raw := `{"connectionLimit":5,"establishedConnectionLimit":10,"blockNewAfterSeconds":30,"blockedPorts":"","torrent":{"enabled":false},"updates":{"enabled":false},"providers":{},"warp":{"enabled":true,"secret_key":"priv","public_key":"pub","endpoint":"engage.cloudflareclient.com:2408","addresses":["172.16.0.2/32"],"reserved":[1,2,3],"mtu":1280}}`
+	decoded, err := DecodeGlobal(raw)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("DecodeGlobal rejected legacy fields: %v", err)
 	}
-	if metrics.BlockPendingSeconds == nil || *metrics.BlockPendingSeconds != 10 {
-		t.Fatalf("unexpected pending metrics: pending=%v", metrics.BlockPendingSeconds)
+	if decoded.Warp == nil || !decoded.Warp.Enabled || decoded.Warp.SecretKey != "priv" {
+		t.Fatalf("warp config lost on decode: %+v", decoded.Warp)
 	}
-
-	// Brief dip within limits resets timer completely.
-	*now = now.Add(6 * time.Second)
-	setNodeReport(master, "node-b", *now, 2, 5, []string{"192.0.2.2"})
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if master.Blocked(1) {
-		t.Fatal("reset below limit should stay unblocked")
-	}
-
-	// Exceed established connections (> 10) for 10 uninterrupted seconds -> blocks.
-	*now = now.Add(1 * time.Second)
-	setNodeReport(master, "node-a", *now, 1, 6, []string{"192.0.2.1"})
-	setNodeReport(master, "node-b", *now, 1, 5, []string{"192.0.2.2"})
-	if err := master.reconcile(context.Background()); err != nil || master.Blocked(1) {
-		t.Fatalf("timer did not reset after dip: blocked=%v err=%v", master.Blocked(1), err)
-	}
-	*now = now.Add(10 * time.Second)
-	setNodeReport(master, "node-a", *now, 1, 6, []string{"192.0.2.1"})
-	setNodeReport(master, "node-b", *now, 1, 5, []string{"192.0.2.2"})
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !master.Blocked(1) {
-		t.Fatal("continuous exceedance >= X seconds must block new connections")
-	}
-	metrics, err = master.UserMetrics(context.Background(), "member")
+	merged, err := prepareGlobalChange(decoded, GlobalConfig{
+		BlockedPorts: "",
+		Providers:    map[string]wire.Provider{},
+		Warp:         &wire.WarpConfig{Enabled: true, PublicKey: "pub", Endpoint: "engage.cloudflareclient.com:2408", Addresses: []string{"172.16.0.2/32"}, Reserved: []int{1, 2, 3}, MTU: 1280},
+	})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("prepareGlobalChange failed: %v", err)
 	}
-	if !metrics.Limited || len(metrics.ExceededReasons) != 1 || metrics.ExceededReasons[0] != limitReasonEstablishedConnections {
-		t.Fatalf("unexpected blocked metrics: limited=%v exceeded=%v", metrics.Limited, metrics.ExceededReasons)
-	}
-	if len(metrics.Reasons) == 0 || metrics.Reasons[0].Reason != limitReasonEstablishedConnections {
-		t.Fatalf("expected %s reason, got %+v", limitReasonEstablishedConnections, metrics.Reasons)
-	}
-}
-
-func TestActiveIPOverLimitPrunesUnreportedLeasesAndHoldsTemporaryBlock(t *testing.T) {
-	global := GlobalConfig{
-		ConnectionLimit:      1,
-		BlockNewAfterSeconds: 10,
-	}
-	master, _, now := newLimitTestHarness(global)
-	for _, ip := range []string{"8.8.8.8", "9.9.9.9", "7.7.7.7"} {
-		if _, err := master.automaticLeases.manualGrant(1, ip, *now); err != nil {
-			t.Fatalf("manualGrant(%s): %v", ip, err)
-		}
-	}
-	setNodeReport(master, "node-a", *now, 2, 2, []string{"8.8.8.8", "9.9.9.9"})
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if master.Blocked(1) {
-		t.Fatal("block must wait for the configured continuous exceedance")
-	}
-	if metrics, err := master.UserMetrics(context.Background(), "member"); err != nil || metrics.LimitCountdown == nil ||
-		metrics.LimitCountdown.Kind != "block_pending" || metrics.LimitCountdown.RemainingSeconds != 10 {
-		t.Fatalf("pending countdown = %#v, err = %v", metrics.LimitCountdown, err)
-	}
-
-	*now = now.Add(10 * time.Second)
-	setNodeReport(master, "node-a", *now, 2, 2, []string{"8.8.8.8", "9.9.9.9"})
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	if !master.Blocked(1) {
-		t.Fatal("reported connections above the limit did not block new connections")
-	}
-	if _, ok := master.blockReleaseAt["member"]; ok {
-		t.Fatal("release countdown started while a reported parameter still exceeded")
-	}
-
-	// Once the reported count is within the limit, the temporary block gets a
-	// fresh countdown before it is released.
-	*now = now.Add(time.Second)
-	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8"})
-	if err := master.reconcile(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	releaseAt, ok := master.blockReleaseAt["member"]
-	if !master.Blocked(1) || !ok || !releaseAt.Equal(now.Add(10*time.Second)) {
-		t.Fatalf("release countdown = %v, blocked = %v, want %v", releaseAt, master.Blocked(1), now.Add(10*time.Second))
-	}
-	if metrics, err := master.UserMetrics(context.Background(), "member"); err != nil || !metrics.Limited ||
-		metrics.LimitCountdown == nil || metrics.LimitCountdown.Kind != "release" || metrics.LimitCountdown.RemainingSeconds != 10 {
-		t.Fatalf("release countdown = %#v, limited=%v, err=%v", metrics.LimitCountdown, metrics.Limited, err)
-	}
-
-	*now = now.Add(9 * time.Second)
-	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8"})
-	if err := master.reconcile(context.Background()); err != nil || !master.Blocked(1) {
-		t.Fatalf("block released before the countdown: blocked=%v err=%v", master.Blocked(1), err)
-	}
-	*now = now.Add(time.Second)
-	setNodeReport(master, "node-a", *now, 1, 1, []string{"8.8.8.8"})
-	if err := master.reconcile(context.Background()); err != nil || master.Blocked(1) {
-		t.Fatalf("block did not release after the countdown: blocked=%v err=%v", master.Blocked(1), err)
-	}
-	if _, ok := master.blockReleaseAt["member"]; ok {
-		t.Fatal("release timer survived an unblock")
+	if merged.Warp == nil || merged.Warp.SecretKey != "priv" {
+		t.Fatalf("blank warp secret_key did not preserve stored secret: %+v", merged.Warp)
 	}
 }
 
 func TestOfflineNodeKeepsEstablishedConnectionsAvailableAndMissingIdentityReturnsZeroMetrics(t *testing.T) {
-	global := GlobalConfig{
-		ConnectionLimit: 4,
-	}
-	master, _, now := newLimitTestHarness(global)
+	master, now := newLimitTestHarness(DefaultGlobal())
 	setNodeReport(master, "node-a", *now, 2, 7, []string{"192.0.2.10"})
-	delete(master.peers, "node-b") // node-b is offline/disconnected
+	delete(master.peers, "node-b")
 
 	fleet, err := master.Metrics(context.Background())
 	if err != nil {

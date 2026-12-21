@@ -103,6 +103,7 @@
       "checkInRecorded": "Today's check-in was already recorded.",
       "betWin": "Your win and updated balance are recorded.",
       "betLoss": "This play had no return; your updated balance is recorded.",
+      "bet": "Your play result and updated balance are recorded.",
       "drawComplete": "Your draw result and reward are recorded."
     },
     "result": {

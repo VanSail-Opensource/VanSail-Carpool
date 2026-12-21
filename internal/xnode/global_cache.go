@@ -63,5 +63,15 @@ func cloneGlobal(value GlobalConfig) GlobalConfig {
 		provider.Credentials = maps.Clone(provider.Credentials)
 		value.Providers[name] = provider
 	}
+	if value.AbusePolicy != nil {
+		copy := *value.AbusePolicy
+		value.AbusePolicy = &copy
+	}
+	if value.Warp != nil {
+		copy := *value.Warp
+		copy.Addresses = slices.Clone(copy.Addresses)
+		copy.Reserved = slices.Clone(copy.Reserved)
+		value.Warp = &copy
+	}
 	return value
 }

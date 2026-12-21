@@ -69,7 +69,7 @@ func TestGlobalValidationRejectsSupersededConfigurationAndAccess(t *testing.T) {
 				switch change {
 				case "global":
 					next := cloneGlobal(before)
-					next.ConnectionLimit = 42
+					next.AdvancedMinAccountDays = 42
 					write <- service.SaveGlobal(ctx, "administrator", next)
 				case "automatic lease":
 					next := *before.AutomaticWhitelist
@@ -107,7 +107,7 @@ func TestGlobalValidationRejectsSupersededConfigurationAndAccess(t *testing.T) {
 			if err != nil || len(got.BlockedDomains) != len(before.BlockedDomains) {
 				t.Fatal("uncommitted candidate was published", got.BlockedDomains, err)
 			}
-			if change == "global" && got.ConnectionLimit != 42 {
+			if change == "global" && got.AdvancedMinAccountDays != 42 {
 				t.Fatal("later global change was lost")
 			}
 			if change == "automatic lease" && got.AutomaticWhitelist.DurationHours != 48 {

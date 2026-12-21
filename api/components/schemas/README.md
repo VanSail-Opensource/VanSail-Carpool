@@ -24,8 +24,9 @@ master-authorized bans and filter-bound paginated search results.
 peers even when another node is offline), along with live `activeIps`,
 `exceededReasons`, and `blockPendingSeconds`. Existing `connections` remains
 the traffic-active count; unavailable open coverage is never encoded as zero.
-`XNodeGlobal` also configures `establishedConnectionLimit`, `activeIpLimit`,
-and `blockNewAfterSeconds`.
+`XNodeGlobal` configures optional `warp` WireGuard settings alongside fleet
+policy fields; retired `connectionLimit`, `establishedConnectionLimit`, and
+`blockNewAfterSeconds` fields are stripped on decode.
 
 `schemas-02.yaml` includes nullable member-specific renewal admission metadata
 on Catalog. Its deadline is a UI projection; checkout revalidates the term.

@@ -31,6 +31,9 @@ func prepareGlobalChange(previous, next GlobalConfig) (GlobalConfig, error) {
 		}
 		next.Providers[name] = provider
 	}
+	if next.Warp != nil && next.Warp.SecretKey == "" && previous.Warp != nil && previous.Warp.SecretKey != "" {
+		next.Warp.SecretKey = previous.Warp.SecretKey
+	}
 	if err := ValidateGlobal(next); err != nil {
 		return GlobalConfig{}, err
 	}

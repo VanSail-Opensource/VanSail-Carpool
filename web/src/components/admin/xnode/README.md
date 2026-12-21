@@ -439,6 +439,10 @@ wiring. `XNodeInventory.vue` displays terminal/entry relationships and
 `dedicatedIpv6` badges.
 
 `XNodeAbusePolicy.vue` edits fleet-wide abuse scoring toggles and policy rules
-with hot-push and built-in `_xnode_block`/`_xnode_warp` status badges.
+(`mode`, `p2p_mode`, `intercept`) with hot-push and built-in
+`_xnode_block`/`_xnode_warp` status badges. `XNodeGlobalWarp.vue` configures
+the fleet built-in `_xnode_warp` WireGuard outbound inside
+`XNodeGlobalSettings.vue` (with write-only secret-key preservation), after
+retiring the obsolete global connection limit inputs.
 `XNodeAbuseMonitor.vue` lists recent abuse events and drift warnings and submits
-manual exempt, de-escalate, unban, or reset overrides.
+localized manual exempt, de-escalate, unban, or reset overrides.
