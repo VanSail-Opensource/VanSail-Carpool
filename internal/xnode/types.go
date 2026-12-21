@@ -71,26 +71,26 @@ type Snippet struct {
 }
 
 type GlobalConfig struct {
-	AutomaticWhitelist         *AutomaticWhitelistConfig `json:"automaticWhitelist,omitempty"`
-	FirewallDetection          *FirewallDetectionConfig  `json:"firewallDetection"`
-	GeodataIntervalHours       *int                      `json:"geodataIntervalHours,omitempty"`
-	SourceGeoIP                SourceGeoIPConfig         `json:"sourceGeoIp"`
-	BlockedDomains          []string                 `json:"blockedDomains"`
-	BlockedPorts            string                   `json:"blockedPorts"`
-	GeoIPURL                string                   `json:"geoIpUrl"`
-	GeoSiteURL              string                   `json:"geoSiteUrl"`
-	GeoIPHash               string                   `json:"geoIpHash"`
-	GeoSiteHash             string                   `json:"geoSiteHash"`
-	GeodataCron             string                   `json:"geodataCron"`
-	Torrent                 wire.TorrentPolicy       `json:"torrent"`
-	Updates                 wire.UpdatePolicy        `json:"updates"`
-	Providers               map[string]wire.Provider `json:"providers"`
-	SpeedtestDownloadURL    string                   `json:"speedtestDownloadUrl"`
-	SpeedtestUploadURL      string                   `json:"speedtestUploadUrl"`
-	AdvancedFeaturesEnabled bool                     `json:"advancedFeaturesEnabled"`
-	AdvancedMinAccountDays  int                      `json:"advancedMinAccountDays"`
-	AbusePolicy             *wire.AbusePolicy        `json:"abusePolicy,omitempty"`
-	Warp                    *wire.WarpConfig         `json:"warp,omitempty"`
+	AutomaticWhitelist      *AutomaticWhitelistConfig `json:"automaticWhitelist,omitempty"`
+	FirewallDetection       *FirewallDetectionConfig  `json:"firewallDetection"`
+	GeodataIntervalHours    *int                      `json:"geodataIntervalHours,omitempty"`
+	SourceGeoIP             SourceGeoIPConfig         `json:"sourceGeoIp"`
+	BlockedDomains          []string                  `json:"blockedDomains"`
+	BlockedPorts            string                    `json:"blockedPorts"`
+	GeoIPURL                string                    `json:"geoIpUrl"`
+	GeoSiteURL              string                    `json:"geoSiteUrl"`
+	GeoIPHash               string                    `json:"geoIpHash"`
+	GeoSiteHash             string                    `json:"geoSiteHash"`
+	GeodataCron             string                    `json:"geodataCron"`
+	Torrent                 wire.TorrentPolicy        `json:"torrent"`
+	Updates                 wire.UpdatePolicy         `json:"updates"`
+	Providers               map[string]wire.Provider  `json:"providers"`
+	SpeedtestDownloadURL    string                    `json:"speedtestDownloadUrl"`
+	SpeedtestUploadURL      string                    `json:"speedtestUploadUrl"`
+	AdvancedFeaturesEnabled bool                      `json:"advancedFeaturesEnabled"`
+	AdvancedMinAccountDays  int                       `json:"advancedMinAccountDays"`
+	AbusePolicy             *wire.AbusePolicy         `json:"abusePolicy,omitempty"`
+	Warp                    *wire.WarpConfig          `json:"warp,omitempty"`
 }
 
 type NodeSettings struct {
