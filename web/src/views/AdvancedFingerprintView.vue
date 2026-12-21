@@ -58,10 +58,11 @@ onMounted(() => void load())
         {{ t('advanced.fingerprint.coverage', { capable: state.fingerprintCapableNodes, total: state.totalNodes }) }}
       </p>
       <div class="fp-grid" role="radiogroup" :aria-label="t('advanced.fingerprint.title')">
-        <button
+        <UButton
           v-for="profile in profiles"
           :key="profile"
-          type="button"
+          color="neutral"
+          variant="soft"
           class="fp-card"
           :data-selected="selected === profile"
           :aria-checked="selected === profile"
@@ -70,7 +71,7 @@ onMounted(() => void load())
         >
           <strong>{{ t(`advanced.fingerprint.profiles.${profile}.title`) }}</strong>
           <span>{{ t(`advanced.fingerprint.profiles.${profile}.desc`) }}</span>
-        </button>
+        </UButton>
       </div>
       <div class="flex items-center justify-between gap-3">
         <span v-if="saved" class="text-sm text-success">{{ t('common.saved') }}</span>

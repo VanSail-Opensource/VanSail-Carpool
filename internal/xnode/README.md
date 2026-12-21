@@ -1816,3 +1816,13 @@ and portal pairs, optional per-node ULA gating, and `UseIPv4` fallback ordering.
 proofs. Hosted CI owns compile and migration acceptance because local automated
 suites are intentionally not run. The generated portal/terminal documents are
 validated with the pinned Xray binary on the host before a rollout.
+
+`advanced_features.go` owns per-user Advanced Features gating, eligibility,
+cooldowns, network settings, and abuse-log views; `advanced_tokens.go` holds
+`requireHumanMember` and the memory-only warning confirmation token manager.
+`master_auth_limit.go` bounds agent WebSocket auth attempts.
+`master_telemetry_v2.go` merges `compact_telemetry_v2` delta reports with resync
+recovery and ingests abuse tier-transition/drift events; `master_abuse.go`
+handles breakdown inspection, policy hot-push, and override commands.
+`routing_member_template_rules.go` holds the line-level domain, IP/CIDR, port,
+network, and protocol validators split out from `routing_member_template_validate.go`.

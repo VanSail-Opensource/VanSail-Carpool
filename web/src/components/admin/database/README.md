@@ -2,6 +2,7 @@
 
 The browser workspace uses a table on every viewport with contained horizontal scrolling. Sensitive fields remain masked and every mutation retains separate Draft and Review stages.
 - `AdminDatabasePanel.vue` coordinates table selection, debounced queries, row views, and mutation requests.
+- `DatabaseStorageHealth.vue` renders PostgreSQL LZ4 compression, BRIN index counts, and table dead-tuple health ratios via `UTable`.
 - `DatabaseTablePicker.vue` provides the searchable mobile select and preserves the searchable desktop table list.
 - `DatabaseTablePicker.test.ts` covers searchable table selection on both responsive presentations.
 - `DatabaseQueryControls.vue` owns typed search plus desktop-live and phone-staged filter behavior.

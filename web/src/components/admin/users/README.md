@@ -19,6 +19,7 @@
 - `AdminUserSearchFilters.vue` supplies state, combo, and squad facets with AND/OR composition. Reopening it restores the applied filters, so dismissing an unsubmitted change leaves the directory intact.
 - `AdminUserAccountContext.vue` presents successful affiliate history without duplicating member facts.
 - `AdminUserProfilePage.vue` composes the aggregate user workflow, its focused dialogs, and the administrator hourly projection.
+- `AdminUserAdvancedCard.vue` shows a member's Advanced Features status, active fingerprint/EIM-NAT settings, cooldown state, and administrator clear-cooldown/reset actions.
 - `AdminUserIPBlocks.test.ts` verifies that administrator profiles expose unblock without a block control.
 - `AdminUserProviderActions.vue` emits the queued provider receipt to the profile shell before its reload.
 - `adminUserFormat.ts` owns profile-specific formatting, status tones, date conversion, and exact positive-balance checks used to present wallet-funded PAYG status.

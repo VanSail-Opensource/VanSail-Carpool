@@ -55,6 +55,7 @@
     "user-prices",
     "xnode",
     "xnode-reverse-proxy",
-    "dedicated-ip"
+    "dedicated-ip",
+    "advanced"
   ]
 }

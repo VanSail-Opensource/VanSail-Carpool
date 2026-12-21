@@ -1,9 +1,21 @@
 -- +goose Up
--- Remove retired xnode_nodes.multiplier_fp trigger and column; historical
+-- Remove retired xnode_nodes.multiplier_fp triggers and column; historical
 -- xnode_node_rates and xnode_stream_rates evidence remains intact.
+DROP TRIGGER IF EXISTS compile_xnode_node_catalog_metadata ON xnode_nodes;
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION compile_xnode_node_catalog_metadata_fn() RETURNS trigger LANGUAGE plpgsql AS $vansail$
+BEGIN
+IF OLD.name IS DISTINCT FROM NEW.name OR OLD.country_code IS DISTINCT FROM NEW.country_code OR OLD.provider_name IS DISTINCT FROM NEW.provider_name THEN
+ UPDATE xnode_compile_revision SET revision=revision+1 WHERE singleton=1;
+END IF;
+RETURN NEW;
+END;
+$vansail$;
+-- +goose StatementEnd
 DROP TRIGGER IF EXISTS xnode_multiplier_retired ON xnode_nodes;
 DROP FUNCTION IF EXISTS xnode_multiplier_retired_fn();
 ALTER TABLE xnode_nodes DROP COLUMN IF EXISTS multiplier_fp;
+CREATE TRIGGER compile_xnode_node_catalog_metadata AFTER UPDATE OF name,country_code,provider_name ON xnode_nodes FOR EACH ROW EXECUTE FUNCTION compile_xnode_node_catalog_metadata_fn();
 
 -- Enable LZ4 TOAST compression on large text/JSON columns (PostgreSQL 14+).
 -- +goose StatementBegin

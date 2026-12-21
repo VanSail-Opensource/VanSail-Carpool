@@ -437,3 +437,8 @@ entries exist); the panel derives the portal keypair, bridges, address and port
 automatically. `XNodeNodes.vue` owns the draft guard, active-entry lock and save
 wiring. `XNodeInventory.vue` displays terminal/entry relationships and
 `dedicatedIpv6` badges.
+
+`XNodeAbusePolicy.vue` edits fleet-wide abuse scoring toggles and policy rules
+with hot-push and built-in `_xnode_block`/`_xnode_warp` status badges.
+`XNodeAbuseMonitor.vue` lists recent abuse events and drift warnings and submits
+manual exempt, de-escalate, unban, or reset overrides.

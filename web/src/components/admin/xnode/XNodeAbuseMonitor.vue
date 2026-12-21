@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import { computed, onMounted, reactive, shallowRef } from 'vue'
 import { adminAdvancedApi, type AbuseEventRecord } from '@/api/advanced'
 import { localizedError, useI18n } from '@/i18n'
@@ -17,6 +18,13 @@ const overrideForm = reactive({
 })
 const sending = shallowRef(false)
 const actionItems = ['exempt', 'deescalate', 'unban', 'reset'].map(value => ({ value, label: value }))
+
+const columns = computed<TableColumn<AbuseEventRecord>[]>(() => [
+  { accessorKey: 'nodeName', header: t('advanced.admin.colNode') },
+  { accessorKey: 'eventType', header: t('advanced.admin.colType') },
+  { accessorKey: 'userId', header: t('advanced.admin.colUser') },
+  { accessorKey: 'createdAt', header: t('advanced.admin.colTime') },
+])
 
 const hasDrift = computed(() => events.value.some(ev => ev.eventType === 'abuse.model_drift'))
 
@@ -79,24 +87,17 @@ onMounted(() => void load())
         <UButton variant="ghost" color="neutral" icon="i-ph-arrow-clockwise" :loading="loading" :aria-label="t('common.refresh')" @click="load" />
       </header>
       <div class="events-wrap">
-        <table class="events-table">
-          <thead>
-            <tr>
-              <th>{{ t('advanced.admin.colNode') }}</th>
-              <th>{{ t('advanced.admin.colType') }}</th>
-              <th>{{ t('advanced.admin.colUser') }}</th>
-              <th>{{ t('advanced.admin.colTime') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="ev in events" :key="ev.id" v-memo="[ev.id, ev.eventType, ev.createdAt]">
-              <td>{{ ev.nodeName }}</td>
-              <td><UBadge :color="ev.eventType === 'abuse.model_drift' ? 'error' : 'neutral'" variant="subtle" size="xs">{{ ev.eventType }}</UBadge></td>
-              <td class="font-mono text-xs">{{ ev.userId || '—' }}</td>
-              <td class="text-xs text-muted whitespace-nowrap">{{ formatDateTime(ev.createdAt) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <UTable :data="events" :columns="columns" class="admin-table" role="region" tabindex="0" :aria-label="t('advanced.admin.eventsTitle')">
+          <template #eventType-cell="{ row }">
+            <UBadge :color="row.original.eventType === 'abuse.model_drift' ? 'error' : 'neutral'" variant="subtle" size="xs">{{ row.original.eventType }}</UBadge>
+          </template>
+          <template #userId-cell="{ row }">
+            <span class="font-mono text-xs">{{ row.original.userId || '—' }}</span>
+          </template>
+          <template #createdAt-cell="{ row }">
+            <span class="text-xs text-muted whitespace-nowrap">{{ formatDateTime(row.original.createdAt) }}</span>
+          </template>
+        </UTable>
       </div>
     </section>
   </section>
@@ -108,6 +109,4 @@ onMounted(() => void load())
 .monitor-card h3 { margin: 0; font-weight: 650; }
 .override-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; }
 .events-wrap { overflow-x: auto; }
-.events-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
-.events-table th, .events-table td { padding: .5rem .65rem; border-bottom: 1px solid var(--line); text-align: start; }
 </style>

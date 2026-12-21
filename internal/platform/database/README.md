@@ -2260,3 +2260,7 @@ unchanged. `XNodePAYGFunding` returns fresh, unordered authorization inputs;
 the controller selects candidates in compiled user order.
 
 - `xnode_diy_templates.go` and `xnode_diy_templates_retry_generated.go` commit encrypted member-owned routing templates into `xnode_member_diy` with optimistic revision checks and `checkAIAssistedWrite` enforcement.
+- `abuse_logs.go` persists and queries member abuse tier transitions, fleet abuse events, and traffic batch deduplication keys.
+- `advanced_features.go` stores per-user Advanced Features enablement, cooldowns, fingerprint profile, and EIM-NAT preferences.
+- `retention_v11.go` runs bounded v1.1 retention pruning across high-churn operational and abuse tables.
+- `storage_health.go` reports PostgreSQL LZ4 TOAST status, BRIN index counts, and table dead-tuple ratios.

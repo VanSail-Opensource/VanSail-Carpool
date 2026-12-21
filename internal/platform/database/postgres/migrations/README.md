@@ -254,3 +254,14 @@ the 15 retired compatibility tables (`abuse_*`, `node_compensation_*`,
 `backup_uploads`, `xnode_period_aliases`, `schema_migrations`,
 `vansail_migration_state`), their 9 indexes, and 12 unused columns across
 `users`, `backup_runs`, `pricing_renewal_quotes`, and `restore_jobs`.
+
+[`00060_advanced_features_and_abuse.sql`](00060_advanced_features_and_abuse.sql)
+adds per-user Advanced Features opt-in/cooldown/network state, member abuse tier
+transition logs, fleet abuse events, and traffic batch deduplication tables.
+
+[`00061_storage_optimization_and_cleanup.sql`](00061_storage_optimization_and_cleanup.sql)
+updates `compile_xnode_node_catalog_metadata_fn` and its trigger before dropping
+the retired `xnode_nodes.multiplier_fp` trigger/column (preserving historical
+rate evidence), enables LZ4 TOAST compression on large columns on PostgreSQL
+14+, tunes fillfactor/autovacuum on high-churn tables, and adds compact BRIN
+indexes for append-only retention scans.

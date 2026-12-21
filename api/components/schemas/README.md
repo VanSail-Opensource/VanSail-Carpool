@@ -140,3 +140,5 @@ The optional global setting field preserves older full-document writers.
 `hourly-policy.yaml`, `hourly-commerce.yaml`, and `hourly-view.yaml` define independent time-billing offers, nullable paid boundaries, and owner-scoped eligibility projections.
 
 `admin-hourly.yaml` defines the zero-charge manual grant request, the credential-free administrator hourly squad projection, and its owner-scoped view; it contains no proxy/period references, generations, activation keys, or fingerprints.
+
+`advanced.yaml` defines Advanced Features state, warning-session, abuse log/breakdown, fleet abuse event/override, and PostgreSQL storage-health schemas.

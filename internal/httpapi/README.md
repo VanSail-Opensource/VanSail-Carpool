@@ -437,3 +437,9 @@ The static handler negotiates `br` (preferred on equal quality) and `gzip` with
 `Vary: Accept-Encoding` and serves the original bytes when neither is accepted.
 `static_cache.go` applies cache lifetimes after the file server resolves the
 response status. `static_encoding.go` selects precompressed representations.
+
+`advanced_member_routes.go` serves human-only member abuse logs, Advanced Features
+status/warning/enable/disable/network settings, abuse score breakdowns, and the
+`/api/v1/xnode/metrics/stream` SSE endpoint. `advanced_admin_routes.go` serves
+administrator abuse policy/events/overrides, per-user advanced controls, and
+database storage health.

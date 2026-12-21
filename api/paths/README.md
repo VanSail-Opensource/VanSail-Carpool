@@ -285,3 +285,7 @@ disabled, never-enrolled node drafts with no deployment, endpoint dependency or
 retained history. Already absent nodes succeed idempotently; ineligible existing
 nodes return 409. Enrolled and historical nodes use the durable removal command
 so routing and accounting drain before cleanup.
+
+`advanced.yaml` documents member abuse-log, Advanced Features, abuse breakdown,
+SSE live-metrics stream, administrator abuse policy/events/overrides, per-user
+advanced control, and database storage-health routes.

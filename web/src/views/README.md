@@ -20,7 +20,13 @@
 - `IPLookupView.vue` composes the member IP Lookup feature.
 - `AdminIPLookupView.vue` composes the standalone administrator IP Lookup settings feature.
 
-`DIYView.vue` is the thin authenticated `/settings/diy` member entry point.
+`DIYView.vue` is the thin authenticated `/advanced/diy` member entry point.
+
+- `AbuseLogsView.vue` displays the member's abuse score summary and tier-transition history.
+- `AdvancedHubView.vue` hosts the human-only Advanced Features opt-in flow (memory-only warning token with 5-second countdown), cooldown notice, backup export on disable, and feature hub links.
+- `AdvancedFingerprintView.vue` configures the member's uniform outbound TLS/network fingerprint profile with fleet capability coverage.
+- `AdvancedEimNatView.vue` configures per-user EIM-NAT with fleet capability coverage.
+- `AdvancedAbuseScoreView.vue` renders the per-node abuse scoring breakdown and formula summary.
 
 - `AdminPricingView.vue`: Thin browser-only route entry composing the modular pricing workspace.
 

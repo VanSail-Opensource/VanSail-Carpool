@@ -88,3 +88,5 @@ than in Vue templates, composables, or API clients.
 `admin-usdt.json` explains retired-account transfers awaiting review.
 
 `xnode.json` provides the accessible group deletion action.
+
+`advanced.json` owns Simplified Chinese copy for Advanced Features opt-in/disable flows, fingerprint and EIM-NAT settings, member abuse logs and score breakdowns, and administrator abuse/storage panels.

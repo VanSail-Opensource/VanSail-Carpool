@@ -70,9 +70,9 @@ func (s *Server) advancedWarningSession(w http.ResponseWriter, r *http.Request) 
 	}
 	privateSubscriptionHeaders(w)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"warningToken":    token,
-		"minReadSeconds":  5,
-		"expiresAt":       expiresAt.UTC(),
+		"warningToken":      token,
+		"minReadSeconds":    5,
+		"expiresAt":         expiresAt.UTC(),
 		"warningAckVersion": xnode.WarningAckVersion,
 	})
 }

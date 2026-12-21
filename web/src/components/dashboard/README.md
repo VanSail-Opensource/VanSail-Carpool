@@ -2,6 +2,8 @@
 
 `MemberMetricValue.vue` transitions changed live numeric values vertically by direction (up for increases, down for decreases) in one accessible DOM node without estimating intermediate usage. `MemberMetricValue.test.ts` covers directional motion and cancellation; `MemberLiveValues.test.ts` covers fresh, unavailable, and active-lease counts.
 
+`AbuseScoreTile.vue` renders the member's peak fleet abuse score, tier badge, and navigation trigger to `/abuse-logs`.
+
 `EntitlementSummary.vue` labels retained purchases as grandfathered fixed-term
 benefits and keeps their existing renewal and paid-successor controls reachable.
 

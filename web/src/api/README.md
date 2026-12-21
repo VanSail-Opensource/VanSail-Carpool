@@ -1,5 +1,7 @@
 # Frontend API
 
+`advanced.ts` exposes signed human-only member endpoints for abuse logs, Advanced Features status/warning/enable/disable/network settings, and abuse score breakdowns, plus administrator abuse policy, events, override, per-user advanced status, and database storage-health clients.
+
 `aiAssistedControl.ts` uses signed member requests to issue a one-time code, list token metadata and revoke individual tokens. All three requests bypass response snapshots and the HTTP cache.
 
 `xnode.ts` exposes typed configuration deletion through the existing signed

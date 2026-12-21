@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { onMounted, shallowRef } from 'vue'
+import type { TableColumn } from '@nuxt/ui'
+import { computed, onMounted, shallowRef } from 'vue'
 import { adminAdvancedApi, type StorageHealthSnapshot } from '@/api/advanced'
 import { localizedError, useI18n } from '@/i18n'
 import { formatBytes } from '@/utils/format'
+
+type StorageRow = StorageHealthSnapshot['tables'][number]
 
 const { t } = useI18n()
 const snapshot = shallowRef<StorageHealthSnapshot | null>(null)
 const loading = shallowRef(true)
 const error = shallowRef<string | null>(null)
+
+const columns = computed<TableColumn<StorageRow>[]>(() => [
+  { accessorKey: 'table', header: t('advanced.admin.colTable') },
+  { id: 'size', header: t('advanced.admin.colSize') },
+  { accessorKey: 'liveTuples', header: t('advanced.admin.colLive') },
+  { accessorKey: 'deadTuples', header: t('advanced.admin.colDead') },
+  { id: 'deadRatio', header: t('advanced.admin.deadRatio') },
+])
 
 async function load(): Promise<void> {
   loading.value = true
@@ -47,31 +58,26 @@ onMounted(() => void load())
     </header>
     <UAlert v-if="error" color="warning" variant="soft" :title="error" />
     <div v-if="snapshot?.tables.length" class="storage-table-wrap">
-      <table class="storage-table">
-        <thead>
-          <tr>
-            <th>{{ t('advanced.admin.colTable') }}</th>
-            <th>{{ t('advanced.admin.colSize') }}</th>
-            <th>{{ t('advanced.admin.colLive') }}</th>
-            <th>{{ t('advanced.admin.colDead') }}</th>
-            <th>{{ t('advanced.admin.deadRatio') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in snapshot.tables" :key="row.table" v-memo="[row.table, row.totalBytes, row.deadRatioPct, row.needsAttention]">
-            <td class="font-mono text-xs">{{ row.table }}</td>
-            <td class="font-mono text-xs">{{ sizeLabel(row.totalBytes) }}</td>
-            <td class="font-mono text-xs">{{ row.liveTuples }}</td>
-            <td class="font-mono text-xs">{{ row.deadTuples }}</td>
-            <td class="font-mono text-xs">
-              <span>{{ row.deadRatioPct.toFixed(1) }}%</span>
-              <UBadge v-if="row.needsAttention" color="warning" variant="subtle" size="xs" class="ms-1.5">
-                {{ t('advanced.admin.needsAttention') }}
-              </UBadge>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <UTable :data="snapshot.tables" :columns="columns" class="admin-table" role="region" tabindex="0" :aria-label="t('advanced.admin.storageTitle')">
+        <template #table-cell="{ row }">
+          <span class="font-mono text-xs">{{ row.original.table }}</span>
+        </template>
+        <template #size-cell="{ row }">
+          <span class="font-mono text-xs">{{ sizeLabel(row.original.totalBytes) }}</span>
+        </template>
+        <template #liveTuples-cell="{ row }">
+          <span class="font-mono text-xs">{{ row.original.liveTuples }}</span>
+        </template>
+        <template #deadTuples-cell="{ row }">
+          <span class="font-mono text-xs">{{ row.original.deadTuples }}</span>
+        </template>
+        <template #deadRatio-cell="{ row }">
+          <span class="font-mono text-xs">{{ row.original.deadRatioPct.toFixed(1) }}%</span>
+          <UBadge v-if="row.original.needsAttention" color="warning" variant="subtle" size="xs" class="ms-1.5">
+            {{ t('advanced.admin.needsAttention') }}
+          </UBadge>
+        </template>
+      </UTable>
     </div>
   </section>
 </template>
@@ -80,6 +86,4 @@ onMounted(() => void load())
 .storage-health-card { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); margin-bottom: 1rem; }
 .storage-health-card h3 { margin: 0; font-size: .95rem; font-weight: 650; }
 .storage-table-wrap { overflow-x: auto; }
-.storage-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
-.storage-table th, .storage-table td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); text-align: start; }
 </style>

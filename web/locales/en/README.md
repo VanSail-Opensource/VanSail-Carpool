@@ -88,3 +88,5 @@ in parity with the matching `zh-CN` file and preserve `{placeholder}` names.
 `admin-usdt.json` explains retired-account transfers awaiting review.
 
 `xnode.json` provides the accessible group deletion action.
+
+`advanced.json` owns English copy for Advanced Features opt-in/disable flows, fingerprint and EIM-NAT settings, member abuse logs and score breakdowns, and administrator abuse/storage panels.

@@ -1,15 +1,31 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import { computed, onMounted, shallowRef } from 'vue'
 import { advancedApi, type AbuseBreakdownView } from '@/api/advanced'
 import { abuseTierMeta } from '@/components/dashboard/liveMetricItems'
 import LoadingPlaceholder from '@/components/common/LoadingPlaceholder.vue'
 import { localizedError, useI18n } from '@/i18n'
 
+interface BreakdownRow {
+  key: string
+  label: string
+  raw: number
+  threshold: number
+  phi: number
+}
+
 const { t } = useI18n()
 const view = shallowRef<AbuseBreakdownView | null>(null)
 const selectedNode = shallowRef('')
 const loading = shallowRef(true)
 const error = shallowRef<string | null>(null)
+
+const columns = computed<TableColumn<BreakdownRow>[]>(() => [
+  { accessorKey: 'label', header: t('advanced.abuseScore.metric') },
+  { id: 'raw', header: t('advanced.abuseScore.raw') },
+  { id: 'threshold', header: t('advanced.abuseScore.threshold') },
+  { id: 'phi', header: t('advanced.abuseScore.contribution') },
+])
 
 async function load(): Promise<void> {
   loading.value = true
@@ -34,7 +50,7 @@ const metricKeys = [
   'udpPortFanout', 'activeConns', 'failedHandshakeRate', 'uploadRatio', 'p2pHits',
 ] as const
 
-const rows = computed(() => {
+const rows = computed<BreakdownRow[]>(() => {
   const snap = (activeNode.value?.snapshot ?? {}) as Record<string, unknown>
   const raw = (snap.raw ?? {}) as Record<string, number>
   const contrib = (snap.phi ?? {}) as Record<string, number>
@@ -86,24 +102,17 @@ onMounted(() => void load())
       <p v-if="!view.nodes.length" class="text-sm text-muted">{{ t('advanced.abuseScore.noNodes') }}</p>
       <template v-else>
         <div class="bd-table-wrap">
-          <table class="bd-table">
-            <thead>
-              <tr>
-                <th>{{ t('advanced.abuseScore.metric') }}</th>
-                <th>{{ t('advanced.abuseScore.raw') }}</th>
-                <th>{{ t('advanced.abuseScore.threshold') }}</th>
-                <th>{{ t('advanced.abuseScore.contribution') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="row in rows" :key="row.key">
-                <td>{{ row.label }}</td>
-                <td class="font-mono">{{ Number(row.raw).toFixed(2) }}</td>
-                <td class="font-mono">{{ Number(row.threshold).toFixed(2) }}</td>
-                <td class="font-mono">{{ Number(row.phi).toFixed(3) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <UTable :data="rows" :columns="columns" class="bd-table" role="region" tabindex="0" :aria-label="t('advanced.abuseScore.breakdownTitle')">
+            <template #raw-cell="{ row }">
+              <span class="font-mono">{{ Number(row.original.raw).toFixed(2) }}</span>
+            </template>
+            <template #threshold-cell="{ row }">
+              <span class="font-mono">{{ Number(row.original.threshold).toFixed(2) }}</span>
+            </template>
+            <template #phi-cell="{ row }">
+              <span class="font-mono">{{ Number(row.original.phi).toFixed(3) }}</span>
+            </template>
+          </UTable>
         </div>
 
         <section class="bd-formula">
@@ -129,8 +138,6 @@ onMounted(() => void load())
 .bd-hero[data-tone='darkred'] { --tier-color: #dc2626; }
 .bd-score { font: 700 2rem/1 var(--font-mono); color: var(--tier-color); }
 .bd-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
-.bd-table { width: 100%; border-collapse: collapse; font-size: .84rem; }
-.bd-table th, .bd-table td { padding: .6rem .8rem; border-bottom: 1px solid var(--line); text-align: start; }
 .bd-formula { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised); }
 .bd-formula h2 { margin: 0; font-size: .95rem; font-weight: 650; }
 .bd-formula ol { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .35rem; font-family: var(--font-mono); font-size: .8rem; color: var(--text-muted); }
