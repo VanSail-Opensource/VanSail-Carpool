@@ -73,7 +73,7 @@ func (s *Service) refreshDDNSRoutes(ctx context.Context, state DDNSChangeState, 
 		key := sha256.Sum256([]byte(fmt.Sprintf("%d:%d:%s", plan.ProxyUserID, plan.Revision, input.dependencies)))
 		requestKey := fmt.Sprintf("routing-refresh-%x", key[:20])
 		if identity.UserID != "" {
-			_, err = s.QueueOwnedRouting(ctx, identity.UserID, requestKey, plan.Revision, doc.Choices)
+			_, err = s.queueOwnedRouting(ctx, identity.UserID, requestKey, plan.Revision, doc.Choices)
 		} else {
 			// Standalone plans use the same graph preparation and barriers,
 			// attributed to the DDNS administrator without inventing a member.

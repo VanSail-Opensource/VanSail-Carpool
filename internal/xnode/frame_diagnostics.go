@@ -36,7 +36,8 @@ func frameErrorCause(err error) string {
 		{context.DeadlineExceeded, "deadline"}, {context.Canceled, "cancelled"},
 		{sql.ErrNoRows, "missing_record"}, {ErrNotFound, "missing_record"},
 		{ErrInvalid, "invalid_input"}, {ErrConflict, "state_conflict"},
-		{ErrUnavailable, "unavailable"},
+		{ErrUnavailable, "unavailable"}, {ErrAdvancedRequired, "advanced_required"},
+		{ErrAIAssistedForbidden, "forbidden"},
 	} {
 		if errors.Is(err, item.err) {
 			return item.code

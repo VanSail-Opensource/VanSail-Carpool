@@ -86,7 +86,7 @@ func (s *Service) reconcileRoutingPlans(ctx context.Context, forceWake ...bool) 
 	}
 	return errors.Join(deferred, routingRefreshAll(requests, func(request routingRefreshRequest) error {
 		key := sha256.Sum256([]byte(fmt.Sprintf("%d:%d:%s", request.plan.ProxyUserID, request.plan.Revision, request.dependencies)))
-		_, err := s.QueueOwnedRouting(ctx, request.identity.UserID, fmt.Sprintf("routing-refresh-%x", key[:20]), request.plan.Revision, request.document.Choices)
+		_, err := s.queueOwnedRouting(ctx, request.identity.UserID, fmt.Sprintf("routing-refresh-%x", key[:20]), request.plan.Revision, request.document.Choices)
 		return err
 	}))
 }

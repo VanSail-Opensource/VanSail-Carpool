@@ -74,6 +74,13 @@ func (s *Service) QueueOwnedRouting(ctx context.Context, user, key string, revis
 	if err := s.requireAdvancedEnabled(ctx, user); err != nil {
 		return model.OperationReceipt{}, err
 	}
+	return s.queueOwnedRouting(ctx, user, key, revision, choices)
+}
+
+// queueOwnedRouting commits a prepared routing generation for an existing owner.
+// System reconciliation and DDNS refreshes call this directly so pre-existing
+// plans keep converging even when a member has not opted into advanced features.
+func (s *Service) queueOwnedRouting(ctx context.Context, user, key string, revision int64, choices []RoutingChoice) (model.OperationReceipt, error) {
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	if choices == nil {
