@@ -93,10 +93,21 @@ func modeScopedRoutingChoice(choice RoutingChoice) bool {
 func accessibleRoutingChoices(choices []RoutingChoice, in routingInput, keepCombo bool) []RoutingChoice {
 	kept := make([]RoutingChoice, 0, len(choices))
 	for _, choice := range choices {
-		source, target := in.byEndpoint[choice.InboundEndpointID], in.byEndpoint[choice.OutboundEndpointID]
+		source := in.byEndpoint[choice.InboundEndpointID]
 		if choice.InboundEndpointID == "" {
 			source = in.endpoints[choice.InboundNodeID]
 		}
+		if isBuiltinOutbound(choice) {
+			if source.ID != "" && source.NodeID == choice.InboundNodeID {
+				kept = append(kept, choice)
+				continue
+			}
+			if keepCombo && !modeScopedRoutingChoice(choice) {
+				kept = append(kept, choice)
+			}
+			continue
+		}
+		target := in.byEndpoint[choice.OutboundEndpointID]
 		if choice.OutboundEndpointID == "" {
 			target = in.endpoints[choice.OutboundNodeID]
 		}

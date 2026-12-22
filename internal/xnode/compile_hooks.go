@@ -16,20 +16,21 @@ const (
 // applyDedicatedEgress appends generated egress rules after all
 // administrator-authored and member-chosen rules. Explicit rules therefore keep
 // precedence; unmatched traffic receives the automatic default.
-func (s *Service) applyDedicatedEgress(ctx context.Context, node Node, users []wire.User, native map[string]any, outs, rules []any, entryPortal bool) ([]any, []any, error) {
+func (s *Service) applyDedicatedEgress(ctx context.Context, node Node, users []wire.User, native map[string]any, outs, rules []any, entryPortal bool) ([]any, []any, map[string]wire.ReverseBridgePolicy, error) {
 	if node.Mode == "" {
 		node.Mode = NodeModeNormal
 	}
 	if node.Mode == NodeModeReverseProxy {
 		if !node.Enabled || node.RetiredAt != nil || node.RemovingAt != nil {
-			return outs, rules, nil
+			return outs, rules, nil, nil
 		}
 		return s.applyReverseTerminalEgress(ctx, node, native, outs, rules)
 	}
 	if entryPortal {
-		return outs, rules, nil
+		return outs, rules, nil, nil
 	}
-	return s.applyDedicatedIPv6(ctx, node, users, native, outs, rules)
+	outs, rules, err := s.applyDedicatedIPv6(ctx, node, users, native, outs, rules)
+	return outs, rules, nil, err
 }
 
 func (s *Service) applyDedicatedIPv6(ctx context.Context, node Node, users []wire.User, native map[string]any, outs, rules []any) ([]any, []any, error) {

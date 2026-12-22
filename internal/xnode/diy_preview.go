@@ -7,6 +7,7 @@ import (
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/routingmatch"
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/subscription"
+	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
 func (s *Service) PreviewOwnedDIY(ctx context.Context, user string, input DIYWrite) (DIYPreview, error) {
@@ -40,8 +41,11 @@ func (s *Service) PreviewOwnedDIY(ctx context.Context, user string, input DIYWri
 		paths, err := s.PreviewOwnedRouting(ctx, user, input.Choices)
 		if err != nil {
 			var diagnostic *routingmatch.Diagnostic
+			var capErr *CapabilityError
 			if errors.As(err, &diagnostic) {
 				result.FieldErrors["routing"] = diagnostic.Code
+			} else if errors.As(err, &capErr) && capErr.Capability == wire.WarpOutboundCapability {
+				result.FieldErrors["routing"] = "routing_warp_unsupported"
 			} else {
 				result.FieldErrors["routing"] = "routing_endpoint_unavailable"
 			}

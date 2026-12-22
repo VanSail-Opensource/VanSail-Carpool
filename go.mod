@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	filippo.io/edwards25519 v1.2.0
 	github.com/RoaringBitmap/roaring/v2 v2.33.2
-	github.com/VanSail-Opensource/X-Node v1.0.2-0.20261221144424-6ff65b580da4
+	github.com/VanSail-Opensource/X-Node v1.0.2-0.20261222103554-d4e440090c57
 	github.com/ghodss/yaml v1.0.1-0.20220118164431-d8423dcdf344
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/google/uuid v1.6.0

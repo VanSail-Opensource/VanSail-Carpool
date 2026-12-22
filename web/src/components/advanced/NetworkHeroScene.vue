@@ -8,16 +8,24 @@ const props = defineProps<{
   active?: boolean
 }>()
 
-const baseOs = computed(() => (props.profile ?? 'off').replace(/_cellular$/, ''))
+const baseOs = computed(() => {
+  const raw = props.profile ?? 'off'
+  if (raw === 'adaptive' || raw === 'adaptive_wifi' || raw === 'adaptive_cellular') return 'adaptive'
+  const stripped = raw.replace(/_cellular$/, '')
+  if (stripped === 'macos' || stripped === 'ios') return 'apple'
+  if (stripped === 'android') return 'linux'
+  return stripped
+})
 const isCellular = computed(() => props.cellular ?? Boolean(props.profile?.endsWith('_cellular')))
+const isAdaptive = computed(() => baseOs.value === 'adaptive')
 
 const fpBars = computed(() => {
-  const mss = isCellular.value ? 0.68 : 0.94
+  const mss = props.profile === 'adaptive' ? 0.84 : isCellular.value ? 0.68 : 0.94
   switch (baseOs.value) {
     case 'win11': return { ttl: 0.88, mss, win: 0.72 }
-    case 'macos': return { ttl: 0.48, mss, win: 0.58 }
-    case 'ios': return { ttl: 0.48, mss, win: 0.58 }
-    case 'android': return { ttl: 0.48, mss, win: 0.66 }
+    case 'apple': return { ttl: 0.48, mss, win: 0.58 }
+    case 'linux': return { ttl: 0.48, mss, win: 0.66 }
+    case 'adaptive': return { ttl: 0.76, mss, win: 0.82 }
     default: return { ttl: 0.36, mss: 0.6, win: 0.44 }
   }
 })
@@ -67,6 +75,9 @@ const fpBars = computed(() => {
       <path d="M180 86 Q188 92 180 98" class="cell-wave cell-wave--1" />
       <path d="M186 82 Q198 92 186 102" class="cell-wave cell-wave--2" />
       <circle cx="173" cy="92" r="2.2" fill="#90d4b2" stroke="none" />
+    </g>
+    <g v-else-if="isAdaptive" class="cell-waves" stroke="#90d4b2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M172 92 H192 M177 87 L172 92 L177 97 M187 87 L192 92 L187 97" class="cell-wave cell-wave--1" />
     </g>
   </svg>
 

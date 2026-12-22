@@ -2,7 +2,6 @@ package xnode
 
 import (
 	"context"
-	"slices"
 
 	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/upstreamqueue"
 	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
@@ -119,21 +118,6 @@ func (m *Master) sendTelemetryResync(peer *agentPeer, reason string) {
 	_ = upstreamqueue.Execute(peer.ctx, peer.queue, func(context.Context) error {
 		return peer.socket.WriteJSON(msg)
 	})
-}
-
-func (m *Master) nodeAdvancedCounts() (total, fpCapable, eimCapable int) {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	for _, snap := range m.live {
-		total++
-		if slices.Contains(snap.hello.Capabilities, wire.FingerprintCapability) {
-			fpCapable++
-		}
-		if slices.Contains(snap.hello.Capabilities, wire.PerUserEIMNATCapability) {
-			eimCapable++
-		}
-	}
-	return total, fpCapable, eimCapable
 }
 
 func (m *Master) receiveAbuseTierTransition(ctx context.Context, peer *agentPeer, message wire.Message) error {

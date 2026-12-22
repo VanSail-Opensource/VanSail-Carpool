@@ -43,7 +43,8 @@
       "routing_loop": "这些条件会形成路由环路，请修改目标节点或匹配条件。",
       "routing_overlap_unproven": "无法证明匹配条件互斥，请使用更明确的域名、IP 或端口条件。",
       "routing_analysis_limit": "路由图超出安全分析上限，请简化规则或选择器。",
-      "routing_invalid_rule": "每条规则须使用唯一 ID，并选择两个不同且有访问权限的节点。"
+      "routing_invalid_rule": "每条规则须使用唯一 ID，并选择两个不同且有访问权限的节点。",
+      "routing_warp_unsupported": "所选入站节点暂不支持内置 WARP 出站，请先启用 WARP 或改选其他节点。"
     },
     "templateDetails": "模板详情",
     "templateDetailsHint": "不同匹配类别之间为且，同一类别中的条目之间为或。",

@@ -52,16 +52,35 @@ func (s *Service) checkRoutingConfig(ctx context.Context, node string, plan Rout
 			choices = append(choices, old.Choices...)
 		}
 		for _, choice := range choices {
-			if choice.OutboundKind == OutboundKindBlock || choice.OutboundNodeID == OutboundNodeBlock || choice.OutboundKind == OutboundKindWarp || choice.OutboundNodeID == OutboundNodeWarp {
+			if isBuiltinOutbound(choice) {
 				builtinTag := wire.BuiltinBlockOutboundTag
 				if choice.OutboundKind == OutboundKindWarp || choice.OutboundNodeID == OutboundNodeWarp {
 					builtinTag = wire.BuiltinWarpOutboundTag
 				}
-				matcher := userMatcher(identity.ProxyUserID)
 				for _, rule := range native.Routing.Rules {
-					if rule["outboundTag"] == builtinTag {
-						if users, ok := rule["user"].([]any); ok && slices.ContainsFunc(users, func(v any) bool { return v == matcher }) {
+					if rule["outboundTag"] != builtinTag {
+						continue
+					}
+					users, _ := rule["user"].([]any)
+					for _, raw := range users {
+						matcher, ok := raw.(string)
+						if !ok {
+							continue
+						}
+						if matcher == userMatcher(identity.ProxyUserID) {
 							return fmt.Errorf("routing_revocation_missing: %w", ErrConflict)
+						}
+						for _, user := range config.Users {
+							if matcher != userMatcher(int64(user.ID)) {
+								continue
+							}
+							owner, err := s.repo.XNodeIdentity(ctx, int64(user.ID))
+							if err != nil {
+								return err
+							}
+							if owner.MemberOwnerID() == identity.MemberOwnerID() {
+								return fmt.Errorf("routing_revocation_missing: %w", ErrConflict)
+							}
 						}
 					}
 				}

@@ -89,6 +89,7 @@ func (m *Master) syncNodeLocked(ctx context.Context, peer *agentPeer, req peerSy
 	if err != nil {
 		return false, syncFailure("access", err)
 	}
+	config = downgradeUnsupportedFingerprintFields(config, hello.Capabilities)
 	prepared, err := m.prepareAuthorizationWire(peer, config, hello.Capabilities, freshAuthority)
 	if err != nil {
 		return false, syncFailure("wire", err)

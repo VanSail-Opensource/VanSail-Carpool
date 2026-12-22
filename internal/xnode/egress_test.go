@@ -120,11 +120,11 @@ func TestDedicatedIPv6AddsPerMemberULAOutboundAndRule(t *testing.T) {
 	rules := []any{}
 	native := map[string]any{"inbounds": []any{}}
 	// Normal nodes without DedicatedIPv6 enabled stay unchanged even for members with Telegram IDs.
-	plainOuts, plainRules, err := service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal, DedicatedIPv6: false}, []wire.User{{ID: 7}, {ID: int(paygID)}}, native, outs, rules, false)
+	plainOuts, plainRules, _, err := service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal, DedicatedIPv6: false}, []wire.User{{ID: 7}, {ID: int(paygID)}}, native, outs, rules, false)
 	if err != nil || len(plainOuts) != 1 || len(plainRules) != 0 {
 		t.Fatalf("disabled egress = %d outbounds %d rules, %v", len(plainOuts), len(plainRules), err)
 	}
-	outs, rules, err = service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal, DedicatedIPv6: true}, []wire.User{{ID: 7}, {ID: int(paygID)}}, native, outs, rules, false)
+	outs, rules, _, err = service.applyDedicatedEgress(context.Background(), Node{ID: "node", Mode: NodeModeNormal, DedicatedIPv6: true}, []wire.User{{ID: 7}, {ID: int(paygID)}}, native, outs, rules, false)
 	if err != nil || len(outs) != 3 || len(rules) != 2 {
 		t.Fatalf("egress = %d outbounds %d rules, %v", len(outs), len(rules), err)
 	}

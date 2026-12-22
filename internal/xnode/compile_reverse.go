@@ -113,28 +113,29 @@ func (s *Service) applyReverseEntryPortal(ctx context.Context, node Node, users 
 	return users, rules, true, nil
 }
 
-// applyReverseTerminalEgress renders one reverse outbound and one dedicated ULA
-// outbound per active entry member. The terminal never needs manual credentials.
-func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, native map[string]any, outs, rules []any) ([]any, []any, error) {
+// applyReverseTerminalEgress renders one reverse outbound, one dedicated ULA
+// outbound, and one egress policy entry per active entry member.
+func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, native map[string]any, outs, rules []any) ([]any, []any, map[string]wire.ReverseBridgePolicy, error) {
 	entry, err := s.repo.XNodeNode(ctx, node.EntryNodeID)
 	if err != nil || entry.ID == node.ID || entry.Mode == NodeModeReverseProxy || !entry.Enabled || entry.RetiredAt != nil || entry.RemovingAt != nil {
-		return nil, nil, ErrInvalid
+		return nil, nil, nil, ErrInvalid
 	}
 	entryConfig, err := s.compileEntry(ctx, entry.ID)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	address, err := s.entryAddress(ctx, entry.ID)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	_, clientEncryption, err := s.reversePortalKeypair(entry.ID)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	outs, directTag := ensureIPv4Default(outs)
 	used := outboundTags(outs)
 	seen := map[int64]bool{}
+	var policies map[string]wire.ReverseBridgePolicy
 	ulaInjected := false
 	for _, user := range entryConfig.Users {
 		proxyID := int64(user.ID)
@@ -143,7 +144,7 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 		}
 		identity, err := s.repo.XNodeIdentity(ctx, proxyID)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if identity.MemberOwnerID() == "" {
 			continue
@@ -151,11 +152,11 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 		seen[proxyID] = true
 		uuid, tag, err := s.reverseBridge(node.ID, proxyID)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		clientTag := nodeReverseClientPrefix + strconv.FormatInt(proxyID, 10)
 		if used[clientTag] {
-			return nil, nil, ErrInvalid
+			return nil, nil, nil, ErrInvalid
 		}
 		used[clientTag] = true
 		outs = append(outs, map[string]any{"tag": clientTag, "protocol": "vless", "settings": map[string]any{
@@ -164,24 +165,34 @@ func (s *Service) applyReverseTerminalEgress(ctx context.Context, node Node, nat
 				"enabled": true, "destOverride": []string{"http", "tls", "quic"}, "metadataOnly": false, "routeOnly": false,
 			}},
 		}})
+		if fp := wire.NormalizeFingerprintProfile(user.FingerprintProfile); fp != wire.FingerprintOff || user.EIMNATEnabled {
+			if policies == nil {
+				policies = make(map[string]wire.ReverseBridgePolicy)
+			}
+			policies[tag] = wire.ReverseBridgePolicy{
+				UserID:             user.ID,
+				FingerprintProfile: fp,
+				EIMNATEnabled:      user.EIMNATEnabled,
+			}
+		}
 		var telegramID int64
 		var includeULA bool
 		if node.DedicatedIPv6 {
 			var err error
 			telegramID, includeULA, err = s.memberTelegramID(ctx, proxyID)
 			if err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 		}
 		var memberULA bool
 		outs, rules, memberULA, err = appendReverseMemberEgress(outs, rules, used, tag, directTag, proxyID, telegramID, includeULA)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		ulaInjected = ulaInjected || memberULA
 	}
 	if ulaInjected {
 		ensureRoutingDomainStrategy(native, "IPIfNonMatch")
 	}
-	return outs, rules, nil
+	return outs, rules, policies, nil
 }

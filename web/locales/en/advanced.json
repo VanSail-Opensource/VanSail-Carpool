@@ -41,26 +41,51 @@
     },
     "fingerprint": {
       "title": "Fingerprint Emulation",
-      "uniformNotice": "Applies uniformly across all nodes and destination IPs for your session.",
+      "uniformNotice": "Applies uniformly across direct and reverse-proxy nodes for your session.",
       "coverage": "{capable} / {total} nodes support L2 eBPF emulation",
-      "osGroup": "Operating System Profile",
+      "osGroup": "Operating System / Mode",
       "networkGroup": "Network Link Profile",
+      "recommended": "Recommended",
+      "disabledNotice": "Enable Advanced Features in the hub before changing fingerprint emulation.",
+      "resetChanges": "Discard",
       "network": {
-        "normal": { "title": "Normal (Wi-Fi / Ethernet)", "desc": "MTU 1500 · MSS 1460 (IPv4) / 1440 (IPv6)" },
-        "cellular": { "title": "Cellular (4G / 5G)", "desc": "Mobile carrier MTU · MSS 1360 (IPv4) / 1220 (IPv6)" }
+        "passthrough": { "title": "Follow Client", "desc": "Client MSS (±20 cross-family) · MTU safe" },
+        "normal": { "title": "Wi-Fi / Ethernet", "desc": "MTU 1500 · MSS 1460 / 1440" },
+        "cellular": { "title": "Cellular (4G / 5G)", "desc": "Mobile MTU · MSS 1360 / 1220" }
       },
       "previewTitle": "Wire SYN Preview",
+      "adaptivePreviewTitle": "Live Client Mirroring",
+      "mirrorBadge": "Dynamic SYN",
+      "adaptiveMssLabel": "Active MSS Policy",
+      "adaptiveFallbackNote": "Entry nodes relay snapshots in memory to bound reverse-proxy exits. UDP/QUIC reuses recent TCP observations (10m) or falls back to off without blocking connections.",
+      "mirrorFields": {
+        "ttl": "TTL / Hop Limit",
+        "ipid": "DF & IPv4 IPID=0",
+        "dscp": "DSCP (ECN kept)",
+        "flowLabel": "IPv6 Flow Label",
+        "options": "40B TCP Options",
+        "wscale": "WScale (cap ≤ 8)",
+        "timestamps": "TSval / TSecr",
+        "ephemeral": "Ephemeral Ports"
+      },
+      "staticSpecs": {
+        "ttl": "TTL",
+        "win": "Window",
+        "mss": "MSS v4 / v6",
+        "wscale": "WScale",
+        "ports": "Source Ports"
+      },
       "ja4tLabel": "JA4T (IPv4)",
       "optionsLabel": "TCP Options Order",
-      "xnuNote": "iOS and macOS share Apple XNU TCP option layout (2-1-3-1-1-8-4-0-0). WScale follows each host's kernel tcp_rmem for lossless flow control.",
+      "xnuNote": "Unified Apple profile for macOS and iOS (XNU layout 2-1-3-1-1-8-4-0-0, IPID 0). WScale follows each host's tcp_rmem for lossless flow control.",
+      "staticNote": "WScale follows each host's tcp_rmem for lossless flow control. Non-passthrough TCP options (TFO, MPTCP, MD5) are sanitized safely.",
       "unsaved": "Unsaved changes",
       "profiles": {
         "off": { "title": "Off (Default)", "desc": "Preserve kernel default socket and SYN parameters." },
+        "adaptive": { "title": "Adaptive (Mirror Client)", "desc": "Capture and mirror your real device's TCP/IP SYN stack per connection." },
         "win11": { "title": "Windows 11", "desc": "TTL 128, win 64240, timestamps stripped." },
-        "macos": { "title": "macOS", "desc": "TTL 64, IPID 0, Apple XNU option order." },
-        "ios": { "title": "iOS", "desc": "TTL 64, IPID 0, iPhone XNU option order." },
-        "android": { "title": "Android", "desc": "TTL 64, Linux/Android option order." },
-        "android_cellular": { "title": "Android (Cellular)", "desc": "TTL 64, Linux/Android option order on cellular MSS." }
+        "apple": { "title": "Apple (macOS / iOS)", "desc": "TTL 64, IPID 0, unified XNU option order." },
+        "linux": { "title": "Linux / Android", "desc": "TTL 64, standard Linux TCP option order." }
       }
     },
     "eimNat": {

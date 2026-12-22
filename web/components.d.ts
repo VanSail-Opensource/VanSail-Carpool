@@ -153,6 +153,7 @@ declare module 'vue' {
     EntitlementSummary: typeof import('./src/components/dashboard/EntitlementSummary.vue')['default']
     ExploreModeHero: typeof import('./src/components/catalog/ExploreModeHero.vue')['default']
     FingerprintNetworkSwitch: typeof import('./src/components/advanced/FingerprintNetworkSwitch.vue')['default']
+    FingerprintOsSelector: typeof import('./src/components/advanced/FingerprintOsSelector.vue')['default']
     FingerprintPreview: typeof import('./src/components/advanced/FingerprintPreview.vue')['default']
     FirewallFilterCondition: typeof import('./src/components/admin/xnode/FirewallFilterCondition.vue')['default']
     FirewallFilterGroup: typeof import('./src/components/admin/xnode/FirewallFilterGroup.vue')['default']

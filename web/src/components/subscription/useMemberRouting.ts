@@ -10,7 +10,7 @@ export const OUTBOUND_BLOCK_NODE = '__block__'
 export const OUTBOUND_WARP_NODE = '__warp__'
 
 export function routingError(caught: unknown, choices: RoutingChoice[] = []) {
-  const codes = ['routing_loop', 'routing_overlap_unproven', 'routing_analysis_limit', 'routing_invalid_rule', 'routing_context_unproven', 'routing_endpoint_unavailable']
+  const codes = ['routing_loop', 'routing_overlap_unproven', 'routing_analysis_limit', 'routing_invalid_rule', 'routing_context_unproven', 'routing_endpoint_unavailable', 'routing_warp_unsupported']
   if (!(caught instanceof ApiError) || !codes.includes(caught.code)) return localizedError(caught, 'managedRouting.saveFailed')
   const indices = (caught.details?.rules?.split(',') ?? []).map(id => choices.findIndex(c => c.id === id) + 1).filter(index => index > 0)
   const message = t(`managedRouting.errors.${caught.code}`)
@@ -76,7 +76,9 @@ export function useMemberRouting(options?: { initial: () => RoutingView | undefi
   const canSave = computed(() => !!current.value && !loading.value && !locked.value && !previewing.value && !previewError.value && !error.value && choices.value.every(c => {
     if (!c.inboundEndpointId || !c.inboundNodeId || !c.templateId) return false
     if (c.outboundKind === 'block' || c.outboundNodeId === OUTBOUND_BLOCK_NODE) return true
-    if (c.outboundKind === 'warp' || c.outboundNodeId === OUTBOUND_WARP_NODE) return true
+    if (c.outboundKind === 'warp' || c.outboundNodeId === OUTBOUND_WARP_NODE) {
+      return Boolean(current.value?.nodes.find(n => n.id === c.inboundNodeId)?.warpCapable)
+    }
     return Boolean(c.outboundEndpointId && c.outboundNodeId && c.inboundNodeId !== c.outboundNodeId)
   }))
 

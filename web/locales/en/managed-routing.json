@@ -43,7 +43,8 @@
       "routing_loop": "These conditions create a routing loop. Change the destination or matchers.",
       "routing_overlap_unproven": "The matcher overlap could not be proven safe. Use more specific domain, IP or port conditions.",
       "routing_analysis_limit": "This graph exceeds the safety analysis limit. Simplify its rules or selectors.",
-      "routing_invalid_rule": "Each rule needs a unique ID and two different accessible nodes."
+      "routing_invalid_rule": "Each rule needs a unique ID and two different accessible nodes.",
+      "routing_warp_unsupported": "The selected inbound node does not support the built-in WARP outbound. Enable WARP or pick another node."
     },
     "templateDetails": "Template details",
     "templateDetailsHint": "Match categories combine with AND; entries in each category combine with OR.",

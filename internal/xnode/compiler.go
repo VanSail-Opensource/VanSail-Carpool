@@ -178,7 +178,8 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err != nil {
 		return wire.Config{}, err
 	}
-	outs, rules, err = s.applyDedicatedEgress(ctx, node, users, native, outs, rules, portalInjected)
+	var reversePolicies map[string]wire.ReverseBridgePolicy
+	outs, rules, reversePolicies, err = s.applyDedicatedEgress(ctx, node, users, native, outs, rules, portalInjected)
 	if err != nil {
 		return wire.Config{}, err
 	}
@@ -189,7 +190,7 @@ func (s *Service) compile(ctx context.Context, nodeID string, replacement *Confi
 	if err != nil {
 		return wire.Config{}, err
 	}
-	config := wire.Config{Xray: nativeJSON, Users: users, Providers: global.Providers, Certificates: settings.Certificates, InboundCertificates: settings.InboundCertificates, DDNS: settings.DDNS, DNS: settings.DNS, Firewall: settings.Firewall, BlockedPorts: ports, AssetHashes: hashes, Updates: global.Updates, Torrent: global.Torrent, MemberOutbounds: memberTags, AbusePolicy: global.AbusePolicy, Warp: global.Warp}
+	config := wire.Config{Xray: nativeJSON, Users: users, Providers: global.Providers, Certificates: settings.Certificates, InboundCertificates: settings.InboundCertificates, DDNS: settings.DDNS, DNS: settings.DNS, Firewall: settings.Firewall, BlockedPorts: ports, AssetHashes: hashes, Updates: global.Updates, Torrent: global.Torrent, MemberOutbounds: memberTags, AbusePolicy: global.AbusePolicy, Warp: global.Warp, ReverseBridgePolicies: reversePolicies}
 	config.BlockedDomains = global.BlockedDomains
 	if portalInjected && !slices.Contains(config.Firewall.TCPPorts, AutoReversePortalPort) {
 		config.Firewall.TCPPorts = append(config.Firewall.TCPPorts, AutoReversePortalPort)

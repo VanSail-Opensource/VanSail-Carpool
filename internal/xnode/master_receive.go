@@ -111,6 +111,8 @@ func (m *Master) receive(ctx context.Context, peer *agentPeer, message wire.Mess
 		return m.receiveAbuseTierTransition(ctx, peer, message)
 	case wire.AbuseDriftEventType:
 		return m.receiveAbuseModelDrift(ctx, peer, message)
+	case wire.AdaptiveFingerprintReportType:
+		return m.receiveAdaptiveFingerprint(ctx, peer, message)
 	case "command.cancelled", "admission.rejected", "torrent.detected", "torrent.expired", "agent.error":
 		return nil
 	default:

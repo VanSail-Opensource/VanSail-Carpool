@@ -160,7 +160,10 @@ func (in routingInput) publicPaths(paths []routingmatch.Path) []routingmatch.Pat
 
 func stableRoutingChoices(choices []RoutingChoice) bool {
 	for _, choice := range choices {
-		if choice.InboundEndpointID == "" || choice.OutboundEndpointID == "" {
+		if choice.InboundEndpointID == "" {
+			return false
+		}
+		if !isBuiltinOutbound(choice) && choice.OutboundEndpointID == "" {
 			return false
 		}
 	}

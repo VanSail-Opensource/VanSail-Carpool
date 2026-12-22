@@ -80,17 +80,16 @@ func (s *Service) managedRouting(ctx context.Context, node string, users []wire.
 			continue
 		}
 		for _, r := range input.rules {
-			if r.From != node {
-				if r.To == OutboundNodeBlock || r.To == OutboundNodeWarp {
-					continue
-				}
+			source := input.principals[input.sources[r.ID].ID]
+			if source.ProxyUserID == 0 {
+				source = identity
 			}
 			// Built-in block and warp exits require no relay outbound or transit credentials.
 			if r.To == OutboundNodeBlock {
 				if r.From != node {
 					continue
 				}
-				rule := managedNativeRule(r, identity.ProxyUserID, wire.BuiltinBlockOutboundTag)
+				rule := managedNativeRule(r, source.ProxyUserID, wire.BuiltinBlockOutboundTag)
 				if !input.legacy {
 					rule["inboundTag"] = []string{input.sources[r.ID].InboundTag}
 				}
@@ -101,7 +100,7 @@ func (s *Service) managedRouting(ctx context.Context, node string, users []wire.
 				if r.From != node {
 					continue
 				}
-				rule := managedNativeRule(r, identity.ProxyUserID, wire.BuiltinWarpOutboundTag)
+				rule := managedNativeRule(r, source.ProxyUserID, wire.BuiltinWarpOutboundTag)
 				if !input.legacy {
 					rule["inboundTag"] = []string{input.sources[r.ID].InboundTag}
 				}
@@ -109,12 +108,9 @@ func (s *Service) managedRouting(ctx context.Context, node string, users []wire.
 				continue
 			}
 			e := input.targets[r.ID]
-			target, source := input.principals[e.ID], input.principals[input.sources[r.ID].ID]
+			target := input.principals[e.ID]
 			if target.ProxyUserID == 0 {
 				target = identity
-			}
-			if source.ProxyUserID == 0 {
-				source = identity
 			}
 			credentials, binding := routingCredentials(doc, target, routingmatchRule{r.ID, r.From, r.To}, e)
 			if r.To == node && (plan.Phase == "active" || plan.Phase == "enabling") {

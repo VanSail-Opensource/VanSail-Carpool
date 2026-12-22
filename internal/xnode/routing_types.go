@@ -19,6 +19,11 @@ const (
 	OutboundNodeWarp  = "__warp__"
 )
 
+func isBuiltinOutbound(choice RoutingChoice) bool {
+	return choice.OutboundKind == OutboundKindBlock || choice.OutboundKind == OutboundKindWarp ||
+		choice.OutboundNodeID == OutboundNodeBlock || choice.OutboundNodeID == OutboundNodeWarp
+}
+
 type RoutingTemplate struct {
 	ID    string             `json:"id"`
 	Name  string             `json:"name"`
