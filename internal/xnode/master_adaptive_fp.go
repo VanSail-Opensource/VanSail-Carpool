@@ -6,7 +6,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/VanSail-Opensource/VanSail-Carpool/internal/platform/upstreamqueue"
 	wire "github.com/VanSail-Opensource/X-Node/pkg/protocol"
 )
 
@@ -69,9 +68,7 @@ func (m *Master) receiveAdaptiveFingerprint(ctx context.Context, peer *agentPeer
 		if target == nil || !slices.Contains(caps, wire.AdaptiveFingerprintCapability) {
 			continue
 		}
-		_ = upstreamqueue.Execute(target.ctx, target.queue, func(context.Context) error {
-			return target.socket.WriteJSON(msg)
-		})
+		_ = target.send(target.ctx, msg)
 	}
 	return nil
 }

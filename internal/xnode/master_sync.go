@@ -45,7 +45,7 @@ func (m *Master) reconcile(ctx context.Context) error {
 		if wakeRouting {
 			m.routingWakePending.Store(true)
 		}
-		m.logger.Warn("routing reconciliation deferred", "error_code", "XNODE_ROUTING_RECONCILE_PENDING")
+		m.logger.Warn("routing reconciliation deferred", "error_code", "XNODE_ROUTING_RECONCILE_PENDING", "cause", frameErrorCause(routingErr))
 	}
 	return err
 }
