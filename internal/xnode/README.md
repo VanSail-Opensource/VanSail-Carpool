@@ -250,6 +250,14 @@ states are persisted at most once per minute without throttling live health.
   being excluded from connection-driven settlement.
 - `telemetry_diagnostics.go` defines the bounded rejection reasons;
   `telemetry_diagnostics_test.go` covers sanitized rejection diagnostics.
+- `master_adaptive_fp.go` relays transient 64-byte adaptive SYN fingerprint
+  snapshots purely in memory from reverse-proxy entry nodes to bound terminals
+  over each peer's serialized queue, strips unsupported reverse-bridge policy
+  and adaptive profile fields during rolling upgrades, and counts reverse-proxy
+  capability coverage in `nodeAdvancedCounts`.
+- `routing_builtin_test.go` verifies that built-in `__block__` and `__warp__`
+  routing choices remain accessible and stable when they have an inbound
+  endpoint ID and no outbound endpoint ID.
 
 Explicit `Master.Sync` succeeds only when the current target has been published.
 Pending upgrade confirmation, country staging, DDNS protection and activation

@@ -58,23 +58,8 @@
       "mirrorBadge": "动态 SYN 复刻",
       "adaptiveMssLabel": "当前 MSS 策略",
       "adaptiveFallbackNote": "反向代理场景由入口节点通过内存实时中继至出口；UDP/QUIC 复用近 10 分钟同 IP 的 TCP 观测，无记录时自动回退为关闭而不阻塞建连。",
-      "mirrorFields": {
-        "ttl": "TTL / Hop Limit",
-        "ipid": "DF 与 IPv4 IPID=0",
-        "dscp": "DSCP（保留 ECN）",
-        "flowLabel": "IPv6 Flow Label",
-        "options": "40B TCP 选项顺序",
-        "wscale": "WScale（上限 ≤ 8）",
-        "timestamps": "TSval / TSecr 偏移",
-        "ephemeral": "临时源端口区间"
-      },
-      "staticSpecs": {
-        "ttl": "TTL",
-        "win": "窗口",
-        "mss": "MSS v4 / v6",
-        "wscale": "WScale",
-        "ports": "源端口段"
-      },
+      "mirrorFields": { "ttl": "TTL / Hop Limit", "ipid": "DF 与 IPv4 IPID=0", "dscp": "DSCP（保留 ECN）", "flowLabel": "IPv6 Flow Label", "options": "40B TCP 选项顺序", "wscale": "WScale（上限 ≤ 8）", "timestamps": "TSval / TSecr 偏移", "ephemeral": "临时源端口区间" },
+      "staticSpecs": { "ttl": "TTL", "win": "窗口", "mss": "MSS v4 / v6", "wscale": "WScale", "ports": "源端口段" },
       "ja4tLabel": "JA4T (IPv4)",
       "optionsLabel": "TCP Options 顺序",
       "xnuNote": "macOS 与 iOS 已合并为统一的 Apple 配置（XNU 选项顺序 2-1-3-1-1-8-4-0-0，IPID 0）。为保证无损流控，WScale 遵循各节点内核 tcp_rmem。",
@@ -118,17 +103,7 @@
       "raw": "原始值",
       "threshold": "阈值",
       "contribution": "phi",
-      "metrics": {
-        "unique_ips": "1 分钟目标 IP 数",
-        "unique_ports": "1 分钟目标端口数",
-        "short_conn_ratio": "短连接占比",
-        "dial_fail_ratio": "拨号失败率",
-        "nosni_ratio": "无 SNI 占比",
-        "conn_rate": "新建连接速率 (/s)",
-        "active_conns": "活跃连接数",
-        "upload_ratio": "上传占比",
-        "risk_port_hits": "高危端口命中 (1m)"
-      }
+      "metrics": { "unique_ips": "1 分钟目标 IP 数", "unique_ports": "1 分钟目标端口数", "short_conn_ratio": "短连接占比", "dial_fail_ratio": "拨号失败率", "nosni_ratio": "无 SNI 占比", "conn_rate": "新建连接速率 (/s)", "active_conns": "活跃连接数", "upload_ratio": "上传占比", "risk_port_hits": "高危端口命中 (1m)" }
     },
     "abuseLogs": {
       "title": "滥用等级变更日志",

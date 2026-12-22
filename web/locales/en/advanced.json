@@ -58,23 +58,8 @@
       "mirrorBadge": "Dynamic SYN",
       "adaptiveMssLabel": "Active MSS Policy",
       "adaptiveFallbackNote": "Entry nodes relay snapshots in memory to bound reverse-proxy exits. UDP/QUIC reuses recent TCP observations (10m) or falls back to off without blocking connections.",
-      "mirrorFields": {
-        "ttl": "TTL / Hop Limit",
-        "ipid": "DF & IPv4 IPID=0",
-        "dscp": "DSCP (ECN kept)",
-        "flowLabel": "IPv6 Flow Label",
-        "options": "40B TCP Options",
-        "wscale": "WScale (cap ≤ 8)",
-        "timestamps": "TSval / TSecr",
-        "ephemeral": "Ephemeral Ports"
-      },
-      "staticSpecs": {
-        "ttl": "TTL",
-        "win": "Window",
-        "mss": "MSS v4 / v6",
-        "wscale": "WScale",
-        "ports": "Source Ports"
-      },
+      "mirrorFields": { "ttl": "TTL / Hop Limit", "ipid": "DF & IPv4 IPID=0", "dscp": "DSCP (ECN kept)", "flowLabel": "IPv6 Flow Label", "options": "40B TCP Options", "wscale": "WScale (cap ≤ 8)", "timestamps": "TSval / TSecr", "ephemeral": "Ephemeral Ports" },
+      "staticSpecs": { "ttl": "TTL", "win": "Window", "mss": "MSS v4 / v6", "wscale": "WScale", "ports": "Source Ports" },
       "ja4tLabel": "JA4T (IPv4)",
       "optionsLabel": "TCP Options Order",
       "xnuNote": "Unified Apple profile for macOS and iOS (XNU layout 2-1-3-1-1-8-4-0-0, IPID 0). WScale follows each host's tcp_rmem for lossless flow control.",
@@ -118,17 +103,7 @@
       "raw": "Value",
       "threshold": "Threshold",
       "contribution": "phi",
-      "metrics": {
-        "unique_ips": "Unique Dest IPs (1m)",
-        "unique_ports": "Unique Dest Ports (1m)",
-        "short_conn_ratio": "Short Conn Ratio",
-        "dial_fail_ratio": "Dial Failure Ratio",
-        "nosni_ratio": "No-SNI Ratio",
-        "conn_rate": "Conn Rate (/s)",
-        "active_conns": "Active Connections",
-        "upload_ratio": "Upload Ratio",
-        "risk_port_hits": "Risk Port Hits (1m)"
-      }
+      "metrics": { "unique_ips": "Unique Dest IPs (1m)", "unique_ports": "Unique Dest Ports (1m)", "short_conn_ratio": "Short Conn Ratio", "dial_fail_ratio": "Dial Failure Ratio", "nosni_ratio": "No-SNI Ratio", "conn_rate": "Conn Rate (/s)", "active_conns": "Active Connections", "upload_ratio": "Upload Ratio", "risk_port_hits": "Risk Port Hits (1m)" }
     },
     "abuseLogs": {
       "title": "Abuse Tier Logs",

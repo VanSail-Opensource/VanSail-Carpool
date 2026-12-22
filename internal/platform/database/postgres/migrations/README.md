@@ -270,3 +270,11 @@ indexes for append-only retention scans.
 expands the `user_advanced_features.fingerprint_profile` CHECK constraint to
 include `ios`, `android`, and `*_cellular` network variants alongside legacy
 `android_cellular` (no rows rewritten).
+
+[`00063_fingerprint_apple_linux_adaptive.sql`](00063_fingerprint_apple_linux_adaptive.sql)
+drops the old `user_advanced_features.fingerprint_profile` CHECK constraint,
+migrates legacy `macos`/`ios` rows to `apple`, `macos_cellular`/`ios_cellular`
+to `apple_cellular`, `android` to `linux`, and `android_cellular` to
+`linux_cellular`, and recreates the CHECK constraint with the 10 canonical
+values (`off`, `win11`, `win11_cellular`, `apple`, `apple_cellular`, `linux`,
+`linux_cellular`, `adaptive`, `adaptive_wifi`, `adaptive_cellular`).

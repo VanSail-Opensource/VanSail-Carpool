@@ -1,19 +1,4 @@
 -- +goose Up
-UPDATE user_advanced_features
-SET fingerprint_profile = CASE fingerprint_profile
-  WHEN 'macos' THEN 'apple'
-  WHEN 'ios' THEN 'apple'
-  WHEN 'macos_cellular' THEN 'apple_cellular'
-  WHEN 'ios_cellular' THEN 'apple_cellular'
-  WHEN 'android' THEN 'linux'
-  WHEN 'android_cellular' THEN 'linux_cellular'
-  ELSE fingerprint_profile
-END
-WHERE fingerprint_profile IN (
-  'macos', 'ios', 'macos_cellular', 'ios_cellular',
-  'android', 'android_cellular'
-);
-
 -- +goose StatementBegin
 DO $$
 DECLARE
@@ -33,6 +18,21 @@ BEGIN
   END LOOP;
 END $$;
 -- +goose StatementEnd
+
+UPDATE user_advanced_features
+SET fingerprint_profile = CASE fingerprint_profile
+  WHEN 'macos' THEN 'apple'
+  WHEN 'ios' THEN 'apple'
+  WHEN 'macos_cellular' THEN 'apple_cellular'
+  WHEN 'ios_cellular' THEN 'apple_cellular'
+  WHEN 'android' THEN 'linux'
+  WHEN 'android_cellular' THEN 'linux_cellular'
+  ELSE fingerprint_profile
+END
+WHERE fingerprint_profile IN (
+  'macos', 'ios', 'macos_cellular', 'ios_cellular',
+  'android', 'android_cellular'
+);
 
 ALTER TABLE user_advanced_features
   ADD CONSTRAINT user_advanced_features_fingerprint_profile_check
