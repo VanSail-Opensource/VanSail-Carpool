@@ -50,8 +50,8 @@ func (s *Store) CompleteAccountCleanupProbe(ctx context.Context, p model.Account
 			zero.Reason = "bot_unverified"
 			return zero, nil
 		}
-		if !c.health.Valid || at.Sub(c.health.Time) >= 10*time.Minute {
-			if e = recordCleanupHealthTx(ctx, tx, !reachable, at); e != nil {
+		if vote, degraded := cleanupHealthVote(o, c, reachable, qualifying); vote && (!c.health.Valid || at.Sub(c.health.Time) >= 10*time.Minute) {
+			if e = recordCleanupHealthTx(ctx, tx, degraded, at); e != nil {
 				return zero, e
 			}
 			if _, e = tx.ExecContext(ctx, `UPDATE account_cleanup_checks SET health_observed_at=$2 WHERE user_id=$1`, p.UserID, at.UTC()); e != nil {

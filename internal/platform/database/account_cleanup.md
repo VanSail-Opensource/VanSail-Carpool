@@ -37,8 +37,13 @@ status and wakes a probe; it changes no balance, benefit or lifecycle generation
 
 Bot verification expires after 15 minutes. A ten-minute health window counts at
 most one vote per account; five observations with at least three unhealthy pairs
-and at least half unhealthy pause admission for 24 hours. Unknown network/API
-results can pause global admission but cannot authorize an account purge. Probes
+and at least half unhealthy pause admission for 24 hours. Only fresh signals vote:
+reachable pairs (healthy), unknown network/API results (unhealthy, without
+authorizing an account purge), and first-time qualifying failures on accounts
+with zero prior accepted failures (unhealthy). Expected repeat failures on
+already-flagged accounts and non-unknown non-qualifying pairs (such as generic
+unreachable replies on never-started chats) do not vote, so backlogged
+candidates cannot loop the 24-hour pause or dilute real outage surges. Probes
 continue during the pause so healthy evidence can still cancel candidates.
 
 The final evidence is valid for five minutes. Waiting purges receive a separate

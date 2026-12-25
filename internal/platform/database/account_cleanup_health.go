@@ -36,6 +36,24 @@ func (s *Store) SetAccountCleanupBot(ctx context.Context, id int64, at time.Time
 	})
 }
 
+// Only fresh reachability signals vote in the global surge window: reachable
+// proves health, unknown responses warn of API/network outages, and first-time
+// qualifying failures detect sudden waves of new blocks. Repeat failures on
+// already-flagged accounts and non-unknown unreachable pairs on never-started
+// chats must neither loop the 24h pause nor dilute real outage signals.
+func cleanupHealthVote(o model.AccountCleanupObservation, c cleanupCheck, reachable, qualifying bool) (vote, degraded bool) {
+	if reachable {
+		return true, false
+	}
+	if o.SendAction == "unknown" || o.GetChat == "unknown" {
+		return true, true
+	}
+	if qualifying && c.count == 0 {
+		return true, true
+	}
+	return false, false
+}
+
 // A failure surge pauses admission durably. Retried nonce completions cannot
 // count twice; completed probes are spaced daily for each account.
 func recordCleanupHealthTx(ctx context.Context, tx *sql.Tx, degraded bool, at time.Time) error {
